@@ -1168,12 +1168,21 @@ void MainWindow::addToRecentFiles(const QString& filePath)
         m_recentFiles.removeLast();
     }
     updateRecentFiles();
+
+    // Persist immediately so the entry survives a crash (e.g. a model that
+    // crashes the render loop after load won't run the destructor and the
+    // recent-files list would otherwise be lost on next launch).
+    QSettings settings("PicModelViewer", "PicModelViewerTool");
+    settings.setValue("RecentFiles", m_recentFiles);
 }
 
 void MainWindow::clearRecentFiles()
 {
     m_recentFiles.clear();
     updateRecentFiles();
+
+    QSettings settings("PicModelViewer", "PicModelViewerTool");
+    settings.setValue("RecentFiles", m_recentFiles);
 }
 
 void MainWindow::openRecentFile()

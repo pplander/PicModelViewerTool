@@ -122,7 +122,11 @@ void WelcomeWidget::setRecentFiles(const QStringList& files)
 
     m_recentPanel->show();
 
-    int count = qMin(files.size(), 5);
+    // Show ALL recent files so the welcome page stays in sync with the
+    // "Recent Files" menu in the menu bar (capped by MAX_RECENT_FILES in
+    // MainWindow). Previously this was truncated to 5 which caused a
+    // visible mismatch between the two lists.
+    const int count = files.size();
     for (int i = 0; i < count; ++i)
     {
         const QString& filePath = files[i];

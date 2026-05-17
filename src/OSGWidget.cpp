@@ -186,8 +186,27 @@ void OSGWidget::setSceneData(osg::Node* node)
 
     if (node)
     {
-        osgUtil::Optimizer optimizer;
-        optimizer.optimize(node, osgUtil::Optimizer::DEFAULT_OPTIMIZATIONS);
+        // Use a conservative optimization set that does NOT mutate vertex
+        // buffers or primitive types. Aggressive flags like MERGE_GEOMETRY /
+        // MAKE_FAST_GEOMETRY / INDEX_MESH break models whose Geometry is
+        // marked DataVariance=DYNAMIC with useDisplayList=FALSE (e.g.
+        // OpenSceneGraph-Data/glider.osg), causing intermittent crashes
+        // during interactive roaming a few frames after load.
+        const unsigned int safeOptFlags =
+            osgUtil::Optimizer::SHARE_DUPLICATE_STATE
+            | osgUtil::Optimizer::CHECK_GEOMETRY
+            | osgUtil::Optimizer::OPTIMIZE_TEXTURE_SETTINGS
+            | osgUtil::Optimizer::REMOVE_REDUNDANT_NODES
+            | osgUtil::Optimizer::REMOVE_LOADED_PROXY_NODES
+            | osgUtil::Optimizer::COMBINE_ADJACENT_LODS
+            | osgUtil::Optimizer::FLATTEN_STATIC_TRANSFORMS;
+        try {
+            osgUtil::Optimizer optimizer;
+            optimizer.optimize(node, safeOptFlags);
+        } catch (...) {
+            // Optimizer must never take down the app; fall through with the
+            // un-optimized node which is always safe to render.
+        }
 
         // Set new scene data BEFORE detaching old root,
         // so the viewer always holds a valid scene graph.

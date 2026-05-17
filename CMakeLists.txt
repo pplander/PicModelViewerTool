@@ -38,14 +38,14 @@ set(OSGUTIL_LIBRARY "$<IF:$<CONFIG:Debug>,${OSGUTIL_LIBRARY_DEBUG},${OSGUTIL_LIB
 set(OSGVIEWER_LIBRARY "$<IF:$<CONFIG:Debug>,${OSGVIEWER_LIBRARY_DEBUG},${OSGVIEWER_LIBRARY_RELEASE}>")
 set(OPENTHREADS_LIBRARY "$<IF:$<CONFIG:Debug>,${OPENTHREADS_LIBRARY_DEBUG},${OPENTHREADS_LIBRARY_RELEASE}>")
 
-# ===================== Assimp =====================
-set(ASSIMP_DIR "E:/Program/assimp/assimp-6.0.4")
+# ===================== Assimp (vendored in 3rdparty/) =====================
+set(ASSIMP_DIR "${CMAKE_SOURCE_DIR}/3rdparty/assimp")
 set(ASSIMP_INCLUDE_DIR "${ASSIMP_DIR}/include")
 set(ASSIMP_LIB_DIR "${ASSIMP_DIR}/lib")
 set(ASSIMP_BIN_DIR "${ASSIMP_DIR}/bin")
 
-# ===================== GDAL (vcpkg) =====================
-set(GDAL_ROOT "E:/Program/vcpkg/vcpkg-2025.10.17/installed/x64-windows")
+# ===================== GDAL (vendored in 3rdparty/) =====================
+set(GDAL_ROOT "${CMAKE_SOURCE_DIR}/3rdparty/gdal")
 set(GDAL_INCLUDE_DIR "${GDAL_ROOT}/include")
 set(GDAL_LIB_DIR     "${GDAL_ROOT}/lib")
 set(GDAL_BIN_DIR     "${GDAL_ROOT}/bin")

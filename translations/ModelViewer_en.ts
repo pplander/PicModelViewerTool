@@ -183,121 +183,121 @@
     <name>MainWindow</name>
     <message>
         <location filename="../src/MainWindow.cpp" line="138"/>
-        <location filename="../src/MainWindow.cpp" line="1222"/>
+        <location filename="../src/MainWindow.cpp" line="1231"/>
         <source>&amp;File</source>
         <translation>&amp;File</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="219"/>
-        <location filename="../src/MainWindow.cpp" line="1223"/>
+        <location filename="../src/MainWindow.cpp" line="1232"/>
         <source>&amp;View</source>
         <translation>&amp;View</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="269"/>
-        <location filename="../src/MainWindow.cpp" line="1224"/>
+        <location filename="../src/MainWindow.cpp" line="1233"/>
         <source>&amp;Tools</source>
         <translation>&amp;Tools</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="277"/>
-        <location filename="../src/MainWindow.cpp" line="1246"/>
+        <location filename="../src/MainWindow.cpp" line="1255"/>
         <source>Format Conversion...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="279"/>
-        <location filename="../src/MainWindow.cpp" line="1247"/>
+        <location filename="../src/MainWindow.cpp" line="1256"/>
         <source>Convert models, images, vectors and rasters between different formats</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="341"/>
-        <location filename="../src/MainWindow.cpp" line="1225"/>
+        <location filename="../src/MainWindow.cpp" line="1234"/>
         <source>&amp;Language</source>
         <translation>&amp;Language</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="383"/>
-        <location filename="../src/MainWindow.cpp" line="1226"/>
+        <location filename="../src/MainWindow.cpp" line="1235"/>
         <source>&amp;Help</source>
         <translation>&amp;Help</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="140"/>
-        <location filename="../src/MainWindow.cpp" line="1229"/>
+        <location filename="../src/MainWindow.cpp" line="1238"/>
         <source>&amp;Open...</source>
         <translation>&amp;Open...</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="143"/>
-        <location filename="../src/MainWindow.cpp" line="1230"/>
+        <location filename="../src/MainWindow.cpp" line="1239"/>
         <source>Open a model file</source>
         <translation>Open a model file</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="171"/>
-        <location filename="../src/MainWindow.cpp" line="1235"/>
+        <location filename="../src/MainWindow.cpp" line="1244"/>
         <source>&amp;Close</source>
         <translation>&amp;Close</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="174"/>
-        <location filename="../src/MainWindow.cpp" line="1236"/>
+        <location filename="../src/MainWindow.cpp" line="1245"/>
         <source>Close current model</source>
         <translation>Close current model</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="179"/>
-        <location filename="../src/MainWindow.cpp" line="1237"/>
+        <location filename="../src/MainWindow.cpp" line="1246"/>
         <source>E&amp;xit</source>
         <translation>E&amp;xit</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="182"/>
-        <location filename="../src/MainWindow.cpp" line="1238"/>
+        <location filename="../src/MainWindow.cpp" line="1247"/>
         <source>Exit application</source>
         <translation>Exit application</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="221"/>
-        <location filename="../src/MainWindow.cpp" line="1239"/>
+        <location filename="../src/MainWindow.cpp" line="1248"/>
         <source>Reset View</source>
         <translation>Reset View</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="224"/>
-        <location filename="../src/MainWindow.cpp" line="1240"/>
+        <location filename="../src/MainWindow.cpp" line="1249"/>
         <source>Reset camera to default position</source>
         <translation>Reset camera to default position</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="231"/>
-        <location filename="../src/MainWindow.cpp" line="1255"/>
+        <location filename="../src/MainWindow.cpp" line="1264"/>
         <source>Solid</source>
         <translation>Solid</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="238"/>
-        <location filename="../src/MainWindow.cpp" line="1256"/>
+        <location filename="../src/MainWindow.cpp" line="1265"/>
         <source>Wireframe</source>
         <translation>Wireframe</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="244"/>
-        <location filename="../src/MainWindow.cpp" line="1257"/>
+        <location filename="../src/MainWindow.cpp" line="1266"/>
         <source>Points</source>
         <translation>Points</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="250"/>
-        <location filename="../src/MainWindow.cpp" line="1258"/>
+        <location filename="../src/MainWindow.cpp" line="1267"/>
         <source>Solid + Wireframe</source>
         <translation>Solid + Wireframe</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="227"/>
-        <location filename="../src/MainWindow.cpp" line="1253"/>
+        <location filename="../src/MainWindow.cpp" line="1262"/>
         <source>Display Mode</source>
         <translation>Display Mode</translation>
     </message>
@@ -307,37 +307,37 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1272"/>
+        <location filename="../src/MainWindow.cpp" line="1281"/>
         <source>Scene Tree</source>
         <translation>Scene Tree</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="258"/>
-        <location filename="../src/MainWindow.cpp" line="1241"/>
+        <location filename="../src/MainWindow.cpp" line="1250"/>
         <source>Full Screen</source>
         <translation>Full Screen</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="153"/>
-        <location filename="../src/MainWindow.cpp" line="1231"/>
+        <location filename="../src/MainWindow.cpp" line="1240"/>
         <source>Previous File</source>
         <translation>Previous File</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="156"/>
-        <location filename="../src/MainWindow.cpp" line="1232"/>
+        <location filename="../src/MainWindow.cpp" line="1241"/>
         <source>Open previous model file in directory</source>
         <translation>Open previous model file in directory</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="161"/>
-        <location filename="../src/MainWindow.cpp" line="1233"/>
+        <location filename="../src/MainWindow.cpp" line="1242"/>
         <source>Next File</source>
         <translation>Next File</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="164"/>
-        <location filename="../src/MainWindow.cpp" line="1234"/>
+        <location filename="../src/MainWindow.cpp" line="1243"/>
         <source>Open next model file in directory</source>
         <translation>Open next model file in directory</translation>
     </message>
@@ -398,19 +398,19 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="262"/>
-        <location filename="../src/MainWindow.cpp" line="1242"/>
+        <location filename="../src/MainWindow.cpp" line="1251"/>
         <source>Toggle full screen mode</source>
         <translation>Toggle full screen mode</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="271"/>
-        <location filename="../src/MainWindow.cpp" line="1243"/>
+        <location filename="../src/MainWindow.cpp" line="1252"/>
         <source>Take Screenshot</source>
         <translation>Take Screenshot</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="274"/>
-        <location filename="../src/MainWindow.cpp" line="1244"/>
+        <location filename="../src/MainWindow.cpp" line="1253"/>
         <source>Save screenshot to file</source>
         <translation>Save screenshot to file</translation>
     </message>
@@ -491,54 +491,54 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="346"/>
-        <location filename="../src/MainWindow.cpp" line="1260"/>
+        <location filename="../src/MainWindow.cpp" line="1269"/>
         <source>中文</source>
         <translation>Chinese</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="351"/>
-        <location filename="../src/MainWindow.cpp" line="1261"/>
+        <location filename="../src/MainWindow.cpp" line="1270"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="356"/>
-        <location filename="../src/MainWindow.cpp" line="1227"/>
+        <location filename="../src/MainWindow.cpp" line="1236"/>
         <source>&amp;Theme</source>
         <translation>&amp;Theme</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="361"/>
-        <location filename="../src/MainWindow.cpp" line="1263"/>
-        <location filename="../src/MainWindow.cpp" line="1323"/>
-        <location filename="../src/MainWindow.cpp" line="1327"/>
+        <location filename="../src/MainWindow.cpp" line="1272"/>
+        <location filename="../src/MainWindow.cpp" line="1332"/>
+        <location filename="../src/MainWindow.cpp" line="1336"/>
         <source>Dark</source>
         <translation>Dark</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="367"/>
-        <location filename="../src/MainWindow.cpp" line="1264"/>
-        <location filename="../src/MainWindow.cpp" line="1324"/>
+        <location filename="../src/MainWindow.cpp" line="1273"/>
+        <location filename="../src/MainWindow.cpp" line="1333"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="372"/>
-        <location filename="../src/MainWindow.cpp" line="1265"/>
-        <location filename="../src/MainWindow.cpp" line="1325"/>
+        <location filename="../src/MainWindow.cpp" line="1274"/>
+        <location filename="../src/MainWindow.cpp" line="1334"/>
         <source>Nord</source>
         <translation>Nord</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="377"/>
-        <location filename="../src/MainWindow.cpp" line="1266"/>
-        <location filename="../src/MainWindow.cpp" line="1326"/>
+        <location filename="../src/MainWindow.cpp" line="1275"/>
+        <location filename="../src/MainWindow.cpp" line="1335"/>
         <source>Solarized</source>
         <translation>Solarized</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="388"/>
-        <location filename="../src/MainWindow.cpp" line="1249"/>
+        <location filename="../src/MainWindow.cpp" line="1258"/>
         <source>About</source>
         <translation>About</translation>
     </message>
@@ -556,7 +556,7 @@
     <message>
         <location filename="../src/MainWindow.cpp" line="424"/>
         <location filename="../src/MainWindow.cpp" line="795"/>
-        <location filename="../src/MainWindow.cpp" line="1268"/>
+        <location filename="../src/MainWindow.cpp" line="1277"/>
         <source>Ready</source>
         <translation>Ready</translation>
     </message>
@@ -710,34 +710,34 @@
         <translation>A universal 3D model viewer based on Qt, OSG and Assimp.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1273"/>
+        <location filename="../src/MainWindow.cpp" line="1282"/>
         <source>Node Editor</source>
         <translation>Node Editor</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1274"/>
+        <location filename="../src/MainWindow.cpp" line="1283"/>
         <source>Pre-Process Effects</source>
         <translation>Pre-Process Effects</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1348"/>
+        <location filename="../src/MainWindow.cpp" line="1357"/>
         <source>Theme: %1</source>
         <translation>Theme: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1409"/>
+        <location filename="../src/MainWindow.cpp" line="1418"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="146"/>
-        <location filename="../src/MainWindow.cpp" line="1251"/>
+        <location filename="../src/MainWindow.cpp" line="1260"/>
         <source>&amp;Recent Files</source>
         <translation>&amp;Recent Files</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="148"/>
-        <location filename="../src/MainWindow.cpp" line="1252"/>
+        <location filename="../src/MainWindow.cpp" line="1261"/>
         <source>Clear Recent</source>
         <translation>Clear Recent</translation>
     </message>
@@ -805,7 +805,7 @@
 <context>
     <name>ModelInfoDock</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1271"/>
+        <location filename="../src/MainWindow.cpp" line="1280"/>
         <location filename="../src/ModelInfoDock.cpp" line="13"/>
         <source>Info</source>
         <translation type="unfinished">Info</translation>
@@ -2729,31 +2729,31 @@ Triangles: %2</translation>
     <name>WelcomeWidget</name>
     <message>
         <location filename="../src/WelcomeWidget.cpp" line="40"/>
-        <location filename="../src/WelcomeWidget.cpp" line="142"/>
+        <location filename="../src/WelcomeWidget.cpp" line="146"/>
         <source>Welcome to PicModelViewer</source>
         <translation>Welcome to PicModelViewer</translation>
     </message>
     <message>
         <location filename="../src/WelcomeWidget.cpp" line="50"/>
-        <location filename="../src/WelcomeWidget.cpp" line="143"/>
+        <location filename="../src/WelcomeWidget.cpp" line="147"/>
         <source>Image / Vector / Model File Viewer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/WelcomeWidget.cpp" line="62"/>
-        <location filename="../src/WelcomeWidget.cpp" line="144"/>
+        <location filename="../src/WelcomeWidget.cpp" line="148"/>
         <source>Open Image / Vector / Model File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/WelcomeWidget.cpp" line="93"/>
-        <location filename="../src/WelcomeWidget.cpp" line="146"/>
+        <location filename="../src/WelcomeWidget.cpp" line="150"/>
         <source>Tip: Drag any image, vector or model file into the window to open it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/WelcomeWidget.cpp" line="77"/>
-        <location filename="../src/WelcomeWidget.cpp" line="145"/>
+        <location filename="../src/WelcomeWidget.cpp" line="149"/>
         <source>Recent Files</source>
         <translation>Recent Files</translation>
     </message>
