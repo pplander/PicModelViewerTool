@@ -314,11 +314,19 @@ void MainWindow::setupMenuBar()
 void MainWindow::setupToolBar()
 {
     QToolBar* toolBar = addToolBar(tr("Main Toolbar"));
+    toolBar->setObjectName(QStringLiteral("mainToolBar"));
     toolBar->setMovable(false);
+    toolBar->setFloatable(false);
     toolBar->setIconSize(QSize(22, 22));
-    toolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    // 图标在上 + 短标题在下：用户无需悬停即可识别按钮用途
+    toolBar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
 
+    // iconText 只影响工具栏按钮，菜单项仍显示完整文本
+    updateToolBarTexts();
+
+    // 按任务分组：文件 → 浏览 → 视图 → 编辑 → 显示模式 → 工具
     toolBar->addAction(m_openAction);
+    toolBar->addSeparator();
     toolBar->addAction(m_prevFileAction);
     toolBar->addAction(m_nextFileAction);
     toolBar->addSeparator();
@@ -337,6 +345,25 @@ void MainWindow::setupToolBar()
     toolBar->addSeparator();
     toolBar->addAction(m_batchConvertAction);
     toolBar->addAction(m_preProcessDock->toggleViewAction());
+}
+
+void MainWindow::updateToolBarTexts()
+{
+    // 工具栏用短标题，避免按钮过宽；菜单项保持原有完整文本
+    m_openAction->setIconText(tr("Open"));
+    m_prevFileAction->setIconText(tr("Previous"));
+    m_nextFileAction->setIconText(tr("Next"));
+    m_resetViewAction->setIconText(tr("Reset View"));
+    m_undoAction->setIconText(tr("Undo"));
+    m_redoAction->setIconText(tr("Redo"));
+    m_solidAction->setIconText(tr("Solid"));
+    m_wireframeAction->setIconText(tr("Wireframe"));
+    m_pointsAction->setIconText(tr("Points"));
+    m_solidWireframeAction->setIconText(tr("Solid + Wire"));
+    m_screenshotAction->setIconText(tr("Screenshot"));
+    m_fullScreenAction->setIconText(tr("Full Screen"));
+    m_batchConvertAction->setIconText(tr("Convert"));
+    m_preProcessDock->toggleViewAction()->setIconText(tr("Effects"));
 }
 
 void MainWindow::switchLanguage()
@@ -394,6 +421,9 @@ void MainWindow::changeEvent(QEvent* event)
         m_wireframeAction->setText(tr("Wireframe"));
         m_pointsAction->setText(tr("Points"));
         m_solidWireframeAction->setText(tr("Solid + Wireframe"));
+
+        // 工具栏短标题跟随语言切换
+        updateToolBarTexts();
 
         m_chineseAction->setText(tr("\u4e2d\u6587"));
         m_englishAction->setText(tr("English"));

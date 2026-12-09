@@ -55,6 +55,8 @@ struct TightNearClamp : public osg::CullSettings::ClampProjectionMatrixCallback
 } // namespace
 
 #include <OpenThreads/Thread>
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 OSGWidget::OSGWidget(QWidget* parent)
@@ -417,8 +419,55 @@ void OSGWidget::resetCamera()
 
 void OSGWidget::fitToView()
 {
-    if (!m_viewer || !m_viewer->getSceneData()) return;
-    resetCamera();
+    if (!m_viewer || !m_viewer->getSceneData())
+        return;
+
+    // 只对模型本体取景（排除高亮/线框叠加层），否则包围球会被覆盖层撑大
+    osg::Node* target = m_modelRoot.valid() ? m_modelRoot.get() : m_viewer->getSceneData();
+    osg::ComputeBoundsVisitor boundsVisitor;
+    boundsVisitor.setTraversalMask(~HIGHLIGHT_NODE_MASK);
+    target->accept(boundsVisitor);
+    const osg::BoundingBox& bb = boundsVisitor.getBoundingBox();
+
+    osg::Camera* camera = m_viewer->getCamera();
+    auto* manipulator =
+        dynamic_cast<osgGA::TrackballManipulator*>(m_viewer->getCameraManipulator());
+
+    double fovy = 0.0;
+    double aspectRatio = 1.0;
+    double zNear = 0.0;
+    double zFar = 0.0;
+
+    // 正交投影或包围球异常时不做自动取景，回退到操纵器默认 home
+    if (!bb.valid() || !camera || !manipulator ||
+        !camera->getProjectionMatrixAsPerspective(fovy, aspectRatio, zNear, zFar) ||
+        fovy <= 0.0)
+    {
+        resetCamera();
+        return;
+    }
+
+    const osg::Vec3d center = bb.center();
+    double radius = bb.radius();
+    if (!(radius > 0.0))
+        radius = 1.0;
+
+    // 取“包围球在垂直/水平视场中都完整可见”的距离，再留 15% 余量，
+    // 避免大尺寸模型或宽视口下模型被裁切。
+    constexpr double kPi = 3.14159265358979323846;
+    const double vTan = std::tan(fovy * kPi / 180.0 * 0.5);
+    const double hTan = vTan * ((aspectRatio > 0.0) ? aspectRatio : 1.0);
+    const double fitTan = std::max(1e-6, std::min(vTan, hTan));
+    const double distance = radius / fitTan * 1.15;
+
+    // 先回到默认朝向，再把视点对准包围球中心
+    manipulator->home(0.0);
+    manipulator->setCenter(center);
+    manipulator->setDistance(distance);
+
+    // 立即应用新视点，下一帧就能看到完整模型
+    if (osg::Camera* cam = m_viewer->getCamera())
+        cam->setViewMatrix(manipulator->getMatrix());
 }
 
 void OSGWidget::setLightEnabled(bool enabled)

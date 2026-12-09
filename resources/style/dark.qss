@@ -85,8 +85,8 @@ QMenu::indicator {
 QToolBar {
     background-color: #181825;
     border-bottom: 1px solid #313244;
-    padding: 4px 8px;
-    spacing: 4px;
+    padding: 6px 10px;
+    spacing: 6px;
 }
 
 QToolBar::separator {
@@ -121,6 +121,14 @@ QToolButton:checked {
 
 QToolButton::menu-indicator {
     image: none;
+}
+
+/* 工具栏按钮：图标在上、短标题在下（ToolButtonTextUnderIcon） */
+QToolBar QToolButton {
+    min-width: 56px;
+    padding: 4px 8px;
+    margin: 1px 2px;
+    border-radius: 8px;
 }
 
 /* ---- Status Bar ---- */
@@ -512,23 +520,23 @@ WelcomeWidget {
 
 #welcomeTitle {
     color: #cdd6f4;
-    font-size: 22px;
-    font-weight: bold;
+    font-size: 26px;
+    font-weight: 600;
 }
 
 #welcomeSubtitle {
     color: #a6adc8;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 #welcomeOpenButton {
     background-color: #89b4fa;
     color: #1e1e2e;
     border: none;
-    border-radius: 22px;
+    border-radius: 10px;
     font-size: 14px;
-    font-weight: bold;
-    padding: 10px 32px;
+    font-weight: 600;
+    padding: 10px 26px;
 }
 
 #welcomeOpenButton:hover {
@@ -539,6 +547,30 @@ WelcomeWidget {
     background-color: #74a8f7;
 }
 
+#welcomeConvertButton {
+    background-color: transparent;
+    color: #cdd6f4;
+    border: 1px solid #45475a;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 26px;
+}
+
+#welcomeConvertButton:hover {
+    background-color: #313244;
+    border-color: #89b4fa;
+}
+
+#welcomeConvertButton:pressed {
+    background-color: #45475a;
+}
+
+#welcomeCardHint {
+    color: #6c7086;
+    font-size: 11px;
+}
+
 #recentPanel {
     background-color: #181825;
     border: 1px solid #313244;
@@ -547,6 +579,13 @@ WelcomeWidget {
 
 #recentTitle {
     color: #a6adc8;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#recentScroll, #recentScroll > QWidget > QWidget, #recentContent {
+    background: transparent;
+    border: none;
 }
 
 #recentFileButton {
@@ -555,7 +594,7 @@ WelcomeWidget {
     border: none;
     border-radius: 6px;
     text-align: left;
-    padding: 6px 8px;
+    padding: 7px 10px;
     font-size: 12px;
 }
 
@@ -564,7 +603,13 @@ WelcomeWidget {
     color: #89b4fa;
 }
 
+#recentEmpty {
+    color: #6c7086;
+    font-size: 12px;
+    padding: 6px 2px;
+}
+
 #welcomeTip {
     color: #585b70;
-    font-size: 10px;
+    font-size: 11px;
 }

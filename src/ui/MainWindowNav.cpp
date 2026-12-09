@@ -217,6 +217,7 @@ void MainWindow::setupConnections()
 
     // Welcome page
     connect(m_welcomeWidget, &WelcomeWidget::openClicked, this, &MainWindow::openFile);
+    connect(m_welcomeWidget, &WelcomeWidget::convertClicked, this, &MainWindow::batchConvert);
     connect(m_welcomeWidget, &WelcomeWidget::recentFileClicked, this, &MainWindow::loadModel);
 
     // Vector viewer: show selected feature info in the info dock

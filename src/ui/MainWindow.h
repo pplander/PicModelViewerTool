@@ -60,11 +60,13 @@ protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     void setupUI();
     void setupMenuBar();
     void setupToolBar();
+    void updateToolBarTexts();
     void setupStatusBar();
     void setupDockWidgets();
     void setupConnections();
@@ -113,6 +115,7 @@ private:
     QString themeName(Theme theme) const;
     QString themeAccentColor(Theme theme) const;
     void updateWindowIcon();
+    void applyWindowChrome();
 
     void updateRecentFiles();
     void addToRecentFiles(const QString& filePath);

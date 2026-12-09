@@ -27,8 +27,15 @@ void SceneTreeDock::setupUI()
 
     m_treeView->setModel(m_model);
     m_treeView->setAlternatingRowColors(false);
-    m_treeView->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    m_treeView->header()->setStretchLastSection(true);
+    m_treeView->setIndentation(14);
+    m_treeView->setUniformRowHeights(true);
+    m_treeView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    // 名称列占满剩余宽度（名称不被截断），类型列固定窄列
+    m_treeView->header()->setStretchLastSection(false);
+    m_treeView->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_treeView->header()->setSectionResizeMode(1, QHeaderView::Fixed);
+    m_treeView->header()->resizeSection(1, 96);
+    m_treeView->header()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_treeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     connect(m_treeView, &QTreeView::clicked, this, &SceneTreeDock::onItemClicked);
@@ -60,7 +67,7 @@ void SceneTreeDock::updateTree(osg::Node* node)
     if (node)
     {
         buildTree(node, m_model->invisibleRootItem());
-        m_treeView->expandToDepth(2);
+        m_treeView->expandToDepth(3);
     }
 }
 

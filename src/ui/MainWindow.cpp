@@ -51,6 +51,51 @@
 #include <osg/Image>
 #include <osg/Node>
 #include <osg/Group>
+#include <osg/Vec4>
+
+#ifdef Q_OS_WIN
+#  include <windows.h>
+#endif
+
+namespace
+{
+#ifdef Q_OS_WIN
+// 让系统标题栏跟随深/浅色主题（DWMWA_USE_IMMERSIVE_DARK_MODE）。
+// 运行时加载 dwmapi，避免新增链接依赖，在旧系统上安全失败。
+void applyDarkTitleBar(QWidget* widget, bool dark)
+{
+    using DwmSetWindowAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+    static DwmSetWindowAttributeFn setAttribute = []() -> DwmSetWindowAttributeFn {
+        HMODULE dwmapi = ::LoadLibraryW(L"dwmapi.dll");
+        if (!dwmapi)
+            return nullptr;
+        return reinterpret_cast<DwmSetWindowAttributeFn>(
+            ::GetProcAddress(dwmapi, "DwmSetWindowAttribute"));
+    }();
+    if (!setAttribute)
+        return;
+
+    const HWND hwnd = reinterpret_cast<HWND>(widget->winId());
+    BOOL value = dark ? TRUE : FALSE;
+    // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE（Win10 20H1+），19 为早期版本编号
+    if (FAILED(setAttribute(hwnd, 20, &value, sizeof(value))))
+        setAttribute(hwnd, 19, &value, sizeof(value));
+}
+#endif
+
+// 3D 视口清屏色：与各主题窗口背景一致，避免主题与视口割裂
+osg::Vec4 viewBackgroundColor(int theme)
+{
+    switch (theme)
+    {
+    case 0:  return osg::Vec4(0.118f, 0.118f, 0.180f, 1.0f); // Dark      #1e1e2e
+    case 1:  return osg::Vec4(0.973f, 0.976f, 0.980f, 1.0f); // Light     #f8f9fa
+    case 2:  return osg::Vec4(0.180f, 0.204f, 0.251f, 1.0f); // Nord      #2e3440
+    case 3:  return osg::Vec4(0.000f, 0.169f, 0.212f, 1.0f); // Solarized #002b36
+    default: return osg::Vec4(0.118f, 0.118f, 0.180f, 1.0f);
+    }
+}
+} // namespace
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
@@ -291,6 +336,11 @@ void MainWindow::setTheme(Theme theme)
     m_currentTheme = theme;
     loadStyleSheet(themeStyleSheetPath(theme));
     updateWindowIcon();
+    applyWindowChrome();
+
+    // 3D 视口背景与当前主题保持一致
+    if (m_osgWidget)
+        m_osgWidget->setBackgroundColor(viewBackgroundColor(static_cast<int>(theme)));
 
     // Update checked action
     QList<QAction*> actions = m_themeGroup->actions();
@@ -353,4 +403,19 @@ void MainWindow::updateWindowIcon()
     icon.addPixmap(basePixmap);
 
     setWindowIcon(icon);
+}
+
+void MainWindow::applyWindowChrome()
+{
+#ifdef Q_OS_WIN
+    // Light 主题保持系统浅色标题栏，其余主题使用沉浸式深色标题栏
+    applyDarkTitleBar(this, m_currentTheme != Light);
+#endif
+}
+
+void MainWindow::showEvent(QShowEvent* event)
+{
+    QMainWindow::showEvent(event);
+    // DWM 属性在窗口真正显示后设置才稳定生效（覆盖首次启动与主题切换后的重新显示）
+    applyWindowChrome();
 }
