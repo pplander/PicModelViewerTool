@@ -1,0 +1,622 @@
+﻿#include "ui/NodeEditorDock.h"
+#include "render/OSGWidget.h"
+#include "commands/EditCommand.h"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGroupBox>
+#include <QFormLayout>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QColorDialog>
+#include <QPixmap>
+#include <QImage>
+#include <QGridLayout>
+#include <QTemporaryDir>
+#include <QScrollArea>
+#include <QSpacerItem>
+#include <QHash>
+
+#include <osg/MatrixTransform>
+#include <osg/PositionAttitudeTransform>
+#include <osg/Geode>
+#include <osg/Geometry>
+#include <osg/TexEnv>
+#include <osg/TexMat>
+#include <osg/BoundingBox>
+#include <functional>
+#include <osgDB/ReadFile>
+#include <osgDB/FileUtils>
+#include <osg/PolygonMode>
+#include <osg/PolygonOffset>
+#include <osg/BlendFunc>
+#include <osg/CullFace>
+#include <osg/Point>
+#include <osg/Depth>
+#include <osg/ShadeModel>
+#include <osg/LineWidth>
+#include <osg/PolygonOffset>
+#include <osgUtil/Simplifier>
+#include <osgUtil/SmoothingVisitor>
+#include <osg/NodeVisitor>
+#include <osg/PrimitiveSet>
+#include <cmath>
+#include <map>
+#include <tuple>
+
+// NodeEditorDock 的 Texture 标签页。
+
+// ============================================================================
+// Texture Tab
+// ============================================================================
+
+QWidget* NodeEditorDock::createTextureTab()
+{
+    QWidget* page = new QWidget;
+    QVBoxLayout* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(4, 4, 4, 4);
+
+    m_textureScroll = new QScrollArea;
+    m_textureScroll->setWidgetResizable(true);
+    m_textureScroll->setFrameShape(QFrame::NoFrame);
+    QWidget* content = new QWidget;
+    QFormLayout* form = new QFormLayout(content);
+    form->setContentsMargins(4, 4, 4, 4);
+
+    m_textureEnabled = new QCheckBox(tr("Enable Texture"));
+    form->addRow(m_textureEnabled);
+
+    // Texture file path
+    auto pathLayout = new QHBoxLayout;
+    m_texturePathEdit = new QLineEdit;
+    m_texturePathEdit->setReadOnly(true);
+    m_textureBrowseBtn = new QPushButton(tr("Browse..."));
+    pathLayout->addWidget(m_texturePathEdit, 1);
+    pathLayout->addWidget(m_textureBrowseBtn);
+    form->addRow(tr("Texture File"), pathLayout);
+
+    // Preview
+    m_texturePreview = new QLabel;
+    m_texturePreview->setFixedSize(128, 128);
+    m_texturePreview->setAlignment(Qt::AlignCenter);
+    m_texturePreview->setFrameShape(QFrame::StyledPanel);
+    m_texturePreview->setText(tr("No Texture"));
+    form->addRow(tr("Preview"), m_texturePreview);
+
+    // Wrap mode
+    m_wrapSCombo = new QComboBox;
+    m_wrapSCombo->addItem(tr("Repeat"), GL_REPEAT);
+    m_wrapSCombo->addItem(tr("Clamp to Edge"), GL_CLAMP_TO_EDGE);
+    m_wrapSCombo->addItem(tr("Mirror Repeat"), GL_MIRRORED_REPEAT);
+    form->addRow(tr("Wrap S"), m_wrapSCombo);
+
+    m_wrapTCombo = new QComboBox;
+    m_wrapTCombo->addItem(tr("Repeat"), GL_REPEAT);
+    m_wrapTCombo->addItem(tr("Clamp to Edge"), GL_CLAMP_TO_EDGE);
+    m_wrapTCombo->addItem(tr("Mirror Repeat"), GL_MIRRORED_REPEAT);
+    form->addRow(tr("Wrap T"), m_wrapTCombo);
+
+    // Filter mode
+    m_filterCombo = new QComboBox;
+    m_filterCombo->addItem(tr("Nearest"), 0);
+    m_filterCombo->addItem(tr("Linear"), 1);
+    m_filterCombo->addItem(tr("MipMap (Trilinear)"), 2);
+    form->addRow(tr("Filter"), m_filterCombo);
+
+    // UV scale (texture matrix). Values >1 tile the texture more (with REPEAT
+    // wrap), values <1 stretch it. Effectively edits a TexMat on unit 0.
+    auto* uvRow = new QHBoxLayout;
+    m_textureScaleU = new QDoubleSpinBox;
+    m_textureScaleU->setRange(0.01, 100.0);
+    m_textureScaleU->setDecimals(3);
+    m_textureScaleU->setSingleStep(0.1);
+    m_textureScaleU->setValue(1.0);
+    m_textureScaleU->setPrefix(tr("U: "));
+    m_textureScaleV = new QDoubleSpinBox;
+    m_textureScaleV->setRange(0.01, 100.0);
+    m_textureScaleV->setDecimals(3);
+    m_textureScaleV->setSingleStep(0.1);
+    m_textureScaleV->setValue(1.0);
+    m_textureScaleV->setPrefix(tr("V: "));
+    uvRow->addWidget(m_textureScaleU);
+    uvRow->addWidget(m_textureScaleV);
+    form->addRow(tr("UV Scale"), uvRow);
+
+    // Inline hint shown directly under the UV scale row, used to surface
+    // status (e.g. "model has no UV coordinates") without modal dialogs.
+    m_uvScaleHint = new QLabel;
+    m_uvScaleHint->setWordWrap(true);
+    m_uvScaleHint->setStyleSheet("color: #888; font-size: 11px;");
+    m_uvScaleHint->setText(QString());
+    m_uvScaleHint->hide();
+    form->addRow(QString(), m_uvScaleHint);
+
+    m_removeTextureBtn = new QPushButton(tr("Remove Texture"));
+    form->addRow(m_removeTextureBtn);
+
+    form->addItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding));
+
+    m_textureScroll->setWidget(content);
+    layout->addWidget(m_textureScroll);
+
+    // Connections
+    connect(m_textureEnabled, &QCheckBox::toggled, this, [this](bool checked) {
+        if (m_updatingTexture || !m_currentNode.valid()) return;
+        osg::StateSet* ss = m_currentNode->getOrCreateStateSet();
+        if (!checked)
+        {
+            ss->removeTextureAttribute(0, osg::StateAttribute::TEXTURE);
+        }
+        updateTextureUI();
+    });
+    connect(m_textureBrowseBtn, &QPushButton::clicked, this, &NodeEditorDock::browseTexture);
+    connect(m_removeTextureBtn, &QPushButton::clicked, this, &NodeEditorDock::removeTexture);
+    connect(m_wrapSCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
+        if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
+    });
+    connect(m_wrapTCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
+        if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
+    });
+    connect(m_filterCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
+        if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
+    });
+    connect(m_textureScaleU, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+    });
+    connect(m_textureScaleV, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+    });
+
+    return page;
+}
+
+void NodeEditorDock::applyTextureWrapFilter()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    osg::StateSet* ss = node->getOrCreateStateSet();
+    osg::Texture2D* tex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
+    if (!tex) return;
+
+    // Save old values
+    osg::Texture::WrapMode oldWrapS = tex->getWrap(osg::Texture::WRAP_S);
+    osg::Texture::WrapMode oldWrapT = tex->getWrap(osg::Texture::WRAP_T);
+    osg::Texture::FilterMode oldMinF = tex->getFilter(osg::Texture::MIN_FILTER);
+    osg::Texture::FilterMode oldMagF = tex->getFilter(osg::Texture::MAG_FILTER);
+
+    // Compute new values
+    osg::Texture::WrapMode newWrapS = static_cast<osg::Texture::WrapMode>(m_wrapSCombo->currentData().toInt());
+    osg::Texture::WrapMode newWrapT = static_cast<osg::Texture::WrapMode>(m_wrapTCombo->currentData().toInt());
+
+    int filterIdx = m_filterCombo->currentData().toInt();
+    osg::Texture::FilterMode newMinF, newMagF;
+    if (filterIdx == 0) { newMinF = osg::Texture::NEAREST; newMagF = osg::Texture::NEAREST; }
+    else if (filterIdx == 1) { newMinF = osg::Texture::LINEAR; newMagF = osg::Texture::LINEAR; }
+    else { newMinF = osg::Texture::LINEAR_MIPMAP_LINEAR; newMagF = osg::Texture::LINEAR; }
+
+    m_undoStack->push(new TextureWrapFilterCommand(tex,
+        oldWrapS, oldWrapT, oldMinF, oldMagF,
+        newWrapS, newWrapT, newMinF, newMagF));
+}
+
+void NodeEditorDock::applyTextureScale()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    const double su = m_textureScaleU->value();
+    const double sv = m_textureScaleV->value();
+    const bool isIdentity = std::abs(su - 1.0) < 1e-6 && std::abs(sv - 1.0) < 1e-6;
+
+    // Walk every Geometry under the target subtree, scaling its unit-0
+    // TexCoord array directly. A pristine copy of the original UVs is cached
+    // on the geometry's UserDataContainer (named "__OrigTexCoord0") so the
+    // user can rescale to any factor without drift, and so 1.0 perfectly
+    // restores the source UVs. Editing the array works for both the fixed-
+    // function pipeline and any shader-driven path that samples TEXCOORD0.
+    struct UVScaleVisitor : public osg::NodeVisitor
+    {
+        double su = 1.0, sv = 1.0;
+        bool identity = false;
+        int touched = 0;
+        int geomSeen = 0;
+        int withTC = 0;
+        int unsupportedTC = 0;
+        int generatedPlanar = 0;
+        UVScaleVisitor() : NodeVisitor(NodeVisitor::TRAVERSE_ALL_CHILDREN)
+        {
+            // Walk regardless of NodeMask so hidden subtrees are still edited.
+            setNodeMaskOverride(0xFFFFFFFF);
+        }
+
+        static osg::Vec2Array* findBase(osg::Geometry* geom)
+        {
+            auto* udc = geom->getUserDataContainer();
+            if (!udc) return nullptr;
+            for (unsigned j = 0; j < udc->getNumUserObjects(); ++j)
+            {
+                osg::Object* o = udc->getUserObject(j);
+                if (o && o->getName() == "__OrigTexCoord0")
+                    return dynamic_cast<osg::Vec2Array*>(o);
+            }
+            return nullptr;
+        }
+
+        // Convert any common float-based TexCoord array (Vec2/Vec3/Vec4) into
+        // a Vec2Array baseline; returns nullptr when the type is unsupported.
+        static osg::ref_ptr<osg::Vec2Array> toVec2Array(osg::Array* arr)
+        {
+            if (!arr) return {};
+            if (auto* a2 = dynamic_cast<osg::Vec2Array*>(arr))
+                return new osg::Vec2Array(*a2);
+            osg::ref_ptr<osg::Vec2Array> out = new osg::Vec2Array;
+            if (auto* a3 = dynamic_cast<osg::Vec3Array*>(arr))
+            {
+                out->reserve(a3->size());
+                for (const auto& v : *a3) out->push_back(osg::Vec2(v.x(), v.y()));
+                return out;
+            }
+            if (auto* a4 = dynamic_cast<osg::Vec4Array*>(arr))
+            {
+                out->reserve(a4->size());
+                for (const auto& v : *a4) out->push_back(osg::Vec2(v.x(), v.y()));
+                return out;
+            }
+            return {};
+        }
+
+        void processGeometry(osg::Geometry* geom)
+        {
+            if (!geom) return;
+            ++geomSeen;
+            osg::Array* tcRaw = geom->getTexCoordArray(0);
+            if (!tcRaw || tcRaw->getNumElements() == 0)
+            {
+                // No UVs at all on unit 0. Try other units first; if none of
+                // them carry UVs either, synthesize a planar UV mapping in
+                // the geometry's local X/Y bounding box so that the texture
+                // (which the user has already applied) can finally be seen
+                // and scaled. Without this step, OBJ/STL-style models that
+                // ship without UVs sample the texture's (0,0) pixel only.
+                osg::Array* alt = nullptr;
+                for (unsigned u = 1; u < 8; ++u)
+                {
+                    if (auto* a = geom->getTexCoordArray(u))
+                    {
+                        if (a->getNumElements() > 0) { alt = a; break; }
+                    }
+                }
+                if (alt)
+                {
+                    geom->setTexCoordArray(0, alt);
+                    tcRaw = alt;
+                }
+                else
+                {
+                    auto* pos = dynamic_cast<osg::Vec3Array*>(geom->getVertexArray());
+                    if (!pos || pos->empty()) return;
+                    osg::BoundingBox bb;
+                    for (const auto& p : *pos) bb.expandBy(p);
+                    const float dx = std::max(bb.xMax() - bb.xMin(), 1e-6f);
+                    const float dy = std::max(bb.yMax() - bb.yMin(), 1e-6f);
+                    osg::ref_ptr<osg::Vec2Array> gen = new osg::Vec2Array;
+                    gen->reserve(pos->size());
+                    for (const auto& p : *pos)
+                    {
+                        gen->push_back(osg::Vec2(
+                            (p.x() - bb.xMin()) / dx,
+                            (p.y() - bb.yMin()) / dy));
+                    }
+                    geom->setTexCoordArray(0, gen.get());
+                    tcRaw = gen.get();
+                    ++generatedPlanar;
+                }
+            }
+            ++withTC;
+
+            osg::ref_ptr<osg::Vec2Array> base = findBase(geom);
+            if (!base)
+            {
+                base = toVec2Array(tcRaw);
+                if (!base)
+                {
+                    ++unsupportedTC;
+                    return;
+                }
+                base->setName("__OrigTexCoord0");
+                geom->getOrCreateUserDataContainer()->addUserObject(base.get());
+            }
+
+            osg::ref_ptr<osg::Vec2Array> next = new osg::Vec2Array;
+            next->reserve(base->size());
+            for (const auto& uv : *base)
+                next->push_back(osg::Vec2(
+                    static_cast<float>(uv.x() * su),
+                    static_cast<float>(uv.y() * sv)));
+            geom->setTexCoordArray(0, next.get());
+            geom->dirtyDisplayList();
+            geom->dirtyBound();
+
+            // Clear any stale TexMat we may have written in earlier versions
+            // so it does not stack on top of the now-baked UV scaling.
+            if (auto* ss = geom->getStateSet())
+                ss->removeTextureAttribute(0, osg::StateAttribute::TEXMAT);
+
+            ++touched;
+        }
+
+        void apply(osg::Geode& g) override
+        {
+            for (unsigned i = 0; i < g.getNumDrawables(); ++i)
+                processGeometry(dynamic_cast<osg::Geometry*>(g.getDrawable(i)));
+            traverse(g);
+        }
+        void apply(osg::Node& n) override
+        {
+            if (auto* ss = n.getStateSet())
+                ss->removeTextureAttribute(0, osg::StateAttribute::TEXMAT);
+            // OSG 3.4+: osg::Drawable derives from osg::Node, so loaders may
+            // attach an osg::Geometry directly under a Group without a Geode.
+            // Handle that path here too.
+            if (auto* geom = dynamic_cast<osg::Geometry*>(&n))
+                processGeometry(geom);
+            traverse(n);
+        }
+    };
+
+    UVScaleVisitor v;
+    v.su = su;
+    v.sv = sv;
+    v.identity = isIdentity;
+    node->accept(v);
+
+    if (v.touched == 0)
+    {
+        // Update the inline hint label instead of popping a modal dialog.
+        if (m_uvScaleHint)
+        {
+            m_uvScaleHint->setText(
+                tr("No UV coordinates on the target geometry (scanned %1). "
+                   "UV scaling has no effect until the model is unwrapped.")
+                    .arg(v.geomSeen));
+            m_uvScaleHint->show();
+        }
+        return;
+    }
+
+    // Successful path: clear any previous hint.
+    if (m_uvScaleHint)
+    {
+        if (v.generatedPlanar > 0)
+        {
+            m_uvScaleHint->setText(
+                tr("Model has no native UV on %1 geometry; planar UVs were "
+                   "auto-generated. Scaling may look stretched on non-planar shapes.")
+                    .arg(v.generatedPlanar));
+            m_uvScaleHint->show();
+        }
+        else
+        {
+            m_uvScaleHint->clear();
+            m_uvScaleHint->hide();
+        }
+    }
+
+    if (m_osgWidget) m_osgWidget->update();
+    emit nodeEdited(node);
+}
+
+void NodeEditorDock::updateTextureUI()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    m_updatingTexture = true;
+
+    if (m_uvScaleHint)
+    {
+        m_uvScaleHint->clear();
+        m_uvScaleHint->hide();
+    }
+
+    osg::StateSet* ss = node->getStateSet();
+    osg::Texture2D* tex = nullptr;
+    if (ss)
+    {
+        tex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
+    }
+
+    m_textureEnabled->setChecked(tex != nullptr);
+
+    if (tex)
+    {
+        m_texturePathEdit->setText(QString::fromStdString(tex->getName()));
+
+        // Wrap mode
+        osg::Texture::WrapMode ws = tex->getWrap(osg::Texture::WRAP_S);
+        osg::Texture::WrapMode wt = tex->getWrap(osg::Texture::WRAP_T);
+        m_wrapSCombo->setCurrentIndex(ws == osg::Texture::REPEAT ? 0 : (ws == osg::Texture::CLAMP_TO_EDGE ? 1 : 2));
+        m_wrapTCombo->setCurrentIndex(wt == osg::Texture::REPEAT ? 0 : (wt == osg::Texture::CLAMP_TO_EDGE ? 1 : 2));
+
+        // Filter mode
+        osg::Texture::FilterMode minF = tex->getFilter(osg::Texture::MIN_FILTER);
+        m_filterCombo->setCurrentIndex(minF == osg::Texture::NEAREST ? 0 : (minF == osg::Texture::LINEAR ? 1 : 2));
+
+        // UV scale (recover by comparing the live TexCoord0 against the
+        // baseline cached by applyTextureScale; default to 1,1 when no
+        // baseline exists yet).
+        double su = 1.0, sv = 1.0;
+        struct UVReadVisitor : public osg::NodeVisitor
+        {
+            double su = 1.0, sv = 1.0;
+            bool done = false;
+            UVReadVisitor() : NodeVisitor(NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
+            void tryGeometry(osg::Geometry* geom)
+            {
+                if (done || !geom) return;
+                auto* tc = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+                if (!tc || tc->empty()) return;
+                auto* udc = geom->getUserDataContainer();
+                if (!udc) return;
+                osg::Vec2Array* base = nullptr;
+                for (unsigned j = 0; j < udc->getNumUserObjects(); ++j)
+                {
+                    osg::Object* o = udc->getUserObject(j);
+                    if (o && o->getName() == "__OrigTexCoord0")
+                    {
+                        base = dynamic_cast<osg::Vec2Array*>(o);
+                        break;
+                    }
+                }
+                if (!base || base->empty()) return;
+                for (size_t k = 0; k < base->size() && k < tc->size(); ++k)
+                {
+                    const float bu = (*base)[k].x();
+                    const float bv = (*base)[k].y();
+                    if (std::abs(bu) > 1e-6f) su = (*tc)[k].x() / bu;
+                    if (std::abs(bv) > 1e-6f) sv = (*tc)[k].y() / bv;
+                    if (std::abs(bu) > 1e-6f && std::abs(bv) > 1e-6f) break;
+                }
+                done = true;
+            }
+            void apply(osg::Geode& g) override
+            {
+                if (done) return;
+                for (unsigned i = 0; i < g.getNumDrawables() && !done; ++i)
+                {
+                    auto* geom = dynamic_cast<osg::Geometry*>(g.getDrawable(i));
+                    tryGeometry(geom);
+                }
+                if (!done) traverse(g);
+            }
+            void apply(osg::Node& n) override
+            {
+                if (done) return;
+                // Same as above: Geometry can be a direct child of a Group in OSG 3.4+.
+                if (auto* geom = dynamic_cast<osg::Geometry*>(&n))
+                    tryGeometry(geom);
+                if (!done) traverse(n);
+            }
+        };
+        UVReadVisitor rv;
+        node->accept(rv);
+        if (rv.su > 0.0) su = rv.su;
+        if (rv.sv > 0.0) sv = rv.sv;
+        m_textureScaleU->setValue(su);
+        m_textureScaleV->setValue(sv);
+
+        // Preview
+        osg::Image* img = tex->getImage();
+        if (img && img->data())
+        {
+            QImage::Format fmt = QImage::Format_RGBA8888;
+            if (img->getPixelFormat() == GL_RGB) fmt = QImage::Format_RGB888;
+            else if (img->getPixelFormat() == GL_RGBA) fmt = QImage::Format_RGBA8888;
+
+            QImage qimg(img->data(), img->s(), img->t(), static_cast<int>(img->getRowStepInBytes()), fmt);
+            if (!qimg.isNull())
+                m_texturePreview->setPixmap(QPixmap::fromImage(qimg.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+            else
+                m_texturePreview->setText(tr("Preview N/A"));
+        }
+        else
+        {
+            m_texturePreview->setText(tr("No Preview"));
+            m_texturePreview->setPixmap(QPixmap());
+        }
+    }
+    else
+    {
+        m_texturePathEdit->clear();
+        m_texturePreview->setText(tr("No Texture"));
+        m_texturePreview->setPixmap(QPixmap());
+        m_wrapSCombo->setCurrentIndex(0);
+        m_wrapTCombo->setCurrentIndex(0);
+        m_filterCombo->setCurrentIndex(2);
+        m_textureScaleU->setValue(1.0);
+        m_textureScaleV->setValue(1.0);
+    }
+
+    m_updatingTexture = false;
+}
+
+void NodeEditorDock::browseTexture()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    QString filter = tr("Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)");
+    QString path = QFileDialog::getOpenFileName(this, tr("Select Texture"), QString(), filter);
+    if (path.isEmpty()) return;
+
+    osg::ref_ptr<osg::Image> image = osgDB::readImageFile(path.toLocal8Bit().toStdString());
+    if (!image.valid())
+    {
+        bool hasUnicode = false;
+        for (const QChar& c : path)
+        {
+            if (c.unicode() > 127) { hasUnicode = true; break; }
+        }
+        if (hasUnicode)
+        {
+            QTemporaryDir tempDir;
+            if (tempDir.isValid())
+            {
+                QString tempPath = tempDir.path() + "/tex_temp." + QFileInfo(path).suffix();
+                if (QFile::copy(path, tempPath))
+                    image = osgDB::readImageFile(tempPath.toLocal8Bit().toStdString());
+            }
+        }
+    }
+
+    if (!image.valid())
+    {
+        QMessageBox::warning(this, tr("Error"), tr("Failed to load texture: %1").arg(path));
+        return;
+    }
+
+    osg::Texture2D* oldTex = nullptr;
+    osg::StateSet* ss = node->getOrCreateStateSet();
+    oldTex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
+
+    osg::ref_ptr<osg::Texture2D> newTex = new osg::Texture2D(image);
+    newTex->setName(path.toStdString());
+    newTex->setWrap(osg::Texture::WRAP_S, static_cast<osg::Texture::WrapMode>(m_wrapSCombo->currentData().toInt()));
+    newTex->setWrap(osg::Texture::WRAP_T, static_cast<osg::Texture::WrapMode>(m_wrapTCombo->currentData().toInt()));
+
+    int filterIdx = m_filterCombo->currentData().toInt();
+    if (filterIdx == 0)
+    {
+        newTex->setFilter(osg::Texture::MIN_FILTER, osg::Texture::NEAREST);
+        newTex->setFilter(osg::Texture::MAG_FILTER, osg::Texture::NEAREST);
+    }
+    else if (filterIdx == 1)
+    {
+        newTex->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
+        newTex->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+    }
+    else
+    {
+        newTex->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR_MIPMAP_LINEAR);
+        newTex->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+    }
+
+    m_undoStack->push(new TextureCommand(node, oldTex, newTex.get()));
+    m_textureEnabled->setChecked(true);
+    updateTextureUI();
+}
+
+void NodeEditorDock::removeTexture()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    osg::StateSet* ss = node->getOrCreateStateSet();
+    osg::Texture2D* oldTex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
+
+    m_undoStack->push(new TextureCommand(node, oldTex, nullptr));
+    m_textureEnabled->setChecked(false);
+    updateTextureUI();
+}
+

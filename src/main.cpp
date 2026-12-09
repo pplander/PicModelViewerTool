@@ -1,9 +1,16 @@
-#include <QApplication>
-#include <QSurfaceFormat>
+﻿#include <QApplication>
+#include <QIcon>
 #include <QSettings>
+#include <QSurfaceFormat>
 
-#include "MainWindow.h"
-#include "I18nManager.h"
+#include "core/I18nManager.h"
+#include "core/Logger.h"
+#include "core/SettingsService.h"
+#include "ui/MainWindow.h"
+
+#ifndef MODELVIEWER_VERSION
+#  define MODELVIEWER_VERSION "1.0.0"
+#endif
 
 int main(int argc, char* argv[])
 {
@@ -20,33 +27,39 @@ int main(int argc, char* argv[])
 
     QApplication app(argc, argv);
 
-    // Application info
-    QApplication::setApplicationName("PicModelViewer");
-    QApplication::setApplicationVersion("1.0.0");
-    QApplication::setOrganizationName("PicModelViewer");
+    // 应用信息（组织名/应用名由 SettingsService 统一设置，保证 QSettings 路径兼容）
+    QApplication::setApplicationVersion(QStringLiteral(MODELVIEWER_VERSION));
+    SettingsService::initialize();
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/app-icon.svg")));
 
-    // Set OSG environment variable for plugin path
-    // OSG_LIBRARY_PATH should point to the directory containing osgPlugins-3.6.5/
-    QString appDir = QCoreApplication::applicationDirPath();
+    // 统一日志：Qt 消息 + OSG notify 落盘，便于事后排查崩溃/加载失败
+    Logger::init();
+
+    // OSG 插件与 GDAL/PROJ 数据目录：均位于可执行文件同级目录
+    const QString appDir = QCoreApplication::applicationDirPath();
     qputenv("OSG_LIBRARY_PATH", appDir.toUtf8().constData());
-
-    // GDAL/PROJ data directories (deployed by CMake POST_BUILD)
     qputenv("GDAL_DATA", (appDir + "/gdal-data").toUtf8().constData());
-    qputenv("PROJ_LIB",  (appDir + "/proj-data").toUtf8().constData());
+    qputenv("PROJ_LIB", (appDir + "/proj-data").toUtf8().constData());
 
     // Initialize i18n with system language (default Chinese)
-    I18nManager::Language lang = I18nManager::systemLanguage();
+    const I18nManager::Language lang = I18nManager::systemLanguage();
     I18nManager::instance().setLanguage(lang);
 
-    MainWindow window;
-    window.show();
-
-    // If a file was passed as argument, open it
-    if (argc > 1)
+    int exitCode = 0;
     {
-        QString filePath = QString::fromLocal8Bit(argv[1]);
-        window.loadModel(filePath);
+        MainWindow window;
+        window.show();
+
+        // If a file was passed as argument, open it
+        if (argc > 1)
+        {
+            const QString filePath = QString::fromLocal8Bit(argv[1]);
+            window.loadModel(filePath);
+        }
+
+        exitCode = app.exec();
     }
 
-    return app.exec();
+    Logger::shutdown();
+    return exitCode;
 }

@@ -1,250 +1,411 @@
-cmake_minimum_required(VERSION 3.20)
-project(PicModelViewerTool VERSION 1.0.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.21)
 
+project(PicModelViewerTool
+    VERSION 1.0.0
+    DESCRIPTION "Universal viewer for 3D models, images, rasters and vectors"
+    LANGUAGES CXX
+)
+
+# ===========================================================================
+# 全局编译设置
+# ===========================================================================
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-# ===================== Qt6 =====================
-set(Qt6_DIR "D:/qt/6.10.1/msvc2022_64/lib/cmake/Qt6")
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets Xml LinguistTools Svg)
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-# ===================== OSG =====================
-set(OSG_DIR "E:/Program/osg/osg")
-set(OSG_INCLUDE_DIR "${OSG_DIR}/include")
-set(OSG_LIB_DIR "${OSG_DIR}/lib")
-set(OSG_BIN_DIR "${OSG_DIR}/bin")
+option(MODELVIEWER_BUILD_TESTS "Build unit tests (requires Qt6 Test)" OFF)
+option(MODELVIEWER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
-find_library(OSG_LIBRARY_DEBUG NAMES osgd PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSG_LIBRARY_RELEASE NAMES osg PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGDB_LIBRARY_DEBUG NAMES osgDBd PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGDB_LIBRARY_RELEASE NAMES osgDB PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGGA_LIBRARY_DEBUG NAMES osgGAd PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGGA_LIBRARY_RELEASE NAMES osgGA PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGUTIL_LIBRARY_DEBUG NAMES osgUtild PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGUTIL_LIBRARY_RELEASE NAMES osgUtil PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGVIEWER_LIBRARY_DEBUG NAMES osgViewerd PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OSGVIEWER_LIBRARY_RELEASE NAMES osgViewer PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OPENTHREADS_LIBRARY_DEBUG NAMES OpenThreadsd PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
-find_library(OPENTHREADS_LIBRARY_RELEASE NAMES OpenThreads PATHS ${OSG_LIB_DIR} NO_DEFAULT_PATH)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 
-# Select debug/release based on generator type using generator expressions
-set(OSG_LIBRARY "$<IF:$<CONFIG:Debug>,${OSG_LIBRARY_DEBUG},${OSG_LIBRARY_RELEASE}>")
-set(OSGDB_LIBRARY "$<IF:$<CONFIG:Debug>,${OSGDB_LIBRARY_DEBUG},${OSGDB_LIBRARY_RELEASE}>")
-set(OSGGA_LIBRARY "$<IF:$<CONFIG:Debug>,${OSGGA_LIBRARY_DEBUG},${OSGGA_LIBRARY_RELEASE}>")
-set(OSGUTIL_LIBRARY "$<IF:$<CONFIG:Debug>,${OSGUTIL_LIBRARY_DEBUG},${OSGUTIL_LIBRARY_RELEASE}>")
+# MSVC 下源码含中文注释，必须按 UTF-8 解析
+if(MSVC)
+    add_compile_options(/utf-8 /permissive-)
+    if(MODELVIEWER_WARNINGS_AS_ERRORS)
+        add_compile_options(/WX)
+    endif()
+    add_compile_definitions(_USE_MATH_DEFINES WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+else()
+    add_compile_options(-Wall -Wextra)
+    if(MODELVIEWER_WARNINGS_AS_ERRORS)
+        add_compile_options(-Werror)
+    endif()
+endif()
+
+# ===========================================================================
+# 依赖：所有第三方路径都可通过 -D 参数或环境变量覆盖
+# ===========================================================================
+# ---- Qt6 ----
+set(QTDIR "" CACHE PATH "Qt6 安装根目录（包含 lib/cmake/Qt6）")
+if(NOT QTDIR AND DEFINED ENV{QTDIR})
+    set(QTDIR "$ENV{QTDIR}")
+endif()
+if(QTDIR)
+    list(PREPEND CMAKE_PREFIX_PATH "${QTDIR}")
+endif()
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets Xml Svg)
+find_package(Qt6 QUIET COMPONENTS LinguistTools Test)
+
+# ---- OpenSceneGraph ----
+set(OSG_ROOT "" CACHE PATH "OpenSceneGraph 安装根目录（包含 include/ lib/ bin/）")
+if(NOT OSG_ROOT AND DEFINED ENV{OSG_ROOT})
+    set(OSG_ROOT "$ENV{OSG_ROOT}")
+endif()
+
+find_path(OSG_INCLUDE_DIR NAMES osg/Node
+    HINTS "${OSG_ROOT}/include" "${OSG_ROOT}/include/osg"
+    PATH_SUFFIXES osg include)
+find_library(OSG_LIBRARY_RELEASE           NAMES osg        HINTS "${OSG_ROOT}/lib")
+find_library(OSG_LIBRARY_DEBUG             NAMES osgd       HINTS "${OSG_ROOT}/lib")
+find_library(OSGDB_LIBRARY_RELEASE         NAMES osgDB      HINTS "${OSG_ROOT}/lib")
+find_library(OSGDB_LIBRARY_DEBUG           NAMES osgDBd     HINTS "${OSG_ROOT}/lib")
+find_library(OSGGA_LIBRARY_RELEASE         NAMES osgGA      HINTS "${OSG_ROOT}/lib")
+find_library(OSGGA_LIBRARY_DEBUG           NAMES osgGAd     HINTS "${OSG_ROOT}/lib")
+find_library(OSGUTIL_LIBRARY_RELEASE       NAMES osgUtil    HINTS "${OSG_ROOT}/lib")
+find_library(OSGUTIL_LIBRARY_DEBUG         NAMES osgUtild   HINTS "${OSG_ROOT}/lib")
+find_library(OSGVIEWER_LIBRARY_RELEASE     NAMES osgViewer  HINTS "${OSG_ROOT}/lib")
+find_library(OSGVIEWER_LIBRARY_DEBUG       NAMES osgViewerd HINTS "${OSG_ROOT}/lib")
+find_library(OPENTHREADS_LIBRARY_RELEASE   NAMES OpenThreads  HINTS "${OSG_ROOT}/lib")
+find_library(OPENTHREADS_LIBRARY_DEBUG     NAMES OpenThreadsd HINTS "${OSG_ROOT}/lib")
+
+if(NOT OSG_INCLUDE_DIR OR NOT OSG_LIBRARY_RELEASE)
+    message(FATAL_ERROR
+        "未找到 OpenSceneGraph。请使用 -DOSG_ROOT=<安装目录> 或设置环境变量 OSG_ROOT。\n"
+        "例如： cmake -S . -B build -DOSG_ROOT=D:/OSG")
+endif()
+if(NOT OSG_ROOT)
+    get_filename_component(OSG_ROOT "${OSG_INCLUDE_DIR}/.." ABSOLUTE)
+endif()
+set(OSG_LIB_DIR "${OSG_ROOT}/lib")
+set(OSG_BIN_DIR "${OSG_ROOT}/bin")
+
+# 多配置生成器下自动在 Debug/Release 之间切换
+set(OSG_LIBRARY       "$<IF:$<CONFIG:Debug>,${OSG_LIBRARY_DEBUG},${OSG_LIBRARY_RELEASE}>")
+set(OSGDB_LIBRARY     "$<IF:$<CONFIG:Debug>,${OSGDB_LIBRARY_DEBUG},${OSGDB_LIBRARY_RELEASE}>")
+set(OSGGA_LIBRARY     "$<IF:$<CONFIG:Debug>,${OSGGA_LIBRARY_DEBUG},${OSGGA_LIBRARY_RELEASE}>")
+set(OSGUTIL_LIBRARY   "$<IF:$<CONFIG:Debug>,${OSGUTIL_LIBRARY_DEBUG},${OSGUTIL_LIBRARY_RELEASE}>")
 set(OSGVIEWER_LIBRARY "$<IF:$<CONFIG:Debug>,${OSGVIEWER_LIBRARY_DEBUG},${OSGVIEWER_LIBRARY_RELEASE}>")
 set(OPENTHREADS_LIBRARY "$<IF:$<CONFIG:Debug>,${OPENTHREADS_LIBRARY_DEBUG},${OPENTHREADS_LIBRARY_RELEASE}>")
 
-# ===================== Assimp (vendored in 3rdparty/) =====================
-set(ASSIMP_DIR "${CMAKE_SOURCE_DIR}/3rdparty/assimp")
-set(ASSIMP_INCLUDE_DIR "${ASSIMP_DIR}/include")
-set(ASSIMP_LIB_DIR "${ASSIMP_DIR}/lib")
-set(ASSIMP_BIN_DIR "${ASSIMP_DIR}/bin")
+# ---- Assimp（默认使用 3rdparty/ 内的预编译包）----
+set(ASSIMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/assimp" CACHE PATH "Assimp 根目录（包含 include/ lib/ bin/）")
+set(ASSIMP_INCLUDE_DIR "${ASSIMP_ROOT}/include")
+set(ASSIMP_LIB_DIR "${ASSIMP_ROOT}/lib")
+set(ASSIMP_BIN_DIR "${ASSIMP_ROOT}/bin")
 
-# ===================== GDAL (vendored in 3rdparty/) =====================
-set(GDAL_ROOT "${CMAKE_SOURCE_DIR}/3rdparty/gdal")
+find_library(ASSIMP_LIBRARY_RELEASE NAMES assimp-vc143-mt assimp HINTS "${ASSIMP_LIB_DIR}" NO_DEFAULT_PATH)
+find_library(ASSIMP_LIBRARY_DEBUG   NAMES assimp-vc143-mtd      HINTS "${ASSIMP_LIB_DIR}" NO_DEFAULT_PATH)
+
+if(NOT ASSIMP_LIBRARY_RELEASE)
+    message(FATAL_ERROR "未找到 Assimp 运行库，请检查 ${ASSIMP_LIB_DIR} 或通过 -DASSIMP_ROOT=... 指定。")
+endif()
+if(NOT ASSIMP_LIBRARY_DEBUG)
+    set(ASSIMP_LIBRARY_DEBUG "${ASSIMP_LIBRARY_RELEASE}")
+endif()
+set(ASSIMP_LIBRARY "$<IF:$<CONFIG:Debug>,${ASSIMP_LIBRARY_DEBUG},${ASSIMP_LIBRARY_RELEASE}>")
+
+# ---- GDAL（默认使用 3rdparty/ 内的预编译包）----
+set(GDAL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/gdal" CACHE PATH "GDAL 根目录（包含 include/ lib/ bin/ share/）")
 set(GDAL_INCLUDE_DIR "${GDAL_ROOT}/include")
-set(GDAL_LIB_DIR     "${GDAL_ROOT}/lib")
-set(GDAL_BIN_DIR     "${GDAL_ROOT}/bin")
-set(GDAL_DATA_DIR    "${GDAL_ROOT}/share/gdal")
-set(PROJ_DATA_DIR    "${GDAL_ROOT}/share/proj")
-find_library(GDAL_LIBRARY gdal HINTS "${GDAL_LIB_DIR}")
+set(GDAL_LIB_DIR "${GDAL_ROOT}/lib")
+set(GDAL_BIN_DIR "${GDAL_ROOT}/bin")
+set(GDAL_DATA_DIR "${GDAL_ROOT}/share/gdal")
+set(PROJ_DATA_DIR "${GDAL_ROOT}/share/proj")
 
-find_library(ASSIMP_LIBRARY_DEBUG NAMES assimp-vc143-mtd PATHS ${ASSIMP_LIB_DIR} NO_DEFAULT_PATH)
-find_library(ASSIMP_LIBRARY_RELEASE NAMES assimp-vc143-mt PATHS ${ASSIMP_LIB_DIR} NO_DEFAULT_PATH)
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(ASSIMP_LIBRARY ${ASSIMP_LIBRARY_DEBUG})
-else()
-    set(ASSIMP_LIBRARY ${ASSIMP_LIBRARY_RELEASE})
-endif()
-# For multi-config generators, use generator expression
-if(CMAKE_GENERATOR MATCHES "Visual Studio")
-    set(ASSIMP_LIBRARY "$<IF:$<CONFIG:Debug>,${ASSIMP_LIBRARY_DEBUG},${ASSIMP_LIBRARY_RELEASE}>")
+find_library(GDAL_LIBRARY NAMES gdal gdal_i HINTS "${GDAL_LIB_DIR}" NO_DEFAULT_PATH)
+if(NOT GDAL_LIBRARY)
+    message(FATAL_ERROR "未找到 GDAL 运行库，请检查 ${GDAL_LIB_DIR} 或通过 -DGDAL_ROOT=... 指定。")
 endif()
 
-# ===================== Sources =====================
-set(SOURCES
-    src/main.cpp
-    src/MainWindow.cpp
-    src/OSGWidget.cpp
-    src/ModelLoader.cpp
-    src/AssimpToOSGConverter.cpp
-    src/ModelInfoDock.cpp
-    src/SceneTreeDock.cpp
-    src/I18nManager.cpp
-    src/WelcomeWidget.cpp
-    src/ModelConverter.cpp
-    src/ImageConverter.cpp
-    src/VectorConverter.cpp
-    src/RasterConverter.cpp
-    src/BatchConvertDialog.cpp
-    src/NodeEditorDock.cpp
-    src/PreProcessManager.cpp
-    src/PreProcessDock.cpp
-    src/GdalRasterLoader.cpp
-    src/GdalVectorLoader.cpp
-    src/ImageViewerWidget.cpp
-    src/VectorViewerWidget.cpp
+# ===========================================================================
+# 源文件分组：core 静态库（无 UI 依赖）+ 可执行程序（UI 层）
+# ===========================================================================
+set(CORE_SOURCES
+    src/commands/EditCommand.cpp
+    src/core/FormatRegistry.cpp
+    src/core/I18nManager.cpp
+    src/core/Logger.cpp
+    src/core/PathUtils.cpp
+    src/core/SettingsService.cpp
+    src/loader/AssimpToOSGConverter.cpp
+    src/loader/AsyncModelLoader.cpp
+    src/loader/GdalRasterLoader.cpp
+    src/loader/GdalVectorLoader.cpp
+    src/loader/ModelLoader.cpp
+    src/render/OSGWidget.cpp
+    src/render/PreProcessManager.cpp
+    src/converter/ConvertWorker.cpp
+    src/converter/ImageConverter.cpp
+    src/converter/ModelConverter.cpp
+    src/converter/RasterConverter.cpp
+    src/converter/VectorConverter.cpp
 )
 
-set(HEADERS
-    src/MainWindow.h
-    src/OSGWidget.h
-    src/ModelLoader.h
-    src/AssimpToOSGConverter.h
-    src/ModelInfoDock.h
-    src/SceneTreeDock.h
-    src/I18nManager.h
-    src/WelcomeWidget.h
-    src/ModelConverter.h
-    src/ImageConverter.h
-    src/VectorConverter.h
-    src/RasterConverter.h
-    src/BatchConvertDialog.h
-    src/NodeEditorDock.h
-    src/EditCommand.h
-    src/PreProcessManager.h
-    src/PreProcessDock.h
-    src/GdalInit.h
-    src/GdalRasterLoader.h
-    src/GdalVectorLoader.h
-    src/GdalVectorData.h
-    src/ImageViewerWidget.h
-    src/VectorViewerWidget.h
+set(CORE_HEADERS
+    src/core/FormatRegistry.h
+    src/core/GdalInit.h
+    src/core/GdalVectorData.h
+    src/core/I18nManager.h
+    src/core/Logger.h
+    src/core/PathUtils.h
+    src/core/SettingsService.h
+    src/loader/AssimpToOSGConverter.h
+    src/loader/AsyncModelLoader.h
+    src/loader/GdalRasterLoader.h
+    src/loader/GdalVectorLoader.h
+    src/loader/ModelLoader.h
+    src/render/OSGWidget.h
+    src/render/PreProcessManager.h
+    src/converter/ConvertWorker.h
+    src/converter/ImageConverter.h
+    src/converter/ModelConverter.h
+    src/converter/RasterConverter.h
+    src/converter/VectorConverter.h
+    src/commands/EditCommand.h
 )
 
-# ===================== Translations =====================
+set(UI_SOURCES
+    src/ui/BatchConvertDialog.cpp
+    src/ui/ImageViewerWidget.cpp
+    src/ui/MainWindow.cpp
+    src/ui/MainWindowFileOps.cpp
+    src/ui/MainWindowMenu.cpp
+    src/ui/MainWindowNav.cpp
+    src/ui/ModelInfoDock.cpp
+    src/ui/NodeEditorDock.cpp
+    src/ui/NodeEditorDockMaterial.cpp
+    src/ui/NodeEditorDockSceneMesh.cpp
+    src/ui/NodeEditorDockTexture.cpp
+    src/ui/NodeEditorDockTransform.cpp
+    src/ui/PreProcessDock.cpp
+    src/ui/SceneTreeDock.cpp
+    src/ui/VectorViewerWidget.cpp
+    src/ui/WelcomeWidget.cpp
+)
+
+set(UI_HEADERS
+    src/ui/BatchConvertDialog.h
+    src/ui/ImageViewerWidget.h
+    src/ui/MainWindow.h
+    src/ui/ModelInfoDock.h
+    src/ui/NodeEditorDock.h
+    src/ui/PreProcessDock.h
+    src/ui/SceneTreeDock.h
+    src/ui/VectorViewerWidget.h
+    src/ui/WelcomeWidget.h
+)
+
+# ===========================================================================
+# 静态核心库
+# ===========================================================================
+add_library(modelviewer_core STATIC ${CORE_SOURCES} ${CORE_HEADERS})
+
+target_include_directories(modelviewer_core
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    PRIVATE
+        ${OSG_INCLUDE_DIR}
+        ${ASSIMP_INCLUDE_DIR}
+        ${GDAL_INCLUDE_DIR}
+)
+
+target_link_libraries(modelviewer_core
+    PUBLIC
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Widgets
+        Qt6::OpenGL
+        Qt6::OpenGLWidgets
+    PRIVATE
+        Qt6::Xml
+        ${OSG_LIBRARY}
+        ${OSGDB_LIBRARY}
+        ${OSGGA_LIBRARY}
+        ${OSGUTIL_LIBRARY}
+        ${OSGVIEWER_LIBRARY}
+        ${OPENTHREADS_LIBRARY}
+        ${ASSIMP_LIBRARY}
+        ${GDAL_LIBRARY}
+)
+
+# 第三方头文件目录需要传递给使用方（EditCommand.h 等公共头文件间接引用 OSG）
+target_include_directories(modelviewer_core
+    PUBLIC
+        ${OSG_INCLUDE_DIR}
+)
+
+# ===========================================================================
+# 翻译
+# ===========================================================================
 set(TS_FILES
-    translations/ModelViewer_zh_CN.ts
-    translations/ModelViewer_en.ts
+    ${CMAKE_CURRENT_SOURCE_DIR}/translations/ModelViewer_zh_CN.ts
+    ${CMAKE_CURRENT_SOURCE_DIR}/translations/ModelViewer_en.ts
 )
 
-qt_create_translation(QM_FILES ${CMAKE_CURRENT_SOURCE_DIR} ${TS_FILES})
-qt_add_translation(QM_FILES ${TS_FILES})
+set(QM_FILES "")
+if(Qt6LinguistTools_FOUND)
+    qt_create_translation(QM_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src ${TS_FILES})
+    message(STATUS "翻译文件将重新生成：${QM_FILES}")
+endif()
 
-# ===================== Resources =====================
-set(RESOURCES
+# ===========================================================================
+# 可执行程序
+# ===========================================================================
+set(APP_SOURCES
+    src/main.cpp
+    ${UI_SOURCES}
+    ${UI_HEADERS}
     resources/resources.qrc
 )
 
-# ===================== Executable =====================
-qt_add_executable(PicModelViewerTool
-    ${SOURCES}
-    ${HEADERS}
-    ${RESOURCES}
-    ${QM_FILES}
-)
-
-target_include_directories(PicModelViewerTool PRIVATE
-    ${OSG_INCLUDE_DIR}
-    ${ASSIMP_INCLUDE_DIR}
-    ${GDAL_INCLUDE_DIR}
-    src
-)
-
-target_link_libraries(PicModelViewerTool PRIVATE
-    Qt6::Core
-    Qt6::Gui
-    Qt6::Widgets
-    Qt6::OpenGL
-    Qt6::OpenGLWidgets
-    Qt6::Xml
-    Qt6::Svg
-    ${OSG_LIBRARY}
-    ${OSGDB_LIBRARY}
-    ${OSGGA_LIBRARY}
-    ${OSGUTIL_LIBRARY}
-    ${OSGVIEWER_LIBRARY}
-    ${OPENTHREADS_LIBRARY}
-    ${ASSIMP_LIBRARY}
-    ${GDAL_LIBRARY}
-)
-
-# ===================== Windows specific =====================
+# Windows 图标 / 版本资源
 if(WIN32)
-    target_compile_definitions(PicModelViewerTool PRIVATE
-        _USE_MATH_DEFINES
-        WIN32_LEAN_AND_MEAN
-        NOMINMAX
+    string(REPLACE "." "," APP_VERSION_COMMA "${PROJECT_VERSION}")
+    set(APP_VERSION "${PROJECT_VERSION}")
+    set(APP_ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/app.ico")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.rc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/app.rc"
+        @ONLY
     )
-
-    # Copy DLLs to output directory after build
-    set(OSG_PLUGIN_DIR "${OSG_BIN_DIR}/osgPlugins-3.6.5")
-
-    # Function to copy DLLs
-    function(copy_dlls_to_output target)
-        # Copy OSG DLLs - they are directly in the bin directory
-        file(GLOB OSG_DLLS "${OSG_BIN_DIR}/*.dll")
-        foreach(DLL ${OSG_DLLS})
-            add_custom_command(TARGET ${target} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DLL}" "$<TARGET_FILE_DIR:${target}>/"
-                COMMENT "Copying ${DLL}"
-            )
-        endforeach()
-
-        # Copy OSG plugins
-        add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${OSG_PLUGIN_DIR}"
-                "$<TARGET_FILE_DIR:${target}>/osgPlugins-3.6.5/"
-            COMMENT "Copying OSG plugins..."
-        )
-
-        # Copy Assimp DLL
-        add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${ASSIMP_BIN_DIR}/assimp-vc143-mt.dll"
-                "$<TARGET_FILE_DIR:${target}>/"
-            COMMENT "Copying Assimp DLL"
-        )
-
-        # Copy GDAL DLL + transitive runtime dependencies (vcpkg x64-windows)
-        set(GDAL_RUNTIME_DLLS
-            gdal.dll
-            proj_9.dll geos.dll geos_c.dll geotiff.dll tiff.dll
-            sqlite3.dll libpng16.dll jpeg62.dll openjp2.dll
-            netcdf.dll hdf5.dll hdf5_cpp.dll hdf5_hl.dll hdf5_hl_cpp.dll
-            libcurl.dll libexpat.dll libxml2.dll
-            libssl-3-x64.dll libcrypto-3-x64.dll
-            zlib1.dll zstd.dll liblzma.dll libwebp.dll libsharpyuv.dll
-            freexl-1.dll json-c.dll iconv-2.dll charset-1.dll
-            Lerc.dll aec.dll szip.dll deflate.dll bz2.dll
-            brotlicommon.dll brotlidec.dll brotlienc.dll
-            spatialite.dll minizip.dll pcre2-8.dll
-        )
-        foreach(_dll ${GDAL_RUNTIME_DLLS})
-            if(EXISTS "${GDAL_BIN_DIR}/${_dll}")
-                add_custom_command(TARGET ${target} POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                        "${GDAL_BIN_DIR}/${_dll}"
-                        "$<TARGET_FILE_DIR:${target}>/"
-                    COMMENT "Copying ${_dll}"
-                )
-            endif()
-        endforeach()
-
-        # Copy GDAL/PROJ data directories so runtime can resolve drivers and CRS
-        add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${GDAL_DATA_DIR}"
-                "$<TARGET_FILE_DIR:${target}>/gdal-data/"
-            COMMENT "Copying GDAL data..."
-        )
-        add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${PROJ_DATA_DIR}"
-                "$<TARGET_FILE_DIR:${target}>/proj-data/"
-            COMMENT "Copying PROJ data..."
-        )
-    endfunction()
-    copy_dlls_to_output(PicModelViewerTool)
+    list(APPEND APP_SOURCES "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
 endif()
 
-# Set OSG plugin path for runtime
+qt_add_executable(PicModelViewerTool ${APP_SOURCES} ${QM_FILES})
+
+target_link_libraries(PicModelViewerTool PRIVATE modelviewer_core Qt6::Svg)
+
+target_compile_definitions(PicModelViewerTool PRIVATE
+    MODELVIEWER_VERSION="${PROJECT_VERSION}"
+)
+
 set_target_properties(PicModelViewerTool PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    OUTPUT_NAME "PicModelViewerTool"
 )
+
+# ===========================================================================
+# 运行时部署（Windows）：DLL、OSG 插件、GDAL/PROJ 数据
+# ===========================================================================
+if(WIN32)
+    file(GLOB OSG_PLUGIN_DIRS LIST_DIRECTORIES true "${OSG_BIN_DIR}/osgPlugins-*")
+
+    set(GDAL_RUNTIME_DLLS
+        gdal.dll
+        proj_9.dll geos.dll geos_c.dll geotiff.dll tiff.dll
+        sqlite3.dll libpng16.dll jpeg62.dll openjp2.dll
+        netcdf.dll hdf5.dll hdf5_cpp.dll hdf5_hl.dll hdf5_hl_cpp.dll
+        libcurl.dll libexpat.dll libxml2.dll
+        libssl-3-x64.dll libcrypto-3-x64.dll
+        zlib1.dll zstd.dll liblzma.dll libwebp.dll libsharpyuv.dll
+        freexl-1.dll json-c.dll iconv-2.dll charset-1.dll
+        Lerc.dll aec.dll szip.dll deflate.dll bz2.dll
+        brotlicommon.dll brotlicdec.dll brotlienc.dll brotlidec.dll
+        spatialite.dll minizip.dll pcre2-8.dll
+    )
+
+    add_custom_command(TARGET PicModelViewerTool POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:PicModelViewerTool>"
+        COMMENT "Preparing output directory"
+    )
+
+    # OSG / Assimp 运行库
+    file(GLOB OSG_DLLS "${OSG_BIN_DIR}/*.dll")
+    foreach(_dll ${OSG_DLLS})
+        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_dll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/"
+            COMMENT "Copying ${_dll}"
+        )
+    endforeach()
+
+    foreach(_dll ${OSG_PLUGIN_DIRS})
+        get_filename_component(_pluginName "${_dll}" NAME)
+        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${_dll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/${_pluginName}/"
+            COMMENT "Copying OSG plugins (${_pluginName})"
+        )
+    endforeach()
+
+    foreach(_assimpDll assimp-vc143-mt.dll assimp-vc143-mtd.dll)
+        if(EXISTS "${ASSIMP_BIN_DIR}/${_assimpDll}")
+            add_custom_command(TARGET PicModelViewerTool POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${ASSIMP_BIN_DIR}/${_assimpDll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/"
+                COMMENT "Copying ${_assimpDll}"
+            )
+        endif()
+    endforeach()
+
+    # GDAL 及传递依赖（仅拷贝真实存在的文件）
+    foreach(_dll ${GDAL_RUNTIME_DLLS})
+        if(EXISTS "${GDAL_BIN_DIR}/${_dll}")
+            add_custom_command(TARGET PicModelViewerTool POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${GDAL_BIN_DIR}/${_dll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/"
+                COMMENT "Copying ${_dll}"
+            )
+        endif()
+    endforeach()
+
+    # GDAL / PROJ 数据目录
+    if(EXISTS "${GDAL_DATA_DIR}")
+        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${GDAL_DATA_DIR}"
+                "$<TARGET_FILE_DIR:PicModelViewerTool>/gdal-data/"
+            COMMENT "Copying GDAL data"
+        )
+    endif()
+    if(EXISTS "${PROJ_DATA_DIR}")
+        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJ_DATA_DIR}"
+                "$<TARGET_FILE_DIR:PicModelViewerTool>/proj-data/"
+            COMMENT "Copying PROJ data"
+        )
+    endif()
+
+    # Qt 运行库：windeployqt 可用时自动部署
+    find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${QTDIR}/bin")
+    if(WINDEPLOYQT_EXECUTABLE)
+        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            COMMAND "${WINDEPLOYQT_EXECUTABLE}"
+                --no-translations --no-system-d3d-compiler --no-opengl-sw
+                "$<TARGET_FILE:PicModelViewerTool>"
+            COMMENT "Running windeployqt"
+        )
+    endif()
+endif()
+
+# ===========================================================================
+# 安装 / 打包
+# ===========================================================================
+include(GNUInstallDirs)
+
+install(TARGETS PicModelViewerTool
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+# 附带资源目录（由部署步骤生成，可能不存在）
+if(WIN32)
+    install(DIRECTORY "${CMAKE_BINARY_DIR}/bin/"
+        DESTINATION ${CMAKE_INSTALL_BINDIR}
+        USE_SOURCE_PERMISSIONS
+        OPTIONAL
+    )
+endif()
+
+# ===========================================================================
+# 单元测试（可选）
+# ===========================================================================
+if(MODELVIEWER_BUILD_TESTS AND TARGET Qt6::Test)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

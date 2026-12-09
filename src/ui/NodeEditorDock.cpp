@@ -1,0 +1,132 @@
+﻿#include "ui/NodeEditorDock.h"
+#include "render/OSGWidget.h"
+#include "commands/EditCommand.h"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGroupBox>
+#include <QFormLayout>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QColorDialog>
+#include <QPixmap>
+#include <QImage>
+#include <QGridLayout>
+#include <QTemporaryDir>
+#include <QScrollArea>
+#include <QSpacerItem>
+#include <QHash>
+
+#include <osg/MatrixTransform>
+#include <osg/PositionAttitudeTransform>
+#include <osg/Geode>
+#include <osg/Geometry>
+#include <osg/TexEnv>
+#include <osg/TexMat>
+#include <osg/BoundingBox>
+#include <functional>
+#include <osgDB/ReadFile>
+#include <osgDB/FileUtils>
+#include <osg/PolygonMode>
+#include <osg/PolygonOffset>
+#include <osg/BlendFunc>
+#include <osg/CullFace>
+#include <osg/Point>
+#include <osg/Depth>
+#include <osg/ShadeModel>
+#include <osg/LineWidth>
+#include <osg/PolygonOffset>
+#include <osgUtil/Simplifier>
+#include <osgUtil/SmoothingVisitor>
+#include <osg/NodeVisitor>
+#include <osg/PrimitiveSet>
+#include <cmath>
+#include <map>
+#include <tuple>
+
+// NodeEditorDock 主实现：构造、页面骨架、节点绑定与通用控件辅助。
+
+// ============================================================================
+// Construction
+// ============================================================================
+
+NodeEditorDock::NodeEditorDock(OSGWidget* osgWidget, QUndoStack* undoStack, QWidget* parent)
+    : QDockWidget(tr("Node Editor"), parent)
+    , m_osgWidget(osgWidget)
+    , m_undoStack(undoStack)
+{
+    setupUI();
+}
+
+void NodeEditorDock::setupUI()
+{
+    m_tabWidget = new QTabWidget(this);
+    m_tabWidget->addTab(createTransformTab(), tr("Transform"));
+    m_tabWidget->addTab(createMaterialTab(), tr("Material"));
+    m_tabWidget->addTab(createTextureTab(), tr("Texture"));
+    m_tabWidget->addTab(createMeshTab(), tr("Mesh"));
+    m_tabWidget->addTab(createSceneTab(), tr("Scene"));
+    setWidget(m_tabWidget);
+
+    setMinimumWidth(280);
+}
+
+void NodeEditorDock::setButtonColor(QPushButton* btn, const osg::Vec4& color)
+{
+    int r = static_cast<int>(color.r() * 255);
+    int g = static_cast<int>(color.g() * 255);
+    int b = static_cast<int>(color.b() * 255);
+    int a = static_cast<int>(color.a() * 255);
+    QColor c(r, g, b, a);
+    // Use stylesheet for color indicator buttons - QPalette is overridden by theme QSS.
+    // Widget-level stylesheet takes priority over application-level QSS.
+    QString textColor = (r + g + b) / 3 < 128 ? "white" : "black";
+    btn->setStyleSheet(
+        QString("QPushButton { background-color: %1; color: %2; "
+                "border: 1px solid #666; border-radius: 3px; padding: 2px 6px; }"
+                "QPushButton:hover { border: 2px solid #aaa; }")
+            .arg(c.name(QColor::HexArgb), textColor));
+    btn->setText(QString("%1, %2, %3, %4").arg(r).arg(g).arg(b).arg(a));
+    btn->setProperty("osg_color", c);
+}
+
+
+void NodeEditorDock::setNode(osg::Node* node)
+{
+    m_currentNode = node;
+    syncFromNode();
+}
+
+osg::Node* NodeEditorDock::effectiveNode() const
+{
+    if (m_currentNode.valid()) return m_currentNode.get();
+    return m_osgWidget ? m_osgWidget->getSceneData() : nullptr;
+}
+
+void NodeEditorDock::syncFromNode()
+{
+    osg::Node* node = effectiveNode();
+
+    // Scene tab is always active (scene-level, not node-level)
+    syncSceneUI();
+
+    const bool hasTarget = (node != nullptr);
+    m_tabWidget->setTabEnabled(0, hasTarget);  // Transform
+    m_tabWidget->setTabEnabled(1, hasTarget);  // Material
+    m_tabWidget->setTabEnabled(2, hasTarget);  // Texture
+    m_tabWidget->setTabEnabled(3, hasTarget);  // Mesh
+
+    if (!hasTarget)
+    {
+        // Switch to Scene tab if a node-level tab was active
+        if (m_tabWidget->currentIndex() < 4)
+            m_tabWidget->setCurrentIndex(4);
+        return;
+    }
+
+    updateTransformUI();
+    updateMaterialUI();
+    updateTextureUI();
+    updateMeshUI();
+}
+

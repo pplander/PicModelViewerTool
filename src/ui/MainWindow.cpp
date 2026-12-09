@@ -1,0 +1,356 @@
+// 窗口生命周期、布局装配与主题/图标
+// 由 MainWindow.cpp 按职责拆分（纯成员函数搬迁，无逻辑改动）
+
+#include "ui/MainWindow.h"
+#include "render/OSGWidget.h"
+#include "loader/ModelLoader.h"
+#include "loader/AsyncModelLoader.h"
+#include "ui/ModelInfoDock.h"
+#include "ui/SceneTreeDock.h"
+#include "ui/NodeEditorDock.h"
+#include "ui/PreProcessDock.h"
+#include "commands/EditCommand.h"
+#include "core/FormatRegistry.h"
+#include "core/I18nManager.h"
+#include "core/Logger.h"
+#include "core/PathUtils.h"
+#include "core/SettingsService.h"
+#include "ui/WelcomeWidget.h"
+#include "ui/BatchConvertDialog.h"
+#include "ui/ImageViewerWidget.h"
+#include "ui/VectorViewerWidget.h"
+#include "loader/GdalRasterLoader.h"
+#include "loader/GdalVectorLoader.h"
+#include "core/GdalVectorData.h"
+
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QMimeData>
+#include <QScreen>
+#include <QImage>
+#include <QSettings>
+#include <QApplication>
+#include <QOpenGLWidget>
+#include <QMenu>
+#include <QFile>
+#include <QFrame>
+#include <QDir>
+#include <QDirIterator>
+#include <QBuffer>
+#include <QPainter>
+#include <QSvgRenderer>
+#include <QTimer>
+#include <QFileInfo>
+#include <QSet>
+#include <cstring>
+
+#include <osgDB/ReadFile>
+#include <osgDB/WriteFile>
+#include <osg/Image>
+#include <osg/Node>
+#include <osg/Group>
+
+MainWindow::MainWindow(QWidget* parent)
+    : QMainWindow(parent)
+{
+    setupUI();
+
+    // 读取持久化偏好（设置键统一由 SettingsService 管理）
+    m_recentFiles = SettingsService::recentFiles();
+    const Theme savedTheme = static_cast<Theme>(SettingsService::theme());
+    setTheme(savedTheme);
+
+    // Set initial language
+    I18nManager::Language lang = I18nManager::systemLanguage();
+    I18nManager::instance().setLanguage(lang);
+
+    // Apply initial language to menu
+    if (lang == I18nManager::Chinese)
+        m_chineseAction->setChecked(true);
+    else
+        m_englishAction->setChecked(true);
+
+    updateRecentFiles();
+}
+
+MainWindow::~MainWindow()
+{
+    // 保存窗口几何、Dock 布局与偏好
+    SettingsService::saveWindow(this);
+    SettingsService::setRecentFiles(m_recentFiles);
+    SettingsService::setTheme(static_cast<int>(m_currentTheme));
+}
+
+void MainWindow::setupUI()
+{
+    setWindowTitle("PicModelViewer");
+    updateWindowIcon();
+    resize(1280, 800);
+
+    // Center the window
+    QScreen* screen = QApplication::primaryScreen();
+    if (screen)
+    {
+        QRect screenGeometry = screen->availableGeometry();
+        int x = (screenGeometry.width() - width()) / 2;
+        int y = (screenGeometry.height() - height()) / 2;
+        move(x, y);
+    }
+
+    // Enable drag and drop
+    setAcceptDrops(true);
+
+    // Create stacked widget for welcome page + OSG view
+    m_stackWidget = new QStackedWidget(this);
+    setCentralWidget(m_stackWidget);
+
+    // Create welcome page
+    m_welcomeWidget = new WelcomeWidget(this);
+    m_stackWidget->addWidget(m_welcomeWidget);
+
+    // Create OSG widget
+    m_osgWidget = new OSGWidget(this);
+    m_stackWidget->addWidget(m_osgWidget);
+
+    // Create image viewer (raster + image, page 2)
+    m_imageViewer = new ImageViewerWidget(this);
+    m_stackWidget->addWidget(m_imageViewer);
+
+    // Create vector viewer (page 3)
+    m_vectorViewer = new VectorViewerWidget(this);
+    m_stackWidget->addWidget(m_vectorViewer);
+
+    // Start on welcome page（此处 Dock 尚未创建，不能走 showPage）
+    m_stackWidget->setCurrentIndex(PageWelcome);
+
+    // 异步模型加载器（后台线程，避免加载大模型时界面卡死）
+    m_asyncLoader = new AsyncModelLoader(this);
+
+    setupMenuBar();
+    setupStatusBar();
+    setupDockWidgets();
+    setupToolBar();
+    setupConnections();
+
+    // 恢复上次的窗口几何与 Dock 布局
+    SettingsService::restoreWindow(this);
+}
+
+void MainWindow::setupStatusBar()
+{
+    m_statusLabel = new QLabel(tr("Ready"));
+    m_fpsLabel = new QLabel("FPS: --");
+    m_vertexLabel = new QLabel(tr("Vertices: 0"));
+    m_faceLabel = new QLabel(tr("Faces: 0"));
+    m_fileIndexLabel = new QLabel("");
+
+    QFrame* sep1 = new QFrame;
+    sep1->setFrameShape(QFrame::VLine);
+    sep1->setFixedWidth(1);
+
+    QFrame* sep2 = new QFrame;
+    sep2->setFrameShape(QFrame::VLine);
+    sep2->setFixedWidth(1);
+
+    QFrame* sep3 = new QFrame;
+    sep3->setFrameShape(QFrame::VLine);
+    sep3->setFixedWidth(1);
+
+    QFrame* sep4 = new QFrame;
+    sep4->setFrameShape(QFrame::VLine);
+    sep4->setFixedWidth(1);
+
+    statusBar()->addWidget(m_statusLabel, 1);
+    statusBar()->addWidget(sep1);
+    statusBar()->addPermanentWidget(m_fileIndexLabel);
+    statusBar()->addWidget(sep2);
+    statusBar()->addPermanentWidget(m_vertexLabel);
+    statusBar()->addWidget(sep3);
+    statusBar()->addPermanentWidget(m_faceLabel);
+    statusBar()->addWidget(sep4);
+    statusBar()->addPermanentWidget(m_fpsLabel);
+}
+
+void MainWindow::setupDockWidgets()
+{
+    // Model Info dock
+    m_modelInfoDock = new ModelInfoDock(this);
+    m_modelInfoDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_modelInfoDock->setWindowIcon(QIcon(":/icons/model-info.svg"));
+    addDockWidget(Qt::RightDockWidgetArea, m_modelInfoDock);
+    m_viewMenu->addAction(m_modelInfoDock->toggleViewAction());
+
+    // Scene Tree dock
+    m_sceneTreeDock = new SceneTreeDock(this);
+    m_sceneTreeDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_sceneTreeDock->setWindowIcon(QIcon(":/icons/scene-tree.svg"));
+    addDockWidget(Qt::LeftDockWidgetArea, m_sceneTreeDock);
+    m_viewMenu->addAction(m_sceneTreeDock->toggleViewAction());
+
+    // Node Editor dock - tabify with Model Info
+    m_nodeEditorDock = new NodeEditorDock(m_osgWidget, m_undoStack, this);
+    m_nodeEditorDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    tabifyDockWidget(m_modelInfoDock, m_nodeEditorDock);
+    m_viewMenu->addAction(m_nodeEditorDock->toggleViewAction());
+
+    // Pre-Process Effects dock - tabify with Node Editor
+    m_preProcessDock = new PreProcessDock(m_osgWidget->preProcessManager(), m_osgWidget, this);
+    m_preProcessDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_preProcessDock->setWindowIcon(QIcon(":/icons/pre-process.svg"));
+    tabifyDockWidget(m_nodeEditorDock, m_preProcessDock);
+    {
+        QAction* act = m_preProcessDock->toggleViewAction();
+        act->setIcon(QIcon(":/icons/pre-process.svg"));
+        m_viewMenu->addAction(act);
+    }
+
+    m_modelInfoDock->raise();
+}
+
+void MainWindow::finishLoad(const QString& filePath)
+{
+    m_loading = false;
+    m_pendingFilePath.clear();
+    m_silentLoad = false;
+    updateFileNavState();
+
+    if (filePath.isEmpty())
+        return;
+
+    scanDirectoryFiles(filePath);
+    addToRecentFiles(filePath);
+}
+
+void MainWindow::showPage(PageIndex page)
+{
+    m_stackWidget->setCurrentIndex(static_cast<int>(page));
+    clearOtherViewers(page);
+}
+
+void MainWindow::clearOtherViewers(PageIndex keep)
+{
+    if (keep != PageModel)
+    {
+        m_osgWidget->clearSelection();
+        m_osgWidget->setSceneData(nullptr);
+        m_nodeEditorDock->setNode(nullptr);
+        m_modelInfoDock->clearInfo();
+        m_sceneTreeDock->clearTree();
+    }
+
+    if (keep != PageImage && m_imageViewer)
+        m_imageViewer->clearImage();
+
+    if (keep != PageVector)
+    {
+        if (m_vectorViewer)
+            m_vectorViewer->clearData();
+        m_currentVectorData.reset();
+    }
+}
+
+void MainWindow::loadStyleSheet(const QString& path)
+{
+    QFile file(path);
+    if (file.open(QFile::ReadOnly | QFile::Text))
+    {
+        QString styleSheet = QString::fromUtf8(file.readAll());
+        qApp->setStyleSheet(styleSheet);
+        file.close();
+    }
+}
+
+QString MainWindow::themeStyleSheetPath(Theme theme) const
+{
+    switch (theme)
+    {
+    case Dark:      return ":/style/dark.qss";
+    case Light:     return ":/style/light.qss";
+    case Nord:      return ":/style/nord.qss";
+    case Solarized: return ":/style/solarized.qss";
+    default:        return ":/style/dark.qss";
+    }
+}
+
+QString MainWindow::themeName(Theme theme) const
+{
+    switch (theme)
+    {
+    case Dark:      return tr("Dark");
+    case Light:     return tr("Light");
+    case Nord:      return tr("Nord");
+    case Solarized: return tr("Solarized");
+    default:        return tr("Dark");
+    }
+}
+
+void MainWindow::setTheme(Theme theme)
+{
+    m_currentTheme = theme;
+    loadStyleSheet(themeStyleSheetPath(theme));
+    updateWindowIcon();
+
+    // Update checked action
+    QList<QAction*> actions = m_themeGroup->actions();
+    for (QAction* action : actions)
+    {
+        if (action->data().toInt() == static_cast<int>(theme))
+        {
+            action->setChecked(true);
+            break;
+        }
+    }
+
+    m_statusLabel->setText(tr("Theme: %1").arg(themeName(theme)));
+}
+
+QString MainWindow::themeAccentColor(Theme theme) const
+{
+    switch (theme)
+    {
+    case Dark:      return "#89b4fa";
+    case Light:     return "#4dabf7";
+    case Nord:      return "#88c0d0";
+    case Solarized: return "#268bd2";
+    default:        return "#89b4fa";
+    }
+}
+
+void MainWindow::updateWindowIcon()
+{
+    // Load the SVG template from resources
+    QFile svgFile(":/icons/app-icon.svg");
+    if (!svgFile.open(QIODevice::ReadOnly | QIODevice::Text))
+        return;
+
+    QString svgContent = QString::fromUtf8(svgFile.readAll());
+    svgFile.close();
+
+    // Replace the color placeholder with the current theme accent color
+    QString accentColor = themeAccentColor(m_currentTheme);
+    svgContent.replace("__THEME_COLOR__", accentColor);
+
+    // Render SVG to pixmap at multiple sizes for a crisp icon
+    QSvgRenderer renderer(svgContent.toUtf8());
+    if (!renderer.isValid())
+        return;
+
+    QPixmap basePixmap(256, 256);
+    basePixmap.fill(Qt::transparent);
+    QPainter painter(&basePixmap);
+    renderer.render(&painter);
+    painter.end();
+
+    QIcon icon;
+    icon.addPixmap(basePixmap.scaled(16, 16, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    icon.addPixmap(basePixmap.scaled(24, 24, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    icon.addPixmap(basePixmap.scaled(32, 32, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    icon.addPixmap(basePixmap.scaled(48, 48, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    icon.addPixmap(basePixmap.scaled(64, 64, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    icon.addPixmap(basePixmap.scaled(128, 128, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    icon.addPixmap(basePixmap);
+
+    setWindowIcon(icon);
+}
