@@ -9,6 +9,7 @@
 #include "ui/SceneTreeDock.h"
 #include "ui/NodeEditorDock.h"
 #include "ui/PreProcessDock.h"
+#include "ui/PostProcessDock.h"
 #include "commands/EditCommand.h"
 #include "core/FormatRegistry.h"
 #include "core/I18nManager.h"
@@ -34,6 +35,7 @@
 #include <QApplication>
 #include <QOpenGLWidget>
 #include <QMenu>
+#include <QUndoView>
 #include <QFile>
 #include <QFrame>
 #include <QDir>
@@ -132,17 +134,25 @@ void MainWindow::setupUI()
 {
     setWindowTitle("PicModelViewer");
     updateWindowIcon();
-    resize(1280, 800);
 
-    // Center the window
-    QScreen* screen = QApplication::primaryScreen();
-    if (screen)
+    // 默认尺寸以可用桌面为上限：高 DPI / 小屏上 1280x800 会超出屏幕，
+    // 窗口底部被裁掉后状态栏就再也看不到了
+    QSize defaultSize(1280, 800);
+    QScreen* primaryScreen = QApplication::primaryScreen();
+    if (primaryScreen)
     {
-        QRect screenGeometry = screen->availableGeometry();
-        int x = (screenGeometry.width() - width()) / 2;
-        int y = (screenGeometry.height() - height()) / 2;
-        move(x, y);
+        const QRect available = primaryScreen->availableGeometry();
+        defaultSize.setWidth(qMin(defaultSize.width(), static_cast<int>(available.width() * 0.94)));
+        defaultSize.setHeight(qMin(defaultSize.height(), static_cast<int>(available.height() * 0.90)));
+        resize(defaultSize);
+        move(available.x() + (available.width() - defaultSize.width()) / 2,
+             available.y() + (available.height() - defaultSize.height()) / 2);
     }
+    else
+    {
+        resize(defaultSize);
+    }
+    setMinimumSize(880, 560);
 
     // Enable drag and drop
     setAcceptDrops(true);
@@ -181,6 +191,31 @@ void MainWindow::setupUI()
 
     // 恢复上次的窗口几何与 Dock 布局
     SettingsService::restoreWindow(this);
+
+    // 显示器分辨率或缩放变化后，旧几何可能落在可视区域外（状态栏被挤出屏幕）
+    screenClampToAvailable();
+}
+
+void MainWindow::screenClampToAvailable()
+{
+    if (isMaximized() || isFullScreen())
+        return;
+
+    QScreen* current = screen();
+    if (!current)
+        return;
+
+    const QRect available = current->availableGeometry();
+    if (available.contains(frameGeometry()))
+        return;
+
+    // 先缩到可用区域的 94%/90%，再居中；窗口管理器（多屏、高 DPI 缩放）
+    // 自行改过的位置也在这里被拉回可视区域
+    resize(qMin(width(), static_cast<int>(available.width() * 0.94)),
+           qMin(height(), static_cast<int>(available.height() * 0.90)));
+    const QRect frame = frameGeometry();
+    move(available.x() + (available.width() - frame.width()) / 2,
+         available.y() + (available.height() - frame.height()) / 2);
 }
 
 void MainWindow::setupStatusBar()
@@ -190,6 +225,8 @@ void MainWindow::setupStatusBar()
     m_vertexLabel = new QLabel(tr("Vertices: 0"));
     m_faceLabel = new QLabel(tr("Faces: 0"));
     m_fileIndexLabel = new QLabel("");
+    m_coordLabel = new QLabel(tr("X: --  Y: --  Z: --"));
+    m_coordLabel->setToolTip(tr("World position under the cursor"));
 
     QFrame* sep1 = new QFrame;
     sep1->setFrameShape(QFrame::VLine);
@@ -207,6 +244,10 @@ void MainWindow::setupStatusBar()
     sep4->setFrameShape(QFrame::VLine);
     sep4->setFixedWidth(1);
 
+    QFrame* sep5 = new QFrame;
+    sep5->setFrameShape(QFrame::VLine);
+    sep5->setFixedWidth(1);
+
     statusBar()->addWidget(m_statusLabel, 1);
     statusBar()->addWidget(sep1);
     statusBar()->addPermanentWidget(m_fileIndexLabel);
@@ -215,6 +256,8 @@ void MainWindow::setupStatusBar()
     statusBar()->addWidget(sep3);
     statusBar()->addPermanentWidget(m_faceLabel);
     statusBar()->addWidget(sep4);
+    statusBar()->addPermanentWidget(m_coordLabel);
+    statusBar()->addWidget(sep5);
     statusBar()->addPermanentWidget(m_fpsLabel);
 }
 
@@ -250,6 +293,27 @@ void MainWindow::setupDockWidgets()
         act->setIcon(QIcon(":/icons/pre-process.svg"));
         m_viewMenu->addAction(act);
     }
+
+    // Post-Process Filters dock - tabify with Pre-Process Effects
+    m_postProcessDock = new PostProcessDock(m_osgWidget->postProcessManager(), m_osgWidget, this);
+    m_postProcessDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_postProcessDock->setWindowIcon(QIcon(":/icons/post-process.svg"));
+    tabifyDockWidget(m_preProcessDock, m_postProcessDock);
+    {
+        QAction* act = m_postProcessDock->toggleViewAction();
+        act->setIcon(QIcon(":/icons/post-process.svg"));
+        m_viewMenu->addAction(act);
+    }
+
+    // Edit history dock - tabify with Scene Tree
+    m_historyDock = new QDockWidget(tr("History"), this);
+    m_historyDock->setObjectName(QStringLiteral("historyDock"));
+    m_historyDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    m_historyDock->setWindowIcon(QIcon(":/icons/history.svg"));
+    m_historyDock->setWidget(new QUndoView(m_undoStack, m_historyDock));
+    addDockWidget(Qt::LeftDockWidgetArea, m_historyDock);
+    tabifyDockWidget(m_sceneTreeDock, m_historyDock);
+    m_viewMenu->addAction(m_historyDock->toggleViewAction());
 
     m_modelInfoDock->raise();
 }
@@ -418,4 +482,12 @@ void MainWindow::showEvent(QShowEvent* event)
     QMainWindow::showEvent(event);
     // DWM 属性在窗口真正显示后设置才稳定生效（覆盖首次启动与主题切换后的重新显示）
     applyWindowChrome();
+
+    // 首次显示后再校正一次：窗口管理器会按自己的规则重定位/缩放窗口，
+    // 落在屏幕外的部分会让底部状态栏永远看不见
+    if (!m_screenClamped)
+    {
+        m_screenClamped = true;
+        screenClampToAvailable();
+    }
 }

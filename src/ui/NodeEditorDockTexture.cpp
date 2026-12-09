@@ -122,6 +122,24 @@ QWidget* NodeEditorDock::createTextureTab()
     uvRow->addWidget(m_textureScaleV);
     form->addRow(tr("UV Scale"), uvRow);
 
+    // UV offset: 在缩放后的 UV 上叠加平移，适合对齐瓷砖/贴花。
+    auto* uvOffsetRow = new QHBoxLayout;
+    m_textureOffsetU = new QDoubleSpinBox;
+    m_textureOffsetU->setRange(-10.0, 10.0);
+    m_textureOffsetU->setDecimals(3);
+    m_textureOffsetU->setSingleStep(0.05);
+    m_textureOffsetU->setValue(0.0);
+    m_textureOffsetU->setPrefix(tr("U+: "));
+    m_textureOffsetV = new QDoubleSpinBox;
+    m_textureOffsetV->setRange(-10.0, 10.0);
+    m_textureOffsetV->setDecimals(3);
+    m_textureOffsetV->setSingleStep(0.05);
+    m_textureOffsetV->setValue(0.0);
+    m_textureOffsetV->setPrefix(tr("V+: "));
+    uvOffsetRow->addWidget(m_textureOffsetU);
+    uvOffsetRow->addWidget(m_textureOffsetV);
+    form->addRow(tr("UV Offset"), uvOffsetRow);
+
     // Inline hint shown directly under the UV scale row, used to surface
     // status (e.g. "model has no UV coordinates") without modal dialogs.
     m_uvScaleHint = new QLabel;
@@ -166,6 +184,12 @@ QWidget* NodeEditorDock::createTextureTab()
     connect(m_textureScaleV, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
         if (!m_updatingTexture && effectiveNode()) applyTextureScale();
     });
+    connect(m_textureOffsetU, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+    });
+    connect(m_textureOffsetV, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+    });
 
     return page;
 }
@@ -207,7 +231,10 @@ void NodeEditorDock::applyTextureScale()
 
     const double su = m_textureScaleU->value();
     const double sv = m_textureScaleV->value();
-    const bool isIdentity = std::abs(su - 1.0) < 1e-6 && std::abs(sv - 1.0) < 1e-6;
+    const double ou = m_textureOffsetU->value();
+    const double ov = m_textureOffsetV->value();
+    const bool isIdentity = std::abs(su - 1.0) < 1e-6 && std::abs(sv - 1.0) < 1e-6 &&
+                            std::abs(ou) < 1e-6 && std::abs(ov) < 1e-6;
 
     // Walk every Geometry under the target subtree, scaling its unit-0
     // TexCoord array directly. A pristine copy of the original UVs is cached
@@ -218,6 +245,7 @@ void NodeEditorDock::applyTextureScale()
     struct UVScaleVisitor : public osg::NodeVisitor
     {
         double su = 1.0, sv = 1.0;
+        double ou = 0.0, ov = 0.0;
         bool identity = false;
         int touched = 0;
         int geomSeen = 0;
@@ -332,8 +360,8 @@ void NodeEditorDock::applyTextureScale()
             next->reserve(base->size());
             for (const auto& uv : *base)
                 next->push_back(osg::Vec2(
-                    static_cast<float>(uv.x() * su),
-                    static_cast<float>(uv.y() * sv)));
+                    static_cast<float>(uv.x() * su + ou),
+                    static_cast<float>(uv.y() * sv + ov)));
             geom->setTexCoordArray(0, next.get());
             geom->dirtyDisplayList();
             geom->dirtyBound();
@@ -368,6 +396,8 @@ void NodeEditorDock::applyTextureScale()
     UVScaleVisitor v;
     v.su = su;
     v.sv = sv;
+    v.ou = ou;
+    v.ov = ov;
     v.identity = isIdentity;
     node->accept(v);
 
@@ -450,6 +480,7 @@ void NodeEditorDock::updateTextureUI()
         struct UVReadVisitor : public osg::NodeVisitor
         {
             double su = 1.0, sv = 1.0;
+            double ou = 0.0, ov = 0.0;
             bool done = false;
             UVReadVisitor() : NodeVisitor(NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
             void tryGeometry(osg::Geometry* geom)
@@ -478,6 +509,9 @@ void NodeEditorDock::updateTextureUI()
                     if (std::abs(bv) > 1e-6f) sv = (*tc)[k].y() / bv;
                     if (std::abs(bu) > 1e-6f && std::abs(bv) > 1e-6f) break;
                 }
+                // 偏移 = 当前 UV - 基线 UV * 缩放（取第一个顶点反推）
+                ou = (*tc)[0].x() - (*base)[0].x() * su;
+                ov = (*tc)[0].y() - (*base)[0].y() * sv;
                 done = true;
             }
             void apply(osg::Geode& g) override
@@ -505,6 +539,8 @@ void NodeEditorDock::updateTextureUI()
         if (rv.sv > 0.0) sv = rv.sv;
         m_textureScaleU->setValue(su);
         m_textureScaleV->setValue(sv);
+        m_textureOffsetU->setValue(rv.ou);
+        m_textureOffsetV->setValue(rv.ov);
 
         // Preview
         osg::Image* img = tex->getImage();
@@ -536,6 +572,8 @@ void NodeEditorDock::updateTextureUI()
         m_filterCombo->setCurrentIndex(2);
         m_textureScaleU->setValue(1.0);
         m_textureScaleV->setValue(1.0);
+        m_textureOffsetU->setValue(0.0);
+        m_textureOffsetV->setValue(0.0);
     }
 
     m_updatingTexture = false;

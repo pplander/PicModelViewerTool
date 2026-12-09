@@ -1,9 +1,11 @@
 ﻿#include "render/OSGWidget.h"
 #include "render/PreProcessManager.h"
+#include "render/PostProcessManager.h"
 
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QKeyEvent>
+#include <QElapsedTimer>
 
 #include <osg/DisplaySettings>
 #include <osg/Geode>
@@ -20,6 +22,11 @@
 #include <osg/CullSettings>
 
 namespace {
+// 与 PostProcessManager 内部的节点掩码保持一致：后处理相机挂着全屏 quad，
+// 求交/拾取时必须排除它，否则 quad 会拦截所有射线。注意不能排除 RTT 相机
+// （0x2）——开启滤镜后模型内容被挂到 RTT 相机下，排除它会连模型一起跳过。
+constexpr unsigned int kPostFxMask    = 0x4u;
+
 // Custom clamp callback: forces a very small minimum zNear independent of
 // nearFarRatio, so models close to the camera (or camera inside the model)
 // are never clipped by the near plane.
@@ -70,6 +77,7 @@ OSGWidget::OSGWidget(QWidget* parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     m_preProcessManager = new PreProcessManager();
+    m_postProcess = std::make_unique<PostProcessManager>();
 
     initViewer();
 
@@ -100,7 +108,12 @@ OSGWidget::~OSGWidget()
     m_overlayGroup      = nullptr;
     m_highlightGeode    = nullptr;
     m_selectedNode      = nullptr;
+    m_sceneContent      = nullptr;
+    m_sceneWrapper      = nullptr;
     m_modelRoot         = nullptr;
+    if (m_postProcess)
+        m_postProcess->detach(nullptr);
+    m_postProcess.reset();
     delete m_preProcessManager;
 }
 
@@ -181,6 +194,11 @@ void OSGWidget::setSceneData(osg::Node* node)
     // Stop rendering timer while replacing scene to avoid race condition
     m_timer.stop();
 
+    // 先拆掉后处理链：把模型内容从 RTT 相机挂回包装层并恢复 cull/node mask，
+    // 否则旧内容会被固定在离屏相机下无法替换。
+    if (m_postProcess && m_postProcess->isInitialized() && m_sceneWrapper.valid())
+        m_postProcess->detach(m_sceneWrapper.get());
+
     // Clear any existing selection highlight
     clearSelection();
 
@@ -246,12 +264,26 @@ void OSGWidget::setSceneData(osg::Node* node)
         // Solid+Wireframe mode, so loading a model does NOT alter the scene
         // graph for the common Solid/Wireframe/Points display modes.
         m_modelRoot = node;
+        m_sceneContent = root;
 
-        m_viewer->setSceneData(root);
+        // 场景包装层：后处理相机需要与模型内容互为兄弟节点，避免把相机
+        // 挂到模型根下面导致 polygon mode 等状态污染全屏 quad。
+        if (!m_sceneWrapper)
+        {
+            m_sceneWrapper = new osg::Group;
+            m_sceneWrapper->setName("_scene_wrapper");
+        }
+        m_sceneWrapper->removeChildren(0, m_sceneWrapper->getNumChildren());
+        m_sceneWrapper->addChild(root);
+
+        m_viewer->setSceneData(m_sceneWrapper);
         fitToView();
     }
     else
     {
+        m_sceneContent = nullptr;
+        if (m_sceneWrapper)
+            m_sceneWrapper->removeChildren(0, m_sceneWrapper->getNumChildren());
         m_viewer->setSceneData(nullptr);
     }
 
@@ -262,17 +294,21 @@ void OSGWidget::setSceneData(osg::Node* node)
 
     // Re-attach pre-process if any effect is enabled
     if (m_preProcessManager && m_preProcessManager->hasEnabledEffects()) {
-        if (auto* root = dynamic_cast<osg::Group*>(m_viewer->getSceneData())) {
+        if (auto* root = m_sceneContent.valid() ? m_sceneContent->asGroup() : nullptr) {
             m_preProcessManager->attach(root);
         }
     }
+
+    // 后处理滤镜仍处于开启状态时，为新场景重建 RTT 链
+    if (m_postProcess && m_postProcess->hasEnabledEffects() && m_sceneContent.valid())
+        ensurePostProcessInitialized();
 
     emit sceneChanged();
 }
 
 osg::Node* OSGWidget::getSceneData() const
 {
-    return m_viewer ? m_viewer->getSceneData() : nullptr;
+    return m_sceneContent.get();
 }
 
 void OSGWidget::setDisplayMode(DisplayMode mode)
@@ -284,9 +320,11 @@ void OSGWidget::setDisplayMode(DisplayMode mode)
 
 void OSGWidget::updateDisplayMode()
 {
-    if (!m_viewer || !m_viewer->getSceneData()) return;
+    if (!m_viewer || !m_sceneContent.valid()) return;
 
-    osg::StateSet* rootSS = m_viewer->getSceneData()->getOrCreateStateSet();
+    // 只在模型内容根上设置绘制模式；场景包装层同时挂着 RTT/后处理相机，
+    // 在它身上设置 POLYGONMODE 会把全屏 quad 也变成线框。
+    osg::StateSet* rootSS = m_sceneContent->getOrCreateStateSet();
 
     // Remove previous polygon mode
     rootSS->removeAttribute(osg::StateAttribute::POLYGONMODE);
@@ -377,7 +415,7 @@ void OSGWidget::updateDisplayMode()
         }
         if (m_wireframeOverlay)
         {
-            if (auto* sceneRoot = dynamic_cast<osg::Group*>(m_viewer->getSceneData()))
+            if (auto* sceneRoot = m_sceneContent->asGroup())
             {
                 if (m_wireframeOverlay->getNumParents() == 0)
                     sceneRoot->addChild(m_wireframeOverlay);
@@ -563,6 +601,10 @@ void OSGWidget::resizeGL(int width, int height)
         // The TrackballManipulator will adjust based on scene bounding sphere
         m_viewer->getCamera()->setProjectionMatrixAsPerspective(45.0, aspectRatio, 0.001, 100000.0);
     }
+
+    // 后处理离屏纹理尺寸需与窗口像素同步，否则画面会被拉伸/模糊
+    if (m_postProcess && m_postProcess->isInitialized())
+        m_postProcess->resize(pixelW, pixelH);
 }
 
 void OSGWidget::paintGL()
@@ -582,6 +624,13 @@ void OSGWidget::paintGL()
         if (m_preProcessManager && m_preProcessManager->hasEnabledEffects()) {
             m_preProcessTime += 0.016f;
             m_preProcessManager->updateTime(m_preProcessTime);
+        }
+
+        // Keep the RTT camera in sync with the main camera every frame so
+        // orbiting/zooming stays consistent while filters are active.
+        if (m_postProcess && m_postProcess->hasEnabledEffects()) {
+            m_postProcessTime += 0.016f;
+            m_postProcess->updateTime(m_postProcessTime);
         }
     }
 }
@@ -655,6 +704,7 @@ void OSGWidget::mouseReleaseEvent(QMouseEvent* event)
     {
         pickNode(static_cast<int>(event->position().x()), static_cast<int>(event->position().y()));
     }
+    m_mouseDragged = false;
 }
 
 void OSGWidget::mouseMoveEvent(QMouseEvent* event)
@@ -666,13 +716,26 @@ void OSGWidget::mouseMoveEvent(QMouseEvent* event)
         m_graphicsWindow->getEventQueue()->mouseMotion(x, y);
     }
 
-    // Detect drag (move more than 4px from press position)
-    if (!m_mouseDragged)
+    // 只有按住鼠标键移动才可能是旋转/平移拖拽；单纯悬停必须复位，
+    // 否则鼠标第一次大幅移动后坐标上报会被永久抑制。
+    if (event->buttons() != Qt::NoButton)
     {
-        QPoint delta = event->pos() - m_mousePressPos;
-        if (delta.manhattanLength() > 4)
-            m_mouseDragged = true;
+        if (!m_mouseDragged)
+        {
+            QPoint delta = event->pos() - m_mousePressPos;
+            if (delta.manhattanLength() > 4)
+                m_mouseDragged = true;
+        }
     }
+    else
+    {
+        m_mouseDragged = false;
+    }
+
+    // 仅在非拖拽状态（不在旋转/平移视图）时上报光标世界坐标
+    if (!m_mouseDragged)
+        reportCursorPosition(static_cast<int>(event->position().x()),
+                             static_cast<int>(event->position().y()));
 }
 
 void OSGWidget::wheelEvent(QWheelEvent* event)
@@ -737,18 +800,40 @@ void OSGWidget::ensurePreProcessInitialized()
     if (!m_preProcessManager || !m_viewer) return;
     if (m_preProcessManager->isAttached()) return;
 
-    auto* sceneData = m_viewer->getSceneData();
-    if (!sceneData) return;
-
-    auto* root = sceneData->asGroup();
-    if (!root) {
-        // Scene might be a leaf node; wrap check
-        osg::Group* parent = new osg::Group;
-        parent->addChild(sceneData);
-        m_viewer->setSceneData(parent);
-        root = parent;
-    }
+    osg::Group* root = m_sceneContent.valid() ? m_sceneContent->asGroup() : nullptr;
+    if (!root) return;
     m_preProcessManager->attach(root);
+}
+
+void OSGWidget::ensurePostProcessInitialized()
+{
+    if (!m_postProcess || !m_viewer) return;
+    if (!m_sceneWrapper.valid() || !m_sceneContent.valid()) return;
+    if (m_postProcess->isInitialized()) return;
+
+    // RTT 纹理尺寸要跟随实际像素尺寸（高 DPI 下 widget 逻辑尺寸偏小）
+    const qreal dpr = devicePixelRatioF();
+    const int pixelW = std::max(1, static_cast<int>(width()  * dpr));
+    const int pixelH = std::max(1, static_cast<int>(height() * dpr));
+    m_postProcess->setup(m_sceneWrapper.get(), m_sceneContent->asGroup(),
+                         m_viewer.get(), pixelW, pixelH);
+    update();
+}
+
+void OSGWidget::forcePostProcessRefresh()
+{
+    if (!m_postProcess) return;
+
+    if (m_postProcess->hasEnabledEffects())
+    {
+        ensurePostProcessInitialized();
+    }
+    else if (m_postProcess->isInitialized() && m_sceneWrapper.valid())
+    {
+        // 全部效果关闭后拆掉 RTT 链，恢复直接渲染（省一次全屏拷贝）
+        m_postProcess->detach(m_sceneWrapper.get());
+    }
+    update();
 }
 
 void OSGWidget::sendOSGKeyEvent(int key)
@@ -764,24 +849,91 @@ void OSGWidget::sendOSGKeyEvent(int key)
 
 // ---- Node Selection and Highlighting ----
 
+osg::ref_ptr<osgUtil::LineSegmentIntersector>
+OSGWidget::intersectSceneAt(int x, int y) const
+{
+    if (!m_viewer || !m_sceneContent.valid()) return nullptr;
+    osg::Camera* camera = m_viewer->getCamera();
+    if (!camera || !camera->getViewport()) return nullptr;
+
+    // 手工把窗口坐标（像素，原点左下）反投影成世界射线，再直接从内容根
+    // 遍历。这条路径不依赖进入相机：后处理开启时内容挂在 RTT 相机下，
+    // 从相机进入的嵌套转换实测会得到空求交。
+    const qreal dpr = devicePixelRatioF();
+    const double px = x * dpr;
+    const double py = height() * dpr - y * dpr; // flip Y for OpenGL
+
+    // 与 OSG 内部 clone 的矩阵堆叠顺序保持一致：window → projection → view
+    osg::Matrixd matrix;
+    matrix.preMult(camera->getViewport()->computeWindowMatrix());
+    matrix.preMult(camera->getProjectionMatrix());
+    matrix.preMult(camera->getViewMatrix());
+    osg::Matrixd inverse;
+    inverse.invert(matrix);
+
+    // 不要直接用窗口 z=1（远平面）反投影：远平面点在齐次除法后会出现
+    // “除零”，端点方向可能翻向反面，因此用 z=0（近平面）与 z=0.5 两个
+    // 有限深度点确定射线方向。
+    const osg::Vec3d nearPoint = osg::Vec3d(px, py, 0.0) * inverse;
+    const osg::Vec3d midPoint  = osg::Vec3d(px, py, 0.5) * inverse;
+    osg::Vec3d direction = midPoint - nearPoint;
+    const double dirLength = direction.length();
+    if (dirLength < 1e-12) return nullptr;
+    direction *= 1.0 / dirLength;
+
+    // 起点取相机眼点而不是近平面：自动近远平面会把 near 收紧到模型表面，
+    // 从近平面出发时进入面的交点比率恰好为 0 而被丢弃，最终会把“背面”
+    // 当成首次命中（坐标显示错误）。透视投影下眼点→近平面点即视线方向。
+    osg::Vec3d rayOrigin = nearPoint;
+    {
+        double fovy = 0.0, aspect = 1.0, zNear = 0.0, zFar = 0.0;
+        if (camera->getProjectionMatrixAsPerspective(fovy, aspect, zNear, zFar))
+        {
+            osg::Vec3d eye, lookCenter, lookUp;
+            camera->getViewMatrix().getLookAt(eye, lookCenter, lookUp, 1.0);
+            rayOrigin = eye;
+        }
+    }
+
+    const osg::BoundingSphere sceneBound = m_sceneContent->getBound();
+    const double farDistance = std::max(1000.0, static_cast<double>(sceneBound.radius()) * 100.0)
+                               + (rayOrigin - sceneBound.center()).length();
+    const osg::Vec3d farPoint = rayOrigin + direction * farDistance;
+
+    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector =
+        new osgUtil::LineSegmentIntersector(rayOrigin, farPoint);
+    osgUtil::IntersectionVisitor iv(intersector.get());
+    iv.setTraversalMask(~(HIGHLIGHT_NODE_MASK | kPostFxMask));
+    m_sceneContent->accept(iv);
+
+    return intersector;
+}
+
+void OSGWidget::reportCursorPosition(int x, int y)
+{
+    if (!m_viewer || !m_sceneContent.valid()) return;
+
+    // 限制到 ~25 Hz，避免鼠标移动时每帧都做一次全场景求交
+    static QElapsedTimer throttle;
+    if (throttle.isValid() && throttle.elapsed() < 40)
+        return;
+    throttle.restart();
+
+    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = intersectSceneAt(x, y);
+    if (!intersector) return;
+
+    if (intersector->containsIntersections())
+        emit cursorWorldPosition(intersector->getFirstIntersection().getWorldIntersectPoint(), true);
+    else
+        emit cursorWorldPosition(osg::Vec3(), false);
+}
+
 void OSGWidget::pickNode(int x, int y)
 {
-    if (!m_viewer || !m_viewer->getSceneData()) return;
+    if (!m_viewer || !m_sceneContent.valid()) return;
 
-    // Convert widget coordinates to OSG window pixel coordinates
-    qreal pixelRatio = devicePixelRatioF();
-    float px = static_cast<float>(x * pixelRatio);
-    float py = static_cast<float>(height() * pixelRatio - y * pixelRatio); // flip Y for OpenGL
-
-    // Use LineSegmentIntersector with WINDOW coordinate frame on the camera
-    // This correctly applies camera matrices to compute the ray
-    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector =
-        new osgUtil::LineSegmentIntersector(osgUtil::LineSegmentIntersector::WINDOW, px, py);
-    osgUtil::IntersectionVisitor iv(intersector.get());
-    iv.setTraversalMask(~OSGWidget::HIGHLIGHT_NODE_MASK);
-
-    // Must apply on camera - the visitor traverses from camera through scene
-    const_cast<osg::Camera*>(m_viewer->getCamera())->accept(iv);
+    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = intersectSceneAt(x, y);
+    if (!intersector) return;
 
     if (intersector->containsIntersections())
     {
@@ -795,8 +947,9 @@ void OSGWidget::pickNode(int x, int y)
             for (int i = static_cast<int>(nodePath.size()) - 1; i >= 0; --i)
             {
                 osg::Node* node = nodePath[i];
-                // Skip the scene root, overlay group, and highlight nodes
-                if (node && node != m_viewer->getSceneData() &&
+                // Skip the scene root, overlay group, highlight nodes and cameras
+                if (node && node != m_sceneContent.get() &&
+                    !node->asCamera() &&
                     node->getName() != "_highlight_overlay" &&
                     (node->getNodeMask() & ~HIGHLIGHT_NODE_MASK) != 0)
                 {
@@ -872,7 +1025,7 @@ void OSGWidget::highlightNode(osg::Node* node)
     osg::Matrix worldMat;
     worldMat.makeIdentity();
     {
-        osg::Node* root = m_viewer->getSceneData();
+        osg::Node* root = m_sceneContent.get();
         std::vector<osg::Transform*> transforms;
         for (osg::Node* cur = node; cur && cur != root; )
         {

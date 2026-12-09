@@ -40,6 +40,7 @@
 #include <osgUtil/SmoothingVisitor>
 #include <osg/NodeVisitor>
 #include <osg/PrimitiveSet>
+#include <osg/ComputeBoundsVisitor>
 #include <cmath>
 #include <map>
 #include <tuple>
@@ -357,6 +358,34 @@ WeldResult weldGeometryVertices(osg::Geometry& geom, double epsilon = 1e-5)
 }
 } // namespace
 
+namespace {
+// 计算子树在“世界”坐标系（即白底祖先链累积变换后）的包围盒，
+// 用于居中 / 落地对齐。
+osg::BoundingBox worldBoundingBox(osg::Node* node)
+{
+    osg::BoundingBox bb;
+    if (!node) return bb;
+
+    osg::ComputeBoundsVisitor cbv;
+    node->accept(cbv);
+    const osg::BoundingBox& local = cbv.getBoundingBox();
+    if (!local.valid()) return bb;
+
+    osg::Matrix world;
+    const osg::MatrixList ml = node->getWorldMatrices();
+    if (!ml.empty()) world = ml.front();
+
+    for (int i = 0; i < 8; ++i)
+    {
+        const osg::Vec3 corner((i & 1) ? local.xMax() : local.xMin(),
+                               (i & 2) ? local.yMax() : local.yMin(),
+                               (i & 4) ? local.zMax() : local.zMin());
+        bb.expandBy(corner * world);
+    }
+    return bb;
+}
+} // namespace
+
 QWidget* NodeEditorDock::createMeshTab()
 {
     QWidget* page = new QWidget;
@@ -417,6 +446,28 @@ QWidget* NodeEditorDock::createMeshTab()
     normLayout->addWidget(m_recomputeNormalsBtn);
     layout->addWidget(normGroup);
 
+    // Group: Alignment & Cleanup
+    QGroupBox* cleanupGroup = new QGroupBox(tr("Alignment & Cleanup"));
+    QVBoxLayout* cleanupLayout = new QVBoxLayout(cleanupGroup);
+    auto* cleanupHint = new QLabel(tr("Alignment moves the selected subtree; cleanup rebuilds its geometry."));
+    cleanupHint->setWordWrap(true);
+    cleanupHint->setStyleSheet("color: #888;");
+    cleanupLayout->addWidget(cleanupHint);
+
+    m_centerModelBtn = new QPushButton(tr("Center at Origin"));
+    cleanupLayout->addWidget(m_centerModelBtn);
+
+    m_groundModelBtn = new QPushButton(tr("Drop to Ground (Z = 0)"));
+    cleanupLayout->addWidget(m_groundModelBtn);
+
+    m_flipNormalsBtn = new QPushButton(tr("Flip Normals"));
+    cleanupLayout->addWidget(m_flipNormalsBtn);
+
+    m_mergeVerticesBtn = new QPushButton(tr("Merge Coincident Vertices"));
+    cleanupLayout->addWidget(m_mergeVerticesBtn);
+
+    layout->addWidget(cleanupGroup);
+
     layout->addStretch();
 
     // Connections (slider <-> spin both in integer percent)
@@ -438,6 +489,10 @@ QWidget* NodeEditorDock::createMeshTab()
     });
     connect(m_simplifyApplyBtn, &QPushButton::clicked, this, &NodeEditorDock::applySimplify);
     connect(m_recomputeNormalsBtn, &QPushButton::clicked, this, &NodeEditorDock::recomputeNormals);
+    connect(m_centerModelBtn, &QPushButton::clicked, this, &NodeEditorDock::centerModel);
+    connect(m_groundModelBtn, &QPushButton::clicked, this, &NodeEditorDock::groundModel);
+    connect(m_flipNormalsBtn, &QPushButton::clicked, this, &NodeEditorDock::flipNormals);
+    connect(m_mergeVerticesBtn, &QPushButton::clicked, this, &NodeEditorDock::mergeVertices);
 
     return page;
 }
@@ -449,6 +504,10 @@ void NodeEditorDock::updateMeshUI()
         m_meshStatsLabel->setText(tr("No node selected"));
         m_simplifyApplyBtn->setEnabled(false);
         m_recomputeNormalsBtn->setEnabled(false);
+        m_centerModelBtn->setEnabled(false);
+        m_groundModelBtn->setEnabled(false);
+        m_flipNormalsBtn->setEnabled(false);
+        m_mergeVerticesBtn->setEnabled(false);
         m_currentVertices = 0;
         m_currentTriangles = 0;
         updateSimplifyTarget();
@@ -461,6 +520,11 @@ void NodeEditorDock::updateMeshUI()
                               .arg(s.vertices).arg(s.triangles));
     m_simplifyApplyBtn->setEnabled(s.triangles > 0);
     m_recomputeNormalsBtn->setEnabled(s.triangles > 0);
+    const bool hasGeometry = s.triangles > 0;
+    m_centerModelBtn->setEnabled(hasGeometry);
+    m_groundModelBtn->setEnabled(hasGeometry);
+    m_flipNormalsBtn->setEnabled(hasGeometry);
+    m_mergeVerticesBtn->setEnabled(hasGeometry);
     updateSimplifyTarget();
 }
 
@@ -630,6 +694,260 @@ void NodeEditorDock::recomputeNormals()
     QMessageBox::information(this, tr("Recompute Normals"),
         tr("Processed %1 geometry, welded %2 (vertices: %3 \u2192 %4).")
             .arg(processed).arg(weldedCount)
+            .arg(static_cast<qulonglong>(totalBefore))
+            .arg(static_cast<qulonglong>(totalAfter)));
+}
+
+// ============================================================================
+// Alignment: 居中 / 落地（整体平移，不修改顶点）
+// ============================================================================
+
+void NodeEditorDock::centerModel()
+{
+    alignSubtree(true);
+}
+
+void NodeEditorDock::groundModel()
+{
+    alignSubtree(false);
+}
+
+void NodeEditorDock::alignSubtree(bool toCenter)
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    if (node->getNumParents() == 0)
+    {
+        QMessageBox::information(this, tr("Alignment"),
+            tr("The scene root node cannot be moved. Select a child node instead."));
+        return;
+    }
+
+    const osg::BoundingBox bb = worldBoundingBox(node);
+    if (!bb.valid())
+    {
+        QMessageBox::information(this, tr("Alignment"),
+            tr("Selected node contains no geometry."));
+        return;
+    }
+
+    // 世界坐标下的平移量
+    const osg::Vec3 worldOffset = toCenter
+        ? osg::Vec3(-bb.center().x(), -bb.center().y(), -bb.center().z())
+        : osg::Vec3(0.0f, 0.0f, -bb.zMin());
+
+    if (worldOffset.length2() < 1e-12)
+    {
+        QMessageBox::information(this, tr("Alignment"),
+            tr("The selected subtree is already aligned."));
+        return;
+    }
+
+    // 将世界平移换算到父节点局部坐标系
+    osg::Group* parent = node->getParent(0);
+    osg::Matrix parentWorld;
+    const osg::MatrixList pml = parent->getWorldMatrices();
+    if (!pml.empty()) parentWorld = pml.front();
+    osg::Matrix invParent;
+    invParent.invert(parentWorld);
+    const osg::Vec4 local4 = osg::Vec4(worldOffset, 0.0f) * invParent;
+    const osg::Vec3 local(local4.x(), local4.y(), local4.z());
+
+    const QString macroName = toCenter ? tr("Center Model") : tr("Drop to Ground");
+    m_undoStack->beginMacro(macroName);
+
+    osg::MatrixTransform* wrapper = dynamic_cast<osg::MatrixTransform*>(node);
+    osg::PositionAttitudeTransform* pat = dynamic_cast<osg::PositionAttitudeTransform*>(node);
+
+    if (!wrapper && !pat)
+    {
+        // 插入一层 MatrixTransform 承载平移，保持顶点数据不变
+        auto* wrapCmd = new WrapNodeCommand(parent, node);
+        wrapper = wrapCmd->getWrapper();
+        m_undoStack->push(wrapCmd);
+        m_currentNode = wrapper;
+    }
+
+    if (wrapper)
+    {
+        const osg::Matrix m = osg::Matrix::translate(local) * wrapper->getMatrix();
+        m_undoStack->push(new TransformCommand(wrapper, m));
+    }
+    else if (pat)
+    {
+        m_undoStack->push(new PATCommand(pat, pat->getPosition() + local,
+                                         pat->getAttitude(), pat->getScale()));
+    }
+
+    m_undoStack->endMacro();
+
+    updateTransformUI();
+    if (m_osgWidget) m_osgWidget->update();
+    emit nodeEdited(wrapper ? static_cast<osg::Node*>(wrapper) : static_cast<osg::Node*>(pat));
+}
+
+// ============================================================================
+// Cleanup: 翻转法线 / 合并重复顶点（几何级重建，可撤销）
+// ============================================================================
+
+void NodeEditorDock::flipNormals()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    GeodeCollector collector;
+    node->accept(collector);
+    if (collector.geodes.empty())
+    {
+        QMessageBox::information(this, tr("Flip Normals"), tr("Selected node contains no geometry."));
+        return;
+    }
+
+    std::vector<SimplifyCommand::GeodeSnapshot> snapshots;
+    snapshots.reserve(collector.geodes.size());
+    int flipped = 0;
+
+    for (auto& geode : collector.geodes)
+    {
+        SimplifyCommand::GeodeSnapshot snap;
+        snap.geode = geode.get();
+        for (unsigned i = 0; i < geode->getNumDrawables(); ++i)
+        {
+            osg::Drawable* d = geode->getDrawable(i);
+            snap.originals.push_back(d);
+            auto* geom = dynamic_cast<osg::Geometry*>(d);
+            if (!geom)
+            {
+                snap.simplified.push_back(d);
+                continue;
+            }
+
+            osg::ref_ptr<osg::Geometry> clone = dynamic_cast<osg::Geometry*>(
+                geom->clone(osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES));
+            if (!clone.valid())
+            {
+                snap.simplified.push_back(d);
+                continue;
+            }
+
+            auto* normals = dynamic_cast<osg::Vec3Array*>(clone->getNormalArray());
+            if (!normals)
+            {
+                // 没有法线时先重建，保证翻转后确实反向
+                osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
+                tmp->addDrawable(clone.get());
+                osgUtil::SmoothingVisitor sv;
+                sv.setCreaseAngle(osg::PI);
+                tmp->accept(sv);
+                tmp->removeDrawables(0, tmp->getNumDrawables());
+                normals = dynamic_cast<osg::Vec3Array*>(clone->getNormalArray());
+            }
+
+            if (normals)
+            {
+                for (auto& n : *normals)
+                    n = -n;
+                normals->dirty();
+                clone->dirtyDisplayList();
+                clone->dirtyBound();
+                ++flipped;
+            }
+
+            snap.simplified.push_back(clone.get());
+        }
+        if (!snap.originals.empty()) snapshots.push_back(std::move(snap));
+    }
+
+    if (flipped == 0)
+    {
+        QMessageBox::information(this, tr("Flip Normals"), tr("No geometry available to process."));
+        return;
+    }
+
+    m_undoStack->push(new SimplifyCommand(std::move(snapshots), tr("Flip Normals")));
+    updateMeshUI();
+    emit nodeEdited(node);
+}
+
+void NodeEditorDock::mergeVertices()
+{
+    osg::Node* node = effectiveNode();
+    if (!node) return;
+
+    GeodeCollector collector;
+    node->accept(collector);
+    if (collector.geodes.empty())
+    {
+        QMessageBox::information(this, tr("Merge Vertices"), tr("Selected node contains no geometry."));
+        return;
+    }
+
+    std::vector<SimplifyCommand::GeodeSnapshot> snapshots;
+    snapshots.reserve(collector.geodes.size());
+    int weldedGeom = 0;
+    std::size_t totalBefore = 0;
+    std::size_t totalAfter  = 0;
+
+    for (auto& geode : collector.geodes)
+    {
+        SimplifyCommand::GeodeSnapshot snap;
+        snap.geode = geode.get();
+        for (unsigned i = 0; i < geode->getNumDrawables(); ++i)
+        {
+            osg::Drawable* d = geode->getDrawable(i);
+            snap.originals.push_back(d);
+            auto* geom = dynamic_cast<osg::Geometry*>(d);
+            if (!geom)
+            {
+                snap.simplified.push_back(d);
+                continue;
+            }
+
+            osg::ref_ptr<osg::Geometry> clone = dynamic_cast<osg::Geometry*>(
+                geom->clone(osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES));
+            if (!clone.valid())
+            {
+                snap.simplified.push_back(d);
+                continue;
+            }
+
+            const WeldResult wr = weldGeometryVertices(*clone);
+            totalBefore += wr.before;
+            totalAfter  += wr.after;
+            if (wr.welded)
+            {
+                // 焊接会丢弃原法线，重新生成平滑法线保证着色正常
+                clone->setNormalArray(nullptr);
+                osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
+                tmp->addDrawable(clone.get());
+                osgUtil::SmoothingVisitor sv;
+                sv.setCreaseAngle(osg::PI);
+                tmp->accept(sv);
+                tmp->removeDrawables(0, tmp->getNumDrawables());
+                clone->dirtyDisplayList();
+                clone->dirtyBound();
+                ++weldedGeom;
+            }
+            snap.simplified.push_back(clone.get());
+        }
+        if (!snap.originals.empty()) snapshots.push_back(std::move(snap));
+    }
+
+    if (weldedGeom == 0)
+    {
+        QMessageBox::information(this, tr("Merge Vertices"),
+            tr("No coincident vertices were found."));
+        return;
+    }
+
+    m_undoStack->push(new SimplifyCommand(std::move(snapshots), tr("Merge Coincident Vertices")));
+    updateMeshUI();
+    emit nodeEdited(node);
+
+    QMessageBox::information(this, tr("Merge Vertices"),
+        tr("Merged %1 geometry (vertices: %2 \u2192 %3).")
+            .arg(weldedGeom)
             .arg(static_cast<qulonglong>(totalBefore))
             .arg(static_cast<qulonglong>(totalAfter)));
 }

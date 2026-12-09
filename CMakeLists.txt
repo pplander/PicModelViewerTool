@@ -143,6 +143,7 @@ set(CORE_SOURCES
     src/loader/GdalVectorLoader.cpp
     src/loader/ModelLoader.cpp
     src/render/OSGWidget.cpp
+    src/render/PostProcessManager.cpp
     src/render/PreProcessManager.cpp
     src/converter/ConvertWorker.cpp
     src/converter/ImageConverter.cpp
@@ -165,6 +166,7 @@ set(CORE_HEADERS
     src/loader/GdalVectorLoader.h
     src/loader/ModelLoader.h
     src/render/OSGWidget.h
+    src/render/PostProcessManager.h
     src/render/PreProcessManager.h
     src/converter/ConvertWorker.h
     src/converter/ImageConverter.h
@@ -187,6 +189,8 @@ set(UI_SOURCES
     src/ui/NodeEditorDockSceneMesh.cpp
     src/ui/NodeEditorDockTexture.cpp
     src/ui/NodeEditorDockTransform.cpp
+    src/ui/PostProcessDock.cpp
+    src/ui/MaterialPreviewWidget.cpp
     src/ui/PreProcessDock.cpp
     src/ui/SceneTreeDock.cpp
     src/ui/VectorViewerWidget.cpp
@@ -199,6 +203,8 @@ set(UI_HEADERS
     src/ui/MainWindow.h
     src/ui/ModelInfoDock.h
     src/ui/NodeEditorDock.h
+    src/ui/PostProcessDock.h
+    src/ui/MaterialPreviewWidget.h
     src/ui/PreProcessDock.h
     src/ui/SceneTreeDock.h
     src/ui/VectorViewerWidget.h
@@ -273,6 +279,9 @@ if(WIN32)
     string(REPLACE "." "," APP_VERSION_COMMA "${PROJECT_VERSION}")
     set(APP_VERSION "${PROJECT_VERSION}")
     set(APP_ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/app.ico")
+    # DPI 感知清单必须随 exe 一起嵌入，否则 Windows 会按 DPI 不敏感方式
+    # 位图缩放窗口，高缩放比例下窗口被放大到屏幕外
+    set(APP_MANIFEST_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.manifest")
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.rc.in"
         "${CMAKE_CURRENT_BINARY_DIR}/app.rc"
@@ -293,6 +302,12 @@ set_target_properties(PicModelViewerTool PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     OUTPUT_NAME "PicModelViewerTool"
 )
+
+if(MSVC)
+    # 清单已由 app.rc 以资源方式嵌入（用于 DPI 感知），关闭链接器自动生成的
+    # 清单，否则 CVTRES 会报告资源重复（MANIFEST/1）
+    target_link_options(PicModelViewerTool PRIVATE /MANIFEST:NO)
+endif()
 
 # ===========================================================================
 # 运行时部署（Windows）：DLL、OSG 插件、GDAL/PROJ 数据

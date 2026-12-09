@@ -58,14 +58,26 @@ NodeEditorDock::NodeEditorDock(OSGWidget* osgWidget, QUndoStack* undoStack, QWid
     setupUI();
 }
 
+// 各页内控件较多（材质、纹理、网格工具），直接放进 QTabWidget 会把整块
+// 布局的最小高度抬到 900px 以上，进而把主窗口撑出屏幕；这里统一套一层
+// 滚动区域，让 Dock 的最小高度保持很小。
+static QWidget* scrollWrap(QWidget* page)
+{
+    QScrollArea* area = new QScrollArea;
+    area->setWidgetResizable(true);
+    area->setFrameShape(QFrame::NoFrame);
+    area->setWidget(page);
+    return area;
+}
+
 void NodeEditorDock::setupUI()
 {
     m_tabWidget = new QTabWidget(this);
-    m_tabWidget->addTab(createTransformTab(), tr("Transform"));
-    m_tabWidget->addTab(createMaterialTab(), tr("Material"));
-    m_tabWidget->addTab(createTextureTab(), tr("Texture"));
-    m_tabWidget->addTab(createMeshTab(), tr("Mesh"));
-    m_tabWidget->addTab(createSceneTab(), tr("Scene"));
+    m_tabWidget->addTab(scrollWrap(createTransformTab()), tr("Transform"));
+    m_tabWidget->addTab(scrollWrap(createMaterialTab()), tr("Material"));
+    m_tabWidget->addTab(scrollWrap(createTextureTab()), tr("Texture"));
+    m_tabWidget->addTab(scrollWrap(createMeshTab()), tr("Mesh"));
+    m_tabWidget->addTab(scrollWrap(createSceneTab()), tr("Scene"));
     setWidget(m_tabWidget);
 
     setMinimumWidth(280);

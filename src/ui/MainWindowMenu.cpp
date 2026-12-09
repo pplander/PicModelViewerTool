@@ -9,6 +9,7 @@
 #include "ui/SceneTreeDock.h"
 #include "ui/NodeEditorDock.h"
 #include "ui/PreProcessDock.h"
+#include "ui/PostProcessDock.h"
 #include "commands/EditCommand.h"
 #include "core/FormatRegistry.h"
 #include "core/I18nManager.h"
@@ -93,6 +94,12 @@ void MainWindow::setupMenuBar()
     m_closeAction->setShortcut(QKeySequence::Close);
     m_closeAction->setStatusTip(tr("Close current model"));
     m_fileMenu->addAction(m_closeAction);
+
+    m_exportSceneAction = new QAction(tr("&Export Scene..."), this);
+    m_exportSceneAction->setIcon(QIcon(":/icons/export.svg"));
+    m_exportSceneAction->setShortcut(QKeySequence("Ctrl+E"));
+    m_exportSceneAction->setStatusTip(tr("Export the current scene to a file"));
+    m_fileMenu->addAction(m_exportSceneAction);
 
     m_fileMenu->addSeparator();
 
@@ -345,6 +352,7 @@ void MainWindow::setupToolBar()
     toolBar->addSeparator();
     toolBar->addAction(m_batchConvertAction);
     toolBar->addAction(m_preProcessDock->toggleViewAction());
+    toolBar->addAction(m_postProcessDock->toggleViewAction());
 }
 
 void MainWindow::updateToolBarTexts()
@@ -364,6 +372,7 @@ void MainWindow::updateToolBarTexts()
     m_fullScreenAction->setIconText(tr("Full Screen"));
     m_batchConvertAction->setIconText(tr("Convert"));
     m_preProcessDock->toggleViewAction()->setIconText(tr("Effects"));
+    m_postProcessDock->toggleViewAction()->setIconText(tr("Filters"));
 }
 
 void MainWindow::switchLanguage()
@@ -399,6 +408,10 @@ void MainWindow::changeEvent(QEvent* event)
         m_nextFileAction->setStatusTip(tr("Open next model file in directory"));
         m_closeAction->setText(tr("&Close"));
         m_closeAction->setStatusTip(tr("Close current model"));
+        if (m_exportSceneAction) {
+            m_exportSceneAction->setText(tr("&Export Scene..."));
+            m_exportSceneAction->setStatusTip(tr("Export the current scene to a file"));
+        }
         m_exitAction->setText(tr("E&xit"));
         m_exitAction->setStatusTip(tr("Exit application"));
         m_resetViewAction->setText(tr("Reset View"));
@@ -440,6 +453,12 @@ void MainWindow::changeEvent(QEvent* event)
         m_sceneTreeDock->setWindowTitle(tr("Scene Tree"));
         if (m_nodeEditorDock) m_nodeEditorDock->setWindowTitle(tr("Node Editor"));
         if (m_preProcessDock) m_preProcessDock->setWindowTitle(tr("Pre-Process Effects"));
+        if (m_postProcessDock) m_postProcessDock->setWindowTitle(tr("Post-Process Filters"));
+        if (m_historyDock) m_historyDock->setWindowTitle(tr("History"));
+        if (m_coordLabel) {
+            m_coordLabel->setText(tr("X: --  Y: --  Z: --"));
+            m_coordLabel->setToolTip(tr("World position under the cursor"));
+        }
 
         // Update recent files menu
         updateRecentFiles();

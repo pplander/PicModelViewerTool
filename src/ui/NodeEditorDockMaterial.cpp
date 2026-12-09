@@ -1,6 +1,7 @@
 ﻿#include "ui/NodeEditorDock.h"
 #include "render/OSGWidget.h"
 #include "commands/EditCommand.h"
+#include "ui/MaterialPreviewWidget.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -64,6 +65,13 @@ QWidget* NodeEditorDock::createMaterialTab()
     QVBoxLayout* contentLayout = new QVBoxLayout(content);
     contentLayout->setContentsMargins(4, 4, 4, 4);
     contentLayout->setSpacing(6);
+
+    // ============================================================
+    // Group 0: Material Preview
+    // ============================================================
+    // 实时预览球：拖动旋转，直观反映漫反射/高光/自发光/透明度/双面设置。
+    m_materialPreview = new MaterialPreviewWidget(content);
+    contentLayout->addWidget(m_materialPreview);
 
     // ============================================================
     // Group 1: Material Presets
@@ -503,6 +511,26 @@ void NodeEditorDock::updateMaterialUI()
     }
 
     m_updatingMaterial = false;
+
+    syncMaterialPreview();
+}
+
+void NodeEditorDock::syncMaterialPreview()
+{
+    if (!m_materialPreview || !m_diffuseColorBtn)
+        return;
+
+    auto colorOf = [](QPushButton* btn, const QColor& fallback) -> QColor {
+        const QVariant v = btn->property("osg_color");
+        return v.isValid() ? v.value<QColor>() : fallback;
+    };
+
+    m_materialPreview->setDiffuseColor(colorOf(m_diffuseColorBtn, QColor(204, 204, 204)));
+    m_materialPreview->setSpecularColor(colorOf(m_specularColorBtn, QColor(0, 0, 0)));
+    m_materialPreview->setEmissiveColor(colorOf(m_emissionColorBtn, QColor(0, 0, 0)), 1.0f);
+    m_materialPreview->setShininess(static_cast<float>(m_shininessSpin->value()));
+    m_materialPreview->setOpacity(static_cast<float>(m_alphaSpin->value()));
+    m_materialPreview->setTwoSided(m_cullFaceCombo->currentData().toInt() == -1);
 }
 
 void NodeEditorDock::onMaterialColorClicked(int component)
@@ -701,6 +729,8 @@ void NodeEditorDock::applyMaterial()
     // Save new StateSet snapshot and push command
     cmd->setNewStateSet(node->getStateSet());
     m_undoStack->push(cmd);
+
+    syncMaterialPreview();
 }
 
 void NodeEditorDock::applyPreset(const QString& presetName)

@@ -21,6 +21,7 @@
 #include <osg/Texture2D>
 
 class OSGWidget;
+class MaterialPreviewWidget;
 
 class NodeEditorDock : public QDockWidget
 {
@@ -56,6 +57,7 @@ private:
     void applyPreset(const QString& presetName);
     void onMaterialColorClicked(int component);
     void setButtonColor(QPushButton* btn, const osg::Vec4& color);
+    void syncMaterialPreview();
 
     // Texture tab helpers
     void updateTextureUI();
@@ -73,6 +75,11 @@ private:
     void updateSimplifyTarget();
     void applySimplify();
     void recomputeNormals();
+    void centerModel();
+    void groundModel();
+    void alignSubtree(bool toCenter);
+    void flipNormals();
+    void mergeVertices();
 
     // Returns the node to operate on: the explicitly selected node when one
     // exists, otherwise falls back to the loaded scene root so node-level
@@ -101,6 +108,7 @@ private:
 
     // --- Material Tab ---
     QScrollArea* m_materialScroll;
+    MaterialPreviewWidget* m_materialPreview = nullptr;
 
     // Presets group
     QComboBox* m_presetCombo;
@@ -142,6 +150,8 @@ private:
     QComboBox* m_filterCombo;
     QDoubleSpinBox* m_textureScaleU;
     QDoubleSpinBox* m_textureScaleV;
+    QDoubleSpinBox* m_textureOffsetU;
+    QDoubleSpinBox* m_textureOffsetV;
     QLabel* m_uvScaleHint;
     QPushButton* m_removeTextureBtn;
     bool m_updatingTexture = false;
@@ -166,6 +176,10 @@ private:
     QPushButton* m_simplifyApplyBtn;
     QCheckBox* m_recomputeNormalsCheck;
     QPushButton* m_recomputeNormalsBtn;
+    QPushButton* m_centerModelBtn;
+    QPushButton* m_groundModelBtn;
+    QPushButton* m_flipNormalsBtn;
+    QPushButton* m_mergeVerticesBtn;
     unsigned m_currentVertices = 0;
     unsigned m_currentTriangles = 0;
 };

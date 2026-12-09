@@ -331,6 +331,50 @@ void MainWindow::takeScreenshot()
     m_statusLabel->setText(tr("Screenshot saved: %1").arg(filePath));
 }
 
+void MainWindow::exportScene()
+{
+    osg::Node* root = m_osgWidget ? m_osgWidget->getModelRoot() : nullptr;
+    if (!root && m_osgWidget)
+        root = m_osgWidget->getSceneData();
+
+    if (!root)
+    {
+        m_statusLabel->setText(tr("No model to export"));
+        return;
+    }
+
+    // 默认文件名与目录：沿用上次导出目录，优先用当前文件主名
+    const QString lastDir = SettingsService::lastDirectory(QStringLiteral("export"));
+    const QString base = m_currentFilePath.isEmpty()
+        ? QStringLiteral("scene")
+        : QFileInfo(m_currentFilePath).completeBaseName();
+    const QString defaultPath = QDir(lastDir).filePath(base + ".osgb");
+
+    const QString filter = tr("OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;"
+                              "OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)");
+    QString filePath = QFileDialog::getSaveFileName(this, tr("Export Scene"), defaultPath, filter);
+    if (filePath.isEmpty())
+        return;
+
+    if (QFileInfo(filePath).suffix().isEmpty())
+        filePath += QStringLiteral(".osgb");
+
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const bool ok = osgDB::writeNodeFile(*root, PathUtils::toLocal8Bit(filePath));
+    QApplication::restoreOverrideCursor();
+
+    if (!ok)
+    {
+        QMessageBox::warning(this, tr("Export Failed"),
+            tr("Could not write scene to:\n%1").arg(filePath));
+        return;
+    }
+
+    SettingsService::setLastDirectory(QStringLiteral("export"), QFileInfo(filePath).absolutePath());
+    m_statusLabel->setStyleSheet(QString());
+    m_statusLabel->setText(tr("Scene exported: %1").arg(QFileInfo(filePath).fileName()));
+}
+
 void MainWindow::batchConvert()
 {
     BatchConvertDialog dialog(this);

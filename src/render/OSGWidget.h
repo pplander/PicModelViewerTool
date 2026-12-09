@@ -4,6 +4,8 @@
 #include <QTimer>
 #include <QSizePolicy>
 
+#include <memory>
+
 #include <osg/ref_ptr>
 #include <osgViewer/GraphicsWindow>
 #include <osgViewer/Viewer>
@@ -18,6 +20,7 @@
 #include <osgUtil/LineSegmentIntersector>
 
 class PreProcessManager;
+class PostProcessManager;
 
 class OSGWidget : public QOpenGLWidget
 {
@@ -29,6 +32,8 @@ public:
 
     void setSceneData(osg::Node* node);
     osg::Node* getSceneData() const;
+    // 当前加载的模型原始根节点（不含高亮/线框覆盖层），导出时使用
+    osg::Node* getModelRoot() const { return m_modelRoot.get(); }
 
     osgViewer::Viewer* getViewer() const { return m_viewer.get(); }
 
@@ -79,6 +84,11 @@ public:
     PreProcessManager* preProcessManager() const { return m_preProcessManager; }
     void ensurePreProcessInitialized();
 
+    // Post-process (screen-space filters)
+    PostProcessManager* postProcessManager() const { return m_postProcess.get(); }
+    void ensurePostProcessInitialized();
+    void forcePostProcessRefresh();
+
     // Send a key event to OSG event handlers (ASCII key code)
     void sendOSGKeyEvent(int key);
 
@@ -95,6 +105,8 @@ signals:
     void sceneChanged();
     void fpsChanged(double fps);
     void nodeClicked(osg::Node* node);
+    // 光标射线命中场景表面时的世界坐标（valid=false 表示未命中）
+    void cursorWorldPosition(const osg::Vec3& pos, bool valid);
 
 protected:
     void initializeGL() override;
@@ -115,6 +127,9 @@ private:
     void updateDisplayMode();
     void updateFPS();
     void pickNode(int x, int y);
+    void reportCursorPosition(int x, int y);
+    // 将控件坐标反投影成世界射线，并从内容根做求交（绕开嵌套相机）
+    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersectSceneAt(int x, int y) const;
     void highlightNode(osg::Node* node);
     void unhighlightNode(osg::Node* node);
     osg::Geode* createAxesGeode();
@@ -131,6 +146,10 @@ private:
     osg::ref_ptr<osg::Group> m_overlayGroup;  // Persistent overlay layer for highlight visuals
     osg::ref_ptr<osg::Group> m_wireframeOverlay;  // Lazily built second-pass wireframe (Solid+Wireframe only)
     osg::ref_ptr<osg::Node> m_modelRoot;  // The user-supplied scene root, kept so we can clone on demand
+    // 顶层场景包装：唯一承载 RTT / 后处理相机，模型内容始终作为它的兄弟节点
+    osg::ref_ptr<osg::Group> m_sceneWrapper;
+    // 模型内容根（含高亮覆盖层），即 viewer 场景下第一个业务节点
+    osg::ref_ptr<osg::Node> m_sceneContent;
 
     // Click detection for pick
     QPoint m_mousePressPos;
@@ -150,6 +169,10 @@ private:
     // Pre-process effects
     PreProcessManager* m_preProcessManager = nullptr;
     float m_preProcessTime = 0.0f;
+
+    // Post-process effects
+    std::unique_ptr<PostProcessManager> m_postProcess;
+    float m_postProcessTime = 0.0f;
 
     int m_lastFrameCount = 0;
     double m_lastFPSTime = 0.0;

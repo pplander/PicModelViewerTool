@@ -8,6 +8,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QStackedWidget>
+#include <QDockWidget>
 #include <QUndoStack>
 
 #include <osg/ref_ptr>
@@ -24,6 +25,7 @@ class SceneTreeDock;
 class NodeEditorDock;
 class WelcomeWidget;
 class PreProcessDock;
+class PostProcessDock;
 class ImageViewerWidget;
 class VectorViewerWidget;
 struct GdalVectorData;
@@ -99,6 +101,7 @@ private:
     void showPage(PageIndex page);
     void clearOtherViewers(PageIndex keep);
     void takeScreenshot();
+    void exportScene();
     void toggleFullScreen();
     void batchConvert();
     void switchLanguage();
@@ -124,6 +127,9 @@ private:
 
     void retranslateUI();
 
+    // 把窗口收进当前屏幕的可用区域（窗口几何恢复后调用）
+    void screenClampToAvailable();
+
     // Widgets
     QStackedWidget* m_stackWidget = nullptr;
     WelcomeWidget* m_welcomeWidget = nullptr;
@@ -140,6 +146,8 @@ private:
     SceneTreeDock* m_sceneTreeDock = nullptr;
     NodeEditorDock* m_nodeEditorDock = nullptr;
     PreProcessDock* m_preProcessDock = nullptr;
+    PostProcessDock* m_postProcessDock = nullptr;
+    QDockWidget* m_historyDock = nullptr;
 
     // Undo system
     QUndoStack* m_undoStack = nullptr;
@@ -168,6 +176,7 @@ private:
     QAction* m_resetViewAction = nullptr;
     QAction* m_fullScreenAction = nullptr;
     QAction* m_screenshotAction = nullptr;
+    QAction* m_exportSceneAction = nullptr;
     QAction* m_batchConvertAction = nullptr;
     QAction* m_aboutAction = nullptr;
     QAction* m_clearRecentAction = nullptr;
@@ -205,6 +214,7 @@ private:
     QLabel* m_faceLabel = nullptr;
     QLabel* m_statusLabel = nullptr;
     QLabel* m_fileIndexLabel = nullptr;
+    QLabel* m_coordLabel = nullptr;
 
     // State
     QStringList m_recentFiles;
@@ -217,5 +227,6 @@ private:
     Theme m_currentTheme = Dark;
     bool m_silentLoad = false;
     bool m_loading = false;          // 任一类型加载进行中
+    bool m_screenClamped = false;    // 首次显示后已校正好窗口位置与尺寸
     QString m_pendingFilePath;       // 正在异步加载的文件
 };

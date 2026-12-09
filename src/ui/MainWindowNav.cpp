@@ -74,6 +74,19 @@ void MainWindow::setupConnections()
 
     // Tools
     connect(m_screenshotAction, &QAction::triggered, this, &MainWindow::takeScreenshot);
+    connect(m_exportSceneAction, &QAction::triggered, this, &MainWindow::exportScene);
+
+    // 状态栏世界坐标：鼠标在模型表面移动时实时显示命中点
+    connect(m_osgWidget, &OSGWidget::cursorWorldPosition, this,
+            [this](const osg::Vec3& pos, bool valid) {
+        if (!m_coordLabel) return;
+        m_coordLabel->setText(valid
+            ? QString("X: %1  Y: %2  Z: %3")
+                  .arg(pos.x(), 0, 'f', 2)
+                  .arg(pos.y(), 0, 'f', 2)
+                  .arg(pos.z(), 0, 'f', 2)
+            : tr("X: --  Y: --  Z: --"));
+    });
 
     // Batch convert
     connect(m_batchConvertAction, &QAction::triggered, this, &MainWindow::batchConvert);
