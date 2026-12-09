@@ -251,6 +251,19 @@ target_include_directories(modelviewer_core
 )
 
 # ===========================================================================
+# UI 静态库：主程序与自动化测试（tst_features）共用同一套界面代码
+# ===========================================================================
+add_library(modelviewer_ui STATIC ${UI_SOURCES} ${UI_HEADERS})
+
+target_link_libraries(modelviewer_ui
+    PUBLIC
+        modelviewer_core
+    PRIVATE
+        Qt6::Svg
+        Qt6::Xml
+)
+
+# ===========================================================================
 # 翻译
 # ===========================================================================
 set(TS_FILES
@@ -269,8 +282,6 @@ endif()
 # ===========================================================================
 set(APP_SOURCES
     src/main.cpp
-    ${UI_SOURCES}
-    ${UI_HEADERS}
     resources/resources.qrc
 )
 
@@ -292,7 +303,7 @@ endif()
 
 qt_add_executable(PicModelViewerTool ${APP_SOURCES} ${QM_FILES})
 
-target_link_libraries(PicModelViewerTool PRIVATE modelviewer_core Qt6::Svg)
+target_link_libraries(PicModelViewerTool PRIVATE modelviewer_ui)
 
 target_compile_definitions(PicModelViewerTool PRIVATE
     MODELVIEWER_VERSION="${PROJECT_VERSION}"

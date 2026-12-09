@@ -1,0 +1,1351 @@
+// 功能级自动化测试：直接驱动渲染控件、编辑面板与命令对象，覆盖
+// 显示模式、拾取、光标世界坐标、前/后处理、材质预览、网格修复、
+// UV 缩放/偏移、编辑历史、图片/矢量查看器与场景导出。
+//
+// 与 tst_pipeline 不同，本用例需要真实的 OpenGL 上下文（QOpenGLWidget），
+// 因此不设置 QT_QPA_PLATFORM=offscreen，而是在当前桌面会话中创建窗口。
+#include <QtTest>
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QDir>
+#include <QDoubleSpinBox>
+#include <QFile>
+#include <QFileInfo>
+#include <QImage>
+#include <QMessageBox>
+#include <QSignalSpy>
+#include <QSpinBox>
+#include <QSurfaceFormat>
+#include <QTemporaryDir>
+#include <QTimer>
+
+#include "commands/EditCommand.h"
+#include "core/FormatRegistry.h"
+#include "core/GdalInit.h"
+#include "core/I18nManager.h"
+#include "core/Logger.h"
+#include "loader/AsyncModelLoader.h"
+#include "loader/ModelLoader.h"
+#include "render/OSGWidget.h"
+#include "render/PostProcessManager.h"
+#include "render/PreProcessManager.h"
+#include "ui/ImageViewerWidget.h"
+#include "ui/MaterialPreviewWidget.h"
+#include "ui/NodeEditorDock.h"
+#include "ui/VectorViewerWidget.h"
+
+#include <osg/ComputeBoundsVisitor>
+#include <osg/CopyOp>
+#include <osg/Geode>
+#include <osg/Geometry>
+#include <osg/Group>
+#include <osg/Material>
+#include <osg/MatrixTransform>
+#include <osg/Notify>
+#include <osg/Texture2D>
+#include <osg/TexMat>
+#include <osgDB/ReadFile>
+#include <osgDB/WriteFile>
+#include <osgUtil/IntersectionVisitor>
+#include <osgUtil/LineSegmentIntersector>
+
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+
+#include <windows.h>
+
+namespace {
+
+// ---------------------------------------------------------------------------
+// 测试几何体
+// ---------------------------------------------------------------------------
+
+std::array<osg::Vec3, 4> faceCorners(int face)
+{
+    const float h = 1.0f;
+    switch (face)
+    {
+    case 0: return { osg::Vec3( h, -h, -h), osg::Vec3( h,  h, -h), osg::Vec3( h,  h,  h), osg::Vec3( h, -h,  h) };
+    case 1: return { osg::Vec3(-h, -h,  h), osg::Vec3(-h,  h,  h), osg::Vec3(-h,  h, -h), osg::Vec3(-h, -h, -h) };
+    case 2: return { osg::Vec3(-h,  h, -h), osg::Vec3(-h,  h,  h), osg::Vec3( h,  h,  h), osg::Vec3( h,  h, -h) };
+    case 3: return { osg::Vec3(-h, -h,  h), osg::Vec3(-h, -h, -h), osg::Vec3( h, -h, -h), osg::Vec3( h, -h,  h) };
+    case 4: return { osg::Vec3(-h, -h,  h), osg::Vec3( h, -h,  h), osg::Vec3( h,  h,  h), osg::Vec3(-h,  h,  h) };
+    default:return { osg::Vec3(-h,  h, -h), osg::Vec3( h,  h, -h), osg::Vec3( h, -h, -h), osg::Vec3(-h, -h, -h) };
+    }
+}
+
+osg::Vec3 faceNormal(int face)
+{
+    switch (face)
+    {
+    case 0: return osg::Vec3( 1, 0, 0);
+    case 1: return osg::Vec3(-1, 0, 0);
+    case 2: return osg::Vec3( 0, 1, 0);
+    case 3: return osg::Vec3( 0,-1, 0);
+    case 4: return osg::Vec3( 0, 0, 1);
+    default:return osg::Vec3( 0, 0,-1);
+    }
+}
+
+// duplicateVertices=true 时每个三角形独占 3 个顶点（共 36 个），
+// 用于验证“合并重合顶点”能真正减少顶点数。
+osg::ref_ptr<osg::Geode> makeCubeGeode(bool duplicateVertices, bool withNormals = true, bool withUVs = false)
+{
+    osg::ref_ptr<osg::Geode> geode = new osg::Geode;
+    osg::ref_ptr<osg::Geometry> geom = new osg::Geometry;
+
+    osg::ref_ptr<osg::Vec3Array> verts = new osg::Vec3Array;
+    osg::ref_ptr<osg::Vec3Array> normals = withNormals ? new osg::Vec3Array : nullptr;
+    osg::ref_ptr<osg::Vec2Array> uvs = withUVs ? new osg::Vec2Array : nullptr;
+
+    for (int f = 0; f < 6; ++f)
+    {
+        const auto corners = faceCorners(f);
+        const osg::Vec3 n = faceNormal(f);
+        if (duplicateVertices)
+        {
+            const osg::Vec3 tri[2][3] = {
+                { corners[0], corners[1], corners[2] },
+                { corners[0], corners[2], corners[3] }
+            };
+            for (auto& t : tri)
+                for (const auto& p : t)
+                {
+                    verts->push_back(p);
+                    if (normals) normals->push_back(n);
+                    if (uvs) uvs->push_back(osg::Vec2((p.x() + 1.0f) * 0.5f, (p.y() + 1.0f) * 0.5f));
+                }
+            geom->addPrimitiveSet(new osg::DrawArrays(GL_TRIANGLES, f * 6, 6));
+        }
+        else
+        {
+            const unsigned base = static_cast<unsigned>(verts->size());
+            for (const auto& p : corners)
+            {
+                verts->push_back(p);
+                if (normals) normals->push_back(n);
+                if (uvs) uvs->push_back(osg::Vec2((p.x() + 1.0f) * 0.5f, (p.y() + 1.0f) * 0.5f));
+            }
+            osg::ref_ptr<osg::DrawElementsUInt> idx = new osg::DrawElementsUInt(GL_TRIANGLES);
+            idx->push_back(base);     idx->push_back(base + 1); idx->push_back(base + 2);
+            idx->push_back(base);     idx->push_back(base + 2); idx->push_back(base + 3);
+            geom->addPrimitiveSet(idx.get());
+        }
+    }
+
+    geom->setVertexArray(verts.get());
+    if (normals) geom->setNormalArray(normals.get(), osg::Array::BIND_PER_VERTEX);
+    if (uvs) geom->setTexCoordArray(0, uvs.get());
+    geode->addDrawable(geom.get());
+    return geode;
+}
+
+// 世界坐标包围盒（与 NodeEditorDock 对齐操作使用的口径一致）
+osg::BoundingBox worldBounds(osg::Node* node)
+{
+    osg::BoundingBox bb;
+    if (!node) return bb;
+    osg::ComputeBoundsVisitor cbv;
+    cbv.setTraversalMask(0xFFFFFFFFu);
+    node->accept(cbv);
+    const osg::BoundingBox& local = cbv.getBoundingBox();
+    if (!local.valid()) return bb;
+    // ComputeBoundsVisitor 已包含被访问节点自身的局部矩阵，所以 local 在
+    // 父节点坐标系，需要乘父节点的世界矩阵（与 NodeEditorDock 一致）。
+    osg::Matrix world;
+    if (node->getNumParents() > 0)
+    {
+        const osg::MatrixList parentWorld = node->getParent(0)->getWorldMatrices();
+        if (!parentWorld.empty()) world = parentWorld.front();
+    }
+    else
+    {
+        const osg::MatrixList ml = node->getWorldMatrices();
+        if (!ml.empty()) world = ml.front();
+    }
+    for (int i = 0; i < 8; ++i)
+    {
+        const osg::Vec3 c((i & 1) ? local.xMax() : local.xMin(),
+                          (i & 2) ? local.yMax() : local.yMin(),
+                          (i & 4) ? local.zMax() : local.zMin());
+        bb.expandBy(c * world);
+    }
+    return bb;
+}
+
+struct CountVisitor : public osg::NodeVisitor
+{
+    unsigned vertices = 0;
+    unsigned triangles = 0;
+
+    CountVisitor() : NodeVisitor(TRAVERSE_ALL_CHILDREN)
+    {
+        setNodeMaskOverride(0xFFFFFFFFu);
+    }
+
+    void apply(osg::Geode& g) override
+    {
+        for (unsigned i = 0; i < g.getNumDrawables(); ++i)
+        {
+            auto* geom = dynamic_cast<osg::Geometry*>(g.getDrawable(i));
+            if (!geom) continue;
+            if (auto* va = dynamic_cast<osg::Vec3Array*>(geom->getVertexArray()))
+                vertices += static_cast<unsigned>(va->size());
+            for (unsigned p = 0; p < geom->getNumPrimitiveSets(); ++p)
+            {
+                osg::PrimitiveSet* ps = geom->getPrimitiveSet(p);
+                if (!ps) continue;
+                unsigned n = ps->getNumIndices();
+                if (n == 0)
+                {
+                    if (auto* da = dynamic_cast<osg::DrawArrays*>(ps))
+                        n = static_cast<unsigned>(da->getCount());
+                }
+                if (ps->getMode() == GL_TRIANGLES)
+                    triangles += n / 3;
+            }
+        }
+        traverse(g);
+    }
+};
+
+unsigned countVertices(osg::Node* node)
+{
+    CountVisitor cv;
+    if (node) node->accept(cv);
+    return cv.vertices;
+}
+
+unsigned countTriangles(osg::Node* node)
+{
+    CountVisitor cv;
+    if (node) node->accept(cv);
+    return cv.triangles;
+}
+
+// 计算与给定背景色明显不同的像素数量
+int nonBackgroundPixels(const QImage& img, QRgb bg, int tolerance = 24)
+{
+    if (img.isNull()) return 0;
+    int count = 0;
+    const int stepX = std::max(1, img.width() / 160);
+    const int stepY = std::max(1, img.height() / 160);
+    for (int y = 0; y < img.height(); y += stepY)
+        for (int x = 0; x < img.width(); x += stepX)
+        {
+            const QRgb c = img.pixel(x, y);
+            if (std::abs(qRed(c) - qRed(bg)) > tolerance ||
+                std::abs(qGreen(c) - qGreen(bg)) > tolerance ||
+                std::abs(qBlue(c) - qBlue(bg)) > tolerance)
+                ++count;
+        }
+    return count;
+}
+
+// 直接向控件投递鼠标事件，避免 QTest::mouseMove 依赖真实光标位置而
+// 在非前台窗口中丢失事件。
+void sendMouseMove(QWidget* w, const QPoint& pos)
+{
+    QMouseEvent ev(QEvent::MouseMove, QPointF(pos), QPointF(w->mapToGlobal(pos)),
+                   Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(w, &ev);
+}
+
+// 反复投递悬停事件直到条件成立：reportCursorPosition 内部有 40ms 节流，
+// 单次投递可能恰好落在节流窗口内被丢弃，而 QTRY_VERIFY 不会重复触发动作。
+bool hoverUntil(QWidget* w, const QPoint& pos, const std::function<bool()>& cond,
+                int timeoutMs = 3000)
+{
+    QElapsedTimer timer;
+    timer.start();
+    while (!cond() && timer.elapsed() < timeoutMs)
+    {
+        sendMouseMove(w, pos);
+        QTest::qWait(50);
+    }
+    return cond();
+}
+
+void sendMouseClick(QWidget* w, const QPoint& pos)
+{
+    QMouseEvent press(QEvent::MouseButtonPress, QPointF(pos), QPointF(w->mapToGlobal(pos)),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(w, &press);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(pos), QPointF(w->mapToGlobal(pos)),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(w, &release);
+}
+
+// 自动关闭模态对话框：网格操作成功后会弹提示框，测试里必须自动确认，
+// 否则 QTest 会永久阻塞在嵌套事件循环里。
+class ModalCloser : public QObject
+{
+public:
+    ModalCloser()
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this]() {
+            if (QWidget* modal = QApplication::activeModalWidget())
+            {
+                modal->close();
+                ++m_closed;
+            }
+        });
+        m_timer.start(40);
+    }
+
+    int closed() const { return m_closed; }
+
+private:
+    QTimer m_timer;
+    int m_closed = 0;
+};
+
+// 场景包装层下的后处理相机查找（按节点名）
+osg::Camera* findCameraByName(osg::Group* root, const std::string& name)
+{
+    if (!root)
+        return nullptr;
+    for (unsigned i = 0; i < root->getNumChildren(); ++i)
+    {
+        auto* cam = dynamic_cast<osg::Camera*>(root->getChild(i));
+        if (cam && cam->getName() == name)
+            return cam;
+    }
+    return nullptr;
+}
+
+// 全屏 quad 上 uEffectMask uniform 的当前值（-1 表示未装配）
+int quadEffectMask(osg::Camera* postCamera)
+{
+    if (!postCamera || postCamera->getNumChildren() == 0)
+        return -1;
+    osg::StateSet* ss = postCamera->getChild(0)->getStateSet();
+    if (!ss)
+        return -1;
+    const osg::StateSet::UniformList& ul = ss->getUniformList();
+    const auto it = ul.find("uEffectMask");
+    if (it == ul.end())
+        return -1;
+    int mask = -1;
+    it->second.first->get(mask);
+    return mask;
+}
+
+// 创建一个已显示并可抓帧的 OSG 控件
+struct RenderHarness
+{
+    OSGWidget widget;
+
+    RenderHarness()
+    {
+        // 固定尺寸：避免窗口在无交互会话中被系统/窗口管理器压扁，导致
+        // grabFramebuffer 尺寸漂移、像素断言失去意义。
+        widget.setFixedSize(480, 360);
+        widget.move(40, 40);
+        widget.show();
+    }
+
+    bool ready() const
+    {
+        return QTest::qWaitForWindowExposed(const_cast<OSGWidget*>(&widget), 5000);
+    }
+};
+
+} // namespace
+
+class FeatureTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+
+    void loaderRoundTrip();
+    void asyncLoader();
+
+    void widgetDisplayModes();
+    void widgetLightingAndHandlers();
+    void widgetSelection();
+    void widgetPickingAndCursor();
+    void widgetCursorPrePostConsistency();
+    void postProcessAllEffects();
+    void preProcessAllEffects();
+
+    void materialPreviewWidget();
+    void imageViewerWidget();
+    void vectorViewerWidget();
+
+    void nodeEditorMeshOps();
+    void nodeEditorTextureUv();
+    void editCommands();
+    void exportSceneRoundTrip();
+    void themesAndTranslations();
+
+private:
+    QTemporaryDir m_tmp;
+    QString m_cubeFile;
+    std::unique_ptr<ModalCloser> m_modalCloser;
+};
+
+void FeatureTest::initTestCase()
+{
+    Logger::init(QDir::tempPath() + QStringLiteral("/modelviewer_feature_test_logs"));
+    ensureGdalRegistered();
+
+    QVERIFY(m_tmp.isValid());
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    root->addChild(makeCubeGeode(true));
+    m_cubeFile = QDir(m_tmp.path()).filePath(QStringLiteral("feature_cube.osgb"));
+    QVERIFY(osgDB::writeNodeFile(*root, m_cubeFile.toStdString()));
+    QVERIFY(QFileInfo(m_cubeFile).size() > 0);
+
+    m_modalCloser = std::make_unique<ModalCloser>();
+}
+
+void FeatureTest::cleanupTestCase()
+{
+    m_modalCloser.reset();
+    Logger::shutdown();
+}
+
+void FeatureTest::loaderRoundTrip()
+{
+    ModelLoader loader;
+    const ModelLoadResult result = loader.loadResult(m_cubeFile);
+    QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
+    QVERIFY(result.node.valid());
+    QCOMPARE(result.info.vertexCount, 36);
+    QCOMPARE(countTriangles(result.node.get()), 12u);
+    QVERIFY(FormatRegistry::isModel(m_cubeFile));
+}
+
+void FeatureTest::asyncLoader()
+{
+    AsyncModelLoader loader;
+    QSignalSpy spy(&loader, &AsyncModelLoader::loadResultReady);
+    loader.requestLoad(m_cubeFile);
+    QTRY_VERIFY_WITH_TIMEOUT(spy.count() > 0, 15000);
+    const ModelLoadResult result = spy.at(0).at(0).value<ModelLoadResult>();
+    QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
+    QVERIFY(result.node.valid());
+}
+
+void FeatureTest::widgetDisplayModes()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+    h.widget.fitToView();
+    QTest::qWait(200);
+
+    const QRgb bg = qRgb(51, 51, 64); // 默认清屏色 0.2/0.2/0.25
+    const OSGWidget::DisplayMode modes[] = {
+        OSGWidget::Solid, OSGWidget::Wireframe,
+        OSGWidget::Points, OSGWidget::SolidAndWireframe
+    };
+    for (OSGWidget::DisplayMode mode : modes)
+    {
+        h.widget.setDisplayMode(mode);
+        QCOMPARE(h.widget.displayMode(), mode);
+        QTest::qWait(120);
+        const QImage img = h.widget.grabFramebuffer();
+        QVERIFY2(!img.isNull(), "grabFramebuffer 返回空图像");
+        QVERIFY(img.width() >= 400 && img.height() >= 300);
+        if (mode == OSGWidget::Solid || mode == OSGWidget::SolidAndWireframe)
+            QVERIFY2(nonBackgroundPixels(img, bg) > 200, "实体模式看不到模型像素");
+    }
+
+    // 缩放与重置视图不应崩溃，且仍能渲染
+    h.widget.setDisplayMode(OSGWidget::Solid);
+    h.widget.resetCamera();
+    QTest::qWait(120);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+}
+
+void FeatureTest::widgetLightingAndHandlers()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(150);
+    h.widget.setSceneData(makeCubeGeode(false).get());
+    h.widget.fitToView();
+    QTest::qWait(150);
+
+    // 光照 / 背景 / 双面
+    h.widget.setLightEnabled(false);
+    QVERIFY(!h.widget.isLightEnabled());
+    h.widget.setLightEnabled(true);
+    QVERIFY(h.widget.isLightEnabled());
+
+    const osg::Vec4 bgIn(0.1f, 0.3f, 0.2f, 1.0f);
+    h.widget.setBackgroundColor(bgIn);
+    QCOMPARE(h.widget.backgroundColor(), bgIn);
+
+    h.widget.setTwoSidedLighting(false);
+    QVERIFY(!h.widget.isTwoSidedLighting());
+    h.widget.setTwoSidedLighting(true);
+
+    const osg::Vec4 lightPos(2.0f, -3.0f, 4.0f, 0.0f);
+    h.widget.setLightPosition(lightPos);
+    QCOMPARE(h.widget.lightPosition(), lightPos);
+
+    h.widget.setAmbientColor(osg::Vec4(0.1f, 0.1f, 0.1f, 1.0f));
+    h.widget.setDiffuseColor(osg::Vec4(0.9f, 0.9f, 0.9f, 1.0f));
+    h.widget.setSpecularColor(osg::Vec4(0.5f, 0.5f, 0.5f, 1.0f));
+    QCOMPARE(h.widget.ambientColor(), osg::Vec4(0.1f, 0.1f, 0.1f, 1.0f));
+
+    // 自定义 Handler 开关已随旧接口移除，这里验证键盘事件仍可安全派发给
+    // OSG 内置 handler（L/W/A/T 等快捷键不会崩溃、不影响后续渲染）
+    h.widget.sendOSGKeyEvent('l');
+    h.widget.sendOSGKeyEvent('w');
+    h.widget.sendOSGKeyEvent('a');
+    h.widget.sendOSGKeyEvent('t');
+    QTest::qWait(120);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+}
+
+void FeatureTest::widgetSelection()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(150);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+    h.widget.fitToView();
+    QTest::qWait(150);
+
+    h.widget.selectNode(cube.get());
+    QCOMPARE(h.widget.getSelectedNode(), static_cast<osg::Node*>(cube.get()));
+    QTest::qWait(120);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+
+    h.widget.clearSelection();
+    QVERIFY(h.widget.getSelectedNode() == nullptr);
+}
+
+void FeatureTest::widgetPickingAndCursor()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+
+    // 回归点：Geode 继承 Group，但它的 children 语义是 Drawable 列表
+    // （getNumDrawables()==getNumChildren()）。若把高亮覆盖层 Group 直接
+    // addChild 进 Geode 根，IntersectionVisitor 会把 Group 当成 Drawable
+    // 遍历而访问违例（悬停/点击即崩溃）。因此内容根必须是真正的 Group，
+    // 模型本体作为它的子节点，覆盖层不得污染模型自身的 drawable 列表。
+    osg::Node* content = h.widget.getSceneData();
+    QVERIFY(content != nullptr);
+    QVERIFY2(dynamic_cast<osg::Geode*>(content) == nullptr,
+             "内容根仍是 Geode，覆盖层会混入 drawable 列表");
+    auto* contentRoot = dynamic_cast<osg::Group*>(content);
+    QVERIFY(contentRoot != nullptr);
+
+    bool containsModel = false;
+    for (unsigned i = 0; i < contentRoot->getNumChildren(); ++i)
+    {
+        if (contentRoot->getChild(i) == cube.get())
+            containsModel = true;
+    }
+    QVERIFY2(containsModel, "模型节点未挂到内容根下");
+    QCOMPARE(cube->getNumDrawables(), 1u);
+    QVERIFY(dynamic_cast<osg::Geometry*>(cube->getDrawable(0)) != nullptr);
+
+    // 内容根求交必须安全完成并命中模型（崩溃回归断言）
+    {
+        osg::ref_ptr<osgUtil::LineSegmentIntersector> is = new osgUtil::LineSegmentIntersector(
+            osg::Vec3d(0, -10, 0), osg::Vec3d(0, 10, 0));
+        osgUtil::IntersectionVisitor iv(is.get());
+        iv.setTraversalMask(~OSGWidget::HIGHLIGHT_NODE_MASK);
+        contentRoot->accept(iv);
+        QVERIFY2(is->containsIntersections(), "内容根求交未命中模型");
+    }
+
+    h.widget.fitToView();
+    QTest::qWait(250);
+
+    osg::ref_ptr<osg::Node> picked;
+    int pickCount = 0;
+    connect(&h.widget, &OSGWidget::nodeClicked, this,
+            [&](osg::Node* n) { picked = n; ++pickCount; });
+
+    osg::Vec3 hovered;
+    bool hoverValid = false;
+    int hoverCount = 0;
+    connect(&h.widget, &OSGWidget::cursorWorldPosition, this,
+            [&](const osg::Vec3& p, bool ok) { hovered = p; hoverValid = ok; ++hoverCount; });
+
+    const QPoint center(h.widget.width() / 2, h.widget.height() / 2);
+
+    // 悬停：坐标必须实时上报，且命中正面（相机沿 -Y 看向 +Y，前表面 y=-1）
+    QVERIFY2(hoverUntil(&h.widget, center, [&] { return hoverCount > 0; }),
+             "悬停未上报光标坐标");
+    QVERIFY2(hoverValid, "悬停未命中模型");
+    QVERIFY2(std::abs(hovered.y() + 1.0f) < 0.2f, qPrintable(
+        QStringLiteral("命中点 Y=%1，期望约 -1").arg(hovered.y())));
+    QVERIFY(std::abs(hovered.x()) < 0.2f);
+    QVERIFY(std::abs(hovered.z()) < 0.2f);
+
+    // 点击拾取
+    sendMouseClick(&h.widget, center);
+    QTRY_VERIFY_WITH_TIMEOUT(pickCount > 0, 3000);
+    QVERIFY2(picked.valid(), "点击未拾取到节点");
+    QVERIFY(dynamic_cast<osg::Geode*>(picked.get()) != nullptr);
+}
+
+void FeatureTest::widgetCursorPrePostConsistency()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+    h.widget.fitToView();
+    QTest::qWait(250);
+
+    osg::Vec3 hovered;
+    bool hoverValid = false;
+    int hoverCount = 0;
+    connect(&h.widget, &OSGWidget::cursorWorldPosition, this,
+            [&](const osg::Vec3& p, bool ok) { hovered = p; hoverValid = ok; ++hoverCount; });
+
+    const QPoint center(h.widget.width() / 2, h.widget.height() / 2);
+
+    // 前处理状态
+    QVERIFY(hoverUntil(&h.widget, center, [&] { return hoverCount > 0; }));
+    QVERIFY(hoverValid);
+    const osg::Vec3 preCoord = hovered;
+    const int countBeforePost = hoverCount;
+
+    // 开启后处理：模型内容会被挂到 RTT 相机下
+    h.widget.ensurePostProcessInitialized();
+    PostProcessManager* ppm = h.widget.postProcessManager();
+    QVERIFY(ppm != nullptr);
+    ppm->setEffectEnabled(PostProcessManager::EdgeDetection, true);
+    h.widget.forcePostProcessRefresh();
+    QTest::qWait(250);
+
+    QVERIFY(hoverUntil(&h.widget, center, [&] { return hoverCount > countBeforePost; }));
+    QVERIFY(hoverValid);
+    const osg::Vec3 postCoord = hovered;
+
+    // 回归点：后处理开启前后命中点必须一致（历史上曾因射线起点落在近平面
+    // 导致首次命中背面，Y 符号相反）
+    QVERIFY2(std::abs(preCoord.y() - postCoord.y()) < 0.05f, qPrintable(
+        QStringLiteral("前后处理坐标不一致: pre Y=%1 post Y=%2")
+            .arg(preCoord.y()).arg(postCoord.y())));
+    QVERIFY(postCoord.y() < 0.0f);
+    QVERIFY2((preCoord - postCoord).length() < 0.1f,
+             qPrintable(QStringLiteral("pre=(%1,%2,%3) post=(%4,%5,%6)")
+                            .arg(preCoord.x()).arg(preCoord.y()).arg(preCoord.z())
+                            .arg(postCoord.x()).arg(postCoord.y()).arg(postCoord.z())));
+
+    // 后处理开启时仍能拾取
+    osg::ref_ptr<osg::Node> picked;
+    int pickCount = 0;
+    connect(&h.widget, &OSGWidget::nodeClicked, this,
+            [&](osg::Node* n) { picked = n; ++pickCount; });
+    sendMouseClick(&h.widget, center);
+    QTRY_VERIFY_WITH_TIMEOUT(pickCount > 0, 3000);
+    QVERIFY(picked.valid());
+
+    ppm->setEffectEnabled(PostProcessManager::EdgeDetection, false);
+    h.widget.forcePostProcessRefresh();
+}
+
+void FeatureTest::postProcessAllEffects()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    h.widget.setSceneData(makeCubeGeode(false).get());
+    h.widget.fitToView();
+    QTest::qWait(200);
+
+    PostProcessManager* ppm = h.widget.postProcessManager();
+    QVERIFY(ppm != nullptr);
+    QVERIFY(!ppm->isInitialized());
+
+    h.widget.ensurePostProcessInitialized();
+    QTest::qWait(200);
+    QVERIFY(ppm->isInitialized());
+    QVERIFY(!ppm->hasEnabledEffects());
+
+    // ---- 链装配断言：RTT 相机与后处理相机就位，模型内容挂到 RTT 下，
+    // 主相机只保留两个虚拟相机节点，避免重复绘制。
+    osgViewer::Viewer* viewer = h.widget.getViewer();
+    QVERIFY(viewer != nullptr);
+    auto* wrapper = dynamic_cast<osg::Group*>(viewer->getSceneData());
+    QVERIFY(wrapper != nullptr);
+
+    osg::Camera* rttCam  = findCameraByName(wrapper, "PostProcessRTT");
+    osg::Camera* postCam = findCameraByName(wrapper, "PostProcessOverlay");
+    QVERIFY2(rttCam != nullptr, "未创建 RTT 相机");
+    QVERIFY2(postCam != nullptr, "未创建后处理相机");
+    QCOMPARE(viewer->getCamera()->getCullMask(), 0x6u);
+    QCOMPARE(rttCam->getNodeMask(), 0x2u);
+    QCOMPARE(postCam->getNodeMask(), 0x4u);
+    QVERIFY(h.widget.getSceneData() != nullptr);
+    QCOMPARE(h.widget.getSceneData()->getNodeMask(), 0x1u);
+
+    // 全屏 quad 必须装配好滤镜程序与 uEffectMask uniform
+    QVERIFY(postCam->getNumChildren() > 0);
+    osg::StateSet* quadSS = postCam->getChild(0)->getStateSet();
+    QVERIFY(quadSS != nullptr);
+    QVERIFY2(quadSS->getAttribute(osg::StateAttribute::PROGRAM) != nullptr,
+             "全屏 quad 未装配滤镜程序");
+    QCOMPARE(quadEffectMask(postCam), 0);
+
+    // ---- 22 种效果逐一启用/调参/渲染/关闭，渲染不得失败
+    // 注：QOpenGLWidget 与 OSG RTT 共用 FBO 时，grabFramebuffer 的内容
+    // 可能滞后于本次绘制，因此这里验证的是状态机与渲染稳定性（每帧
+    // 均可抓取），像素级效果由下方 uniform 断言保证已下发到渲染状态。
+    for (int e = 0; e < PostProcessManager::EffectCount; ++e)
+    {
+        const auto effect = static_cast<PostProcessManager::Effect>(e);
+        ppm->setEffectEnabled(effect, true);
+        QVERIFY(ppm->isEffectEnabled(effect));
+        QVERIFY(ppm->hasEnabledEffects());
+
+        ppm->setEffectParam0(effect, 0.7f);
+        ppm->setEffectParam1(effect, 0.3f);
+        QCOMPARE(ppm->effectParam0(effect), 0.7f);
+        QCOMPARE(ppm->effectParam1(effect), 0.3f);
+        QCOMPARE(quadEffectMask(postCam), 1 << e);
+
+        h.widget.forcePostProcessRefresh();
+        h.widget.repaint();
+        QTest::qWait(40);
+
+        const QImage img = h.widget.grabFramebuffer();
+        QVERIFY2(!img.isNull(), qPrintable(
+            QStringLiteral("滤镜 %1 渲染得到空帧").arg(e)));
+
+        ppm->setEffectEnabled(effect, false);
+        QVERIFY(!ppm->isEffectEnabled(effect));
+        QCOMPARE(quadEffectMask(postCam), 0);
+    }
+    QVERIFY(!ppm->hasEnabledEffects());
+
+    // ---- 多个效果叠加时位掩码应为各效果位的或
+    ppm->setEffectEnabled(PostProcessManager::EdgeDetection, true);
+    ppm->setEffectEnabled(PostProcessManager::Invert, true);
+    QCOMPARE(quadEffectMask(postCam),
+             (1 << PostProcessManager::EdgeDetection) | (1 << PostProcessManager::Invert));
+    h.widget.forcePostProcessRefresh();
+    h.widget.repaint();
+    QTest::qWait(60);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+
+    ppm->setEffectEnabled(PostProcessManager::EdgeDetection, false);
+    ppm->setEffectEnabled(PostProcessManager::Invert, false);
+    QCOMPARE(quadEffectMask(postCam), 0);
+    h.widget.forcePostProcessRefresh();
+
+    // ---- 重建场景后后处理链应自动重建（保持已启用效果）
+    ppm->setEffectEnabled(PostProcessManager::Grayscale, true);
+    h.widget.forcePostProcessRefresh();
+    h.widget.setSceneData(makeCubeGeode(false).get());
+    QTest::qWait(200);
+    QVERIFY(ppm->isInitialized());
+    QVERIFY(ppm->isEffectEnabled(PostProcessManager::Grayscale));
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+    ppm->setEffectEnabled(PostProcessManager::Grayscale, false);
+    h.widget.forcePostProcessRefresh();
+}
+
+void FeatureTest::preProcessAllEffects()
+{
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    root->addChild(makeCubeGeode(false));
+
+    PreProcessManager ppm;
+    ppm.attach(root.get());
+    QVERIFY(ppm.isAttached());
+
+    for (int e = 0; e < PreProcessManager::EffectCount; ++e)
+    {
+        const auto effect = static_cast<PreProcessManager::Effect>(e);
+        ppm.setEffectEnabled(effect, true);
+        QVERIFY(ppm.isEffectEnabled(effect));
+        QVERIFY(ppm.hasEnabledEffects());
+        ppm.setEffectParam0(effect, 0.6f);
+        ppm.setEffectParam1(effect, 0.4f);
+        ppm.setEffectColor(effect, 1.0f, 0.5f, 0.25f);
+        QCOMPARE(ppm.effectParam0(effect), 0.6f);
+
+        ppm.updateTime(static_cast<float>(e) * 0.1f);
+        ppm.setEffectEnabled(effect, false);
+        QVERIFY(!ppm.isEffectEnabled(effect));
+    }
+
+    QVERIFY(!ppm.hasEnabledEffects());
+    ppm.detach();
+    QVERIFY(!ppm.isAttached());
+}
+
+void FeatureTest::materialPreviewWidget()
+{
+    MaterialPreviewWidget preview;
+    preview.resize(180, 180);
+    preview.move(60, 60);
+    preview.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&preview, 5000));
+    QTest::qWait(150);
+
+    preview.setDiffuseColor(QColor(220, 60, 60));
+    preview.setSpecularColor(Qt::white);
+    preview.setShininess(96.0f);
+    preview.setOpacity(0.85f);
+    preview.setTwoSided(true);
+    preview.setEmissiveColor(QColor(0, 0, 120), 0.5f);
+    QTest::qWait(150);
+
+    const QImage img = preview.grabFramebuffer();
+    QVERIFY(!img.isNull());
+    QVERIFY(img.width() >= 150);
+
+    // 中心区域应当有球体像素（与四角背景色不同）
+    const QRgb bg = img.pixel(2, 2);
+    QVERIFY2(nonBackgroundPixels(img, bg, 12) > 200,
+             "预览球没有绘制出可见球体");
+}
+
+void FeatureTest::imageViewerWidget()
+{
+    // 生成一张渐变 PNG 作为输入
+    QImage source(64, 48, QImage::Format_RGB32);
+    for (int y = 0; y < source.height(); ++y)
+        for (int x = 0; x < source.width(); ++x)
+            source.setPixel(x, y, qRgb(x * 4, y * 5, 128));
+    const QString png = QDir(m_tmp.path()).filePath(QStringLiteral("viewer_input.png"));
+    QVERIFY(source.save(png));
+
+    osg::ref_ptr<osg::Image> image = osgDB::readImageFile(png.toStdString());
+    QVERIFY(image.valid());
+
+    ImageViewerWidget viewer;
+    viewer.resize(360, 280);
+    viewer.move(80, 80);
+    viewer.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&viewer, 5000));
+    viewer.loadImage(image.get(), png);
+    QCOMPARE(viewer.imageWidth(), 64);
+    QCOMPARE(viewer.imageHeight(), 48);
+
+    QTest::qWait(200);
+    const QImage frame = viewer.grabFramebuffer();
+    QVERIFY(!frame.isNull());
+    QVERIFY(frame.width() >= 300);
+
+    viewer.clearImage();
+    QCOMPARE(viewer.imageWidth(), 0);
+}
+
+void FeatureTest::vectorViewerWidget()
+{
+    GdalVectorData data;
+    data.filePath = QStringLiteral("memory://test");
+    data.format = QStringLiteral("Memory");
+    data.geomType = QStringLiteral("Polygon");
+    data.featureCount = 1;
+    data.displayedCount = 1;
+    data.layerCount = 1;
+    data.minX = 0; data.minY = 0; data.maxX = 10; data.maxY = 10;
+
+    GdalFeature feature;
+    QPolygonF ring;
+    ring << QPointF(1, 1) << QPointF(9, 1) << QPointF(9, 9) << QPointF(1, 9) << QPointF(1, 1);
+    feature.rings.append(ring);
+    feature.fid = 0;
+    feature.geometryType = QStringLiteral("Polygon");
+    data.features.append(feature);
+
+    VectorViewerWidget viewer;
+    viewer.resize(400, 320);
+    viewer.move(100, 100);
+    viewer.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&viewer, 5000));
+    viewer.loadData(&data);
+    QTest::qWait(150);
+
+    const QImage shot = viewer.grab().toImage();
+    QVERIFY(!shot.isNull());
+    QVERIFY2(nonBackgroundPixels(shot, shot.pixel(2, 2), 10) > 100,
+             "矢量多边形未绘制");
+
+    int hoverCount = 0;
+    connect(&viewer, &VectorViewerWidget::featureHovered, this,
+            [&](int) { ++hoverCount; });
+    const QPoint vcenter(viewer.width() / 2, viewer.height() / 2);
+    QVERIFY2(hoverUntil(&viewer, vcenter, [&] { return hoverCount > 0; }),
+             "矢量要素悬停未上报");
+
+    viewer.clearData();
+}
+
+void FeatureTest::nodeEditorMeshOps()
+{
+    QUndoStack stack;
+    OSGWidget widget;                    // 面板构造需要，但不参与渲染
+    NodeEditorDock dock(&widget, &stack);
+
+    // 用带平移的父节点包裹立方体，使“居中/落地”有实际位移
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::MatrixTransform> mt = new osg::MatrixTransform(osg::Matrix::translate(3.0, 4.0, 5.0));
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true, true, true);
+    mt->addChild(cube.get());
+    root->addChild(mt.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    auto* centerBtn = dock.findChild<QPushButton*>(QStringLiteral("btnCenterModel"));
+    auto* groundBtn = dock.findChild<QPushButton*>(QStringLiteral("btnGroundModel"));
+    auto* flipBtn = dock.findChild<QPushButton*>(QStringLiteral("btnFlipNormals"));
+    auto* mergeBtn = dock.findChild<QPushButton*>(QStringLiteral("btnMergeVertices"));
+    auto* normalsBtn = dock.findChild<QPushButton*>(QStringLiteral("btnRecomputeNormals"));
+    QVERIFY(centerBtn && groundBtn && flipBtn && mergeBtn && normalsBtn);
+
+    // --- 居中到原点 ---
+    {
+        const osg::BoundingBox before = worldBounds(dock.getCurrentNode());
+        QVERIFY(before.valid());
+        QVERIFY(std::abs(before.center().x() - 3.0f) < 1e-4f);
+
+        const int indexBefore = stack.index();
+        centerBtn->click();
+        QVERIFY2(stack.index() > indexBefore, "居中操作未写入撤销历史");
+
+        const osg::BoundingBox after = worldBounds(dock.getCurrentNode());
+        QVERIFY2(after.center().length() < 1e-3f, qPrintable(
+            QStringLiteral("居中后包围盒中心=(%1,%2,%3)")
+                .arg(after.center().x()).arg(after.center().y()).arg(after.center().z())));
+
+        stack.undo();
+        const osg::BoundingBox undone = worldBounds(dock.getCurrentNode());
+        QVERIFY(std::abs(undone.center().x() - 3.0f) < 1e-3f);
+        stack.redo();
+        QVERIFY(worldBounds(dock.getCurrentNode()).center().length() < 1e-3f);
+        stack.undo();
+    }
+
+    // --- 落地到地面（Z=0）---
+    {
+        const int indexBefore = stack.index();
+        groundBtn->click();
+        QVERIFY(stack.index() > indexBefore);
+        const osg::BoundingBox after = worldBounds(dock.getCurrentNode());
+        QVERIFY2(std::abs(after.zMin()) < 1e-3f, qPrintable(
+            QStringLiteral("落地后 zMin=%1").arg(after.zMin())));
+        stack.undo();
+        QVERIFY(std::abs(worldBounds(dock.getCurrentNode()).zMin() - 4.0f) < 1e-3f);
+    }
+
+    // --- 翻转法线 ---
+    {
+        auto readFirstNormal = [&]() -> osg::Vec3 {
+            osg::Geode* g = dynamic_cast<osg::Geode*>(dock.getCurrentNode());
+            if (!g) g = cube.get();
+            auto* geom = dynamic_cast<osg::Geometry*>(g->getDrawable(0));
+            auto* normals = geom ? dynamic_cast<osg::Vec3Array*>(geom->getNormalArray()) : nullptr;
+            return normals && !normals->empty() ? (*normals)[0] : osg::Vec3();
+        };
+
+        const osg::Vec3 before = readFirstNormal();
+        QVERIFY(before.length2() > 0.5f);
+
+        const int indexBefore = stack.index();
+        flipBtn->click();
+        QVERIFY(stack.index() > indexBefore);
+        const osg::Vec3 flipped = readFirstNormal();
+        QVERIFY2((flipped + before).length() < 1e-4f,
+                 qPrintable(QStringLiteral("翻转后法线=%1,%2,%3")
+                                .arg(flipped.x()).arg(flipped.y()).arg(flipped.z())));
+
+        stack.undo();
+        const osg::Vec3 restored = readFirstNormal();
+        QVERIFY((restored - before).length() < 1e-4f);
+        stack.redo();
+        stack.undo();
+    }
+
+    // --- 合并重合顶点 ---
+    {
+        const unsigned before = countVertices(dock.getCurrentNode());
+        QCOMPARE(before, 36u);
+
+        const int indexBefore = stack.index();
+        mergeBtn->click();
+        QVERIFY(stack.index() > indexBefore);
+        const unsigned after = countVertices(dock.getCurrentNode());
+        QVERIFY2(after < before, qPrintable(
+            QStringLiteral("合并后顶点数 %1 未减少（合并前 %2）").arg(after).arg(before)));
+
+        stack.undo();
+        QCOMPARE(countVertices(dock.getCurrentNode()), 36u);
+    }
+
+    // --- 重建法线 ---
+    {
+        const int indexBefore = stack.index();
+        normalsBtn->click();
+        QVERIFY(stack.index() > indexBefore);
+
+        osg::Geode* g = dynamic_cast<osg::Geode*>(dock.getCurrentNode());
+        if (!g) g = cube.get();
+        auto* geom = dynamic_cast<osg::Geometry*>(g->getDrawable(0));
+        QVERIFY(geom != nullptr);
+        QVERIFY(geom->getNormalArray() != nullptr);
+        QCOMPARE(geom->getNormalArray()->getNumElements(),
+                 geom->getVertexArray()->getNumElements());
+
+        stack.undo();
+    }
+
+    // --- 网格简化 ---
+    {
+        auto* ratioSpin = dock.findChild<QSpinBox*>(QStringLiteral("spinSimplifyRatio"));
+        auto* applyBtn = dock.findChild<QPushButton*>(QStringLiteral("btnSimplifyApply"));
+        QVERIFY(ratioSpin && applyBtn);
+
+        const unsigned trianglesBefore = countTriangles(dock.getCurrentNode());
+        QVERIFY(trianglesBefore >= 12u);
+
+        ratioSpin->setValue(50);
+        QCOMPARE(ratioSpin->value(), 50);
+        const int indexBefore = stack.index();
+        applyBtn->click();
+        QVERIFY2(stack.index() > indexBefore, "简化操作未写入撤销历史");
+
+        const unsigned trianglesAfter = countTriangles(dock.getCurrentNode());
+        QVERIFY2(trianglesAfter < trianglesBefore, qPrintable(
+            QStringLiteral("简化后三角形数 %1 未减少（简化前 %2）")
+                .arg(trianglesAfter).arg(trianglesBefore)));
+
+        stack.undo();
+        QVERIFY(countTriangles(dock.getCurrentNode()) >= trianglesBefore);
+        ratioSpin->setValue(100);
+    }
+
+    // 关闭面板时不应崩溃
+    dock.setNode(nullptr);
+    QVERIFY(dock.getCurrentNode() == nullptr);
+}
+
+void FeatureTest::nodeEditorTextureUv()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false, true, true);
+
+    // 附一张 2x2 贴图，纹理面板才有可编辑目标
+    osg::ref_ptr<osg::Image> image = new osg::Image;
+    image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+    for (int i = 0; i < 2 * 2; ++i)
+    {
+        unsigned char* px = image->data() + i * 4;
+        px[0] = 255; px[1] = static_cast<unsigned char>(i * 60); px[2] = 0; px[3] = 255;
+    }
+    osg::ref_ptr<osg::Texture2D> tex = new osg::Texture2D(image.get());
+    auto* geom = dynamic_cast<osg::Geometry*>(cube->getDrawable(0));
+    geom->getOrCreateStateSet()->setTextureAttributeAndModes(0, tex.get());
+
+    root->addChild(cube.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    auto* scaleU = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinTextureScaleU"));
+    auto* scaleV = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinTextureScaleV"));
+    auto* offsetU = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinTextureOffsetU"));
+    auto* offsetV = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinTextureOffsetV"));
+    QVERIFY(scaleU && scaleV && offsetU && offsetV);
+
+    auto* uvArray = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+    QVERIFY(uvArray != nullptr);
+    const osg::Vec2 original = (*uvArray)[0];
+    const std::size_t originalSize = uvArray->size();
+
+    scaleU->setValue(2.0);
+    scaleV->setValue(0.5);
+    offsetU->setValue(0.25);
+    offsetV->setValue(-0.1);
+
+    auto* edited = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+    QVERIFY(edited != nullptr);
+    QCOMPARE(edited->size(), originalSize);
+    QVERIFY2(std::abs((*edited)[0].x() - (original.x() * 2.0f + 0.25f)) < 1e-4f,
+             qPrintable(QStringLiteral("U=%1 期望 %2")
+                            .arg((*edited)[0].x()).arg(original.x() * 2.0f + 0.25f)));
+    QVERIFY2(std::abs((*edited)[0].y() - (original.y() * 0.5f - 0.1f)) < 1e-4f,
+             qPrintable(QStringLiteral("V=%1 期望 %2")
+                            .arg((*edited)[0].y()).arg(original.y() * 0.5f - 0.1f)));
+
+    // 恢复恒等变换后必须精确还原原始 UV
+    scaleU->setValue(1.0);
+    scaleV->setValue(1.0);
+    offsetU->setValue(0.0);
+    offsetV->setValue(0.0);
+
+    auto* restored = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+    QVERIFY(restored != nullptr);
+    QVERIFY2(((*restored)[0] - original).length() < 1e-5f,
+             qPrintable(QStringLiteral("恢复后 UV=(%1,%2) 原始=(%3,%4)")
+                            .arg((*restored)[0].x()).arg((*restored)[0].y())
+                            .arg(original.x()).arg(original.y())));
+}
+
+void FeatureTest::editCommands()
+{
+    // --- TransformCommand ---
+    {
+        osg::ref_ptr<osg::MatrixTransform> mt = new osg::MatrixTransform;
+        const osg::Matrix newMatrix = osg::Matrix::translate(1.0, 2.0, 3.0);
+        TransformCommand cmd(mt.get(), newMatrix);
+        cmd.redo();
+        QCOMPARE(mt->getMatrix().getTrans(), osg::Vec3d(1.0, 2.0, 3.0));
+        cmd.undo();
+        QCOMPARE(mt->getMatrix().getTrans(), osg::Vec3d(0.0, 0.0, 0.0));
+    }
+
+    // --- VisibilityCommand ---
+    {
+        osg::ref_ptr<osg::Geode> g = makeCubeGeode(false);
+        const unsigned int original = g->getNodeMask();
+        VisibilityCommand cmd(g.get(), false);
+        cmd.redo();
+        QCOMPARE(g->getNodeMask(), 0u);
+        cmd.undo();
+        QCOMPARE(g->getNodeMask(), original);
+    }
+
+    // --- DeleteNodeCommand / DuplicateNodeCommand / WrapNodeCommand ---
+    {
+        osg::ref_ptr<osg::Group> root = new osg::Group;
+        osg::ref_ptr<osg::Geode> child = makeCubeGeode(false);
+        root->addChild(child.get());
+
+        DeleteNodeCommand del(root.get(), child.get());
+        del.redo();
+        QCOMPARE(root->getNumChildren(), 0u);
+        del.undo();
+        QCOMPARE(root->getNumChildren(), 1u);
+
+        osg::ref_ptr<osg::Node> clone = dynamic_cast<osg::Node*>(child->clone(osg::CopyOp::DEEP_COPY_ALL));
+        DuplicateNodeCommand dup(root.get(), clone.get());
+        dup.redo();
+        QCOMPARE(root->getNumChildren(), 2u);
+        QVERIFY(dup.getClone() != nullptr);
+        dup.undo();
+        QCOMPARE(root->getNumChildren(), 1u);
+
+        WrapNodeCommand wrap(root.get(), child.get());
+        wrap.redo();
+        QCOMPARE(root->getNumChildren(), 1u);
+        QVERIFY(dynamic_cast<osg::MatrixTransform*>(root->getChild(0)) != nullptr);
+        QVERIFY(wrap.getWrapper() != nullptr);
+        wrap.undo();
+        QCOMPARE(root->getChild(0), static_cast<osg::Node*>(child.get()));
+    }
+
+    // --- MaterialColorCommand ---
+    {
+        osg::ref_ptr<osg::Geode> g = makeCubeGeode(false);
+        osg::Material* mat = new osg::Material;
+        mat->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4(1, 1, 1, 1));
+        g->getOrCreateStateSet()->setAttributeAndModes(mat);
+
+        MaterialColorCommand cmd(g.get(), 1, osg::Vec4(1, 1, 1, 1), osg::Vec4(1, 0, 0, 1));
+        cmd.redo();
+        QCOMPARE(mat->getDiffuse(osg::Material::FRONT_AND_BACK), osg::Vec4(1, 0, 0, 1));
+        cmd.undo();
+        QCOMPARE(mat->getDiffuse(osg::Material::FRONT_AND_BACK), osg::Vec4(1, 1, 1, 1));
+    }
+
+    // --- StateSetCommand ---
+    {
+        osg::ref_ptr<osg::Geode> g = makeCubeGeode(false);
+        osg::ref_ptr<osg::StateSet> oldSS = g->getOrCreateStateSet();
+        osg::ref_ptr<osg::Uniform> oldMark = new osg::Uniform("uMark", 1.0f);
+        oldSS->addUniform(oldMark.get());
+
+        osg::ref_ptr<osg::StateSet> newSS = new osg::StateSet;
+        osg::ref_ptr<osg::Uniform> newMark = new osg::Uniform("uNew", 7.0f);
+        newSS->addUniform(newMark.get());
+
+        StateSetCommand cmd(g.get(), oldSS.get(), QStringLiteral("StateSet"));
+        cmd.setNewStateSet(newSS.get());
+
+        // applyStateSet 采用深拷贝语义：只能校验“内容”而不是指针本体
+        cmd.redo();
+        QVERIFY(g->getStateSet() != nullptr);
+        QVERIFY(g->getStateSet()->getUniform("uNew") != nullptr);
+        QVERIFY(g->getStateSet()->getUniform("uMark") == nullptr);
+
+        cmd.undo();
+        QVERIFY(g->getStateSet() != nullptr);
+        QVERIFY(g->getStateSet()->getUniform("uMark") != nullptr);
+        QVERIFY(g->getStateSet()->getUniform("uNew") == nullptr);
+    }
+
+    // --- TextureWrapFilterCommand ---
+    {
+        osg::ref_ptr<osg::Texture2D> tex = new osg::Texture2D;
+        TextureWrapFilterCommand cmd(tex.get(),
+            osg::Texture::REPEAT, osg::Texture::REPEAT,
+            osg::Texture::LINEAR, osg::Texture::LINEAR,
+            osg::Texture::CLAMP, osg::Texture::MIRROR,
+            osg::Texture::NEAREST, osg::Texture::NEAREST);
+        cmd.redo();
+        QCOMPARE(tex->getWrap(osg::Texture::WRAP_S), osg::Texture::CLAMP);
+        QCOMPARE(tex->getFilter(osg::Texture::MIN_FILTER), osg::Texture::NEAREST);
+        cmd.undo();
+        QCOMPARE(tex->getWrap(osg::Texture::WRAP_S), osg::Texture::REPEAT);
+        QCOMPARE(tex->getWrap(osg::Texture::WRAP_T), osg::Texture::REPEAT);
+    }
+
+    // --- SimplifyCommand：替换 drawable 并可回滚 ---
+    {
+        osg::ref_ptr<osg::Geode> g = makeCubeGeode(true);
+        osg::Drawable* originalDrawable = g->getDrawable(0);
+
+        SimplifyCommand::GeodeSnapshot snap;
+        snap.geode = g.get();
+        snap.originals.push_back(originalDrawable);
+        osg::ref_ptr<osg::Geometry> replacement = new osg::Geometry;
+        osg::ref_ptr<osg::Vec3Array> verts = new osg::Vec3Array;
+        verts->push_back(osg::Vec3(0, 0, 0));
+        verts->push_back(osg::Vec3(1, 0, 0));
+        verts->push_back(osg::Vec3(0, 1, 0));
+        replacement->setVertexArray(verts.get());
+        replacement->addPrimitiveSet(new osg::DrawArrays(GL_TRIANGLES, 0, 3));
+        snap.simplified.push_back(replacement.get());
+
+        std::vector<SimplifyCommand::GeodeSnapshot> snapshots;
+        snapshots.push_back(std::move(snap));
+
+        SimplifyCommand cmd(std::move(snapshots), QStringLiteral("Test Simplify"));
+        cmd.redo();
+        QCOMPARE(g->getDrawable(0), static_cast<osg::Drawable*>(replacement.get()));
+        cmd.undo();
+        QCOMPARE(g->getDrawable(0), originalDrawable);
+    }
+}
+
+void FeatureTest::exportSceneRoundTrip()
+{
+    // 模拟“导出当前场景”：取场景根节点写盘，再回读校验拓扑规模一致
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    root->addChild(makeCubeGeode(false));
+
+    const QString target = QDir(m_tmp.path()).filePath(QStringLiteral("exported.osgb"));
+    QVERIFY(osgDB::writeNodeFile(*root, target.toStdString()));
+    QVERIFY(QFileInfo(target).size() > 0);
+
+    ModelLoader loader;
+    const ModelLoadResult reloaded = loader.loadResult(target);
+    QVERIFY2(reloaded.error.isEmpty(), qPrintable(reloaded.error));
+    QVERIFY(reloaded.node.valid());
+    QCOMPARE(countTriangles(reloaded.node.get()), 12u);
+    QCOMPARE(reloaded.info.vertexCount, 24);
+}
+
+void FeatureTest::themesAndTranslations()
+{
+    const QStringList themes = {
+        QStringLiteral(":/style/dark.qss"),
+        QStringLiteral(":/style/light.qss"),
+        QStringLiteral(":/style/nord.qss"),
+        QStringLiteral(":/style/solarized.qss")
+    };
+
+    QStringList contents;
+    for (const QString& path : themes)
+    {
+        QFile file(path);
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(
+            QStringLiteral("主题样式缺失: %1").arg(path)));
+        const QString css = QString::fromUtf8(file.readAll());
+        QVERIFY2(css.size() > 500, qPrintable(
+            QStringLiteral("主题样式内容过短: %1").arg(path)));
+        contents << css;
+    }
+    for (int i = 0; i < contents.size(); ++i)
+        for (int j = i + 1; j < contents.size(); ++j)
+            QVERIFY2(contents[i] != contents[j], "存在重复的主题样式");
+
+    // 应用样式不应崩溃
+    for (const QString& css : contents)
+        qApp->setStyleSheet(css);
+    qApp->setStyleSheet(QString());
+
+    // 翻译资源存在且语言切换生效
+    QVERIFY(QFile::exists(QStringLiteral(":/translations/ModelViewer_zh_CN.qm")));
+    QVERIFY(QFile::exists(QStringLiteral(":/translations/ModelViewer_en.qm")));
+
+    I18nManager& i18n = I18nManager::instance();
+    i18n.setLanguage(I18nManager::Chinese);
+    QCOMPARE(i18n.currentLanguage(), I18nManager::Chinese);
+    i18n.setLanguage(I18nManager::English);
+    QCOMPARE(i18n.currentLanguage(), I18nManager::English);
+    i18n.setLanguage(I18nManager::Chinese);
+    QCOMPARE(i18n.currentLanguage(), I18nManager::Chinese);
+}
+
+// 把 OSG notify 输出到 stderr，便于测试中定位着色器/FBO 失败。
+struct StderrNotifyHandler : public osg::NotifyHandler
+{
+    void notify(osg::NotifySeverity level, const char* msg) override
+    {
+        std::fprintf(stderr, "OSG[%d] %s", static_cast<int>(level), msg);
+    }
+};
+
+// OSG / GDAL 的进程级单例在 DLL 卸载阶段存在第三方缺陷，测试结束后直接
+// 终止进程（与 tst_pipeline 一致），避免 ctest 误报崩溃。
+int main(int argc, char** argv)
+{
+    QSurfaceFormat format;
+    format.setVersion(2, 1);
+    format.setProfile(QSurfaceFormat::CompatibilityProfile);
+    format.setRenderableType(QSurfaceFormat::OpenGL);
+    format.setSamples(4);
+    format.setDepthBufferSize(24);
+    format.setStencilBufferSize(8);
+    QSurfaceFormat::setDefaultFormat(format);
+
+    osg::setNotifyHandler(new StderrNotifyHandler);
+    osg::setNotifyLevel(osg::WARN);
+
+    QApplication app(argc, argv);
+
+    FeatureTest tc;
+    const int rc = QTest::qExec(&tc, argc, argv);
+
+    osgDB::Registry::instance(true);
+    shutdownGdal();
+
+    std::fflush(stdout);
+    std::fflush(stderr);
+
+    ::TerminateProcess(::GetCurrentProcess(), static_cast<UINT>(rc));
+    return rc;
+}
+
+#include "tst_features.moc"

@@ -56,6 +56,11 @@ NodeEditorDock::NodeEditorDock(OSGWidget* osgWidget, QUndoStack* undoStack, QWid
     , m_undoStack(undoStack)
 {
     setupUI();
+
+    // 撤销/重做可能重建场景结构，需要重新校验编辑目标是否仍在场景中
+    if (m_undoStack)
+        connect(m_undoStack, &QUndoStack::indexChanged, this,
+                &NodeEditorDock::resyncNodeAfterUndo);
 }
 
 // 各页内控件较多（材质、纹理、网格工具），直接放进 QTabWidget 会把整块
@@ -107,6 +112,42 @@ void NodeEditorDock::setNode(osg::Node* node)
 {
     m_currentNode = node;
     syncFromNode();
+}
+
+void NodeEditorDock::resyncNodeAfterUndo()
+{
+    if (!m_currentNode.valid()) return;
+
+    osg::Node* cur = m_currentNode.get();
+    osg::Node* sceneRoot = m_osgWidget ? m_osgWidget->getSceneData() : nullptr;
+    if (cur == sceneRoot || cur->getNumParents() > 0)
+        return;  // 仍在场景图内，无需处理
+
+    // 当前节点已被撤销操作移出场景（典型场景：“居中/落地”自动插入的
+    // 包裹 MatrixTransform）。回退到它包裹的原始子节点，让后续编辑继续
+    // 作用于真实模型而不是孤立的包裹层。
+    // 注意：WrapNodeCommand 撤销时已把子节点移回父节点，包裹层此时不再
+    // 持有子节点， поэтому优先使用包裹前记录的原始节点。
+    if (auto* wrapper = dynamic_cast<osg::MatrixTransform*>(cur))
+    {
+        if (wrapper->getNumChildren() == 1)
+        {
+            setNode(wrapper->getChild(0));
+            return;
+        }
+    }
+    if (m_wrapUndoTarget.valid())
+    {
+        osg::Node* target = m_wrapUndoTarget.get();
+        m_wrapUndoTarget = nullptr;
+        if (target->getNumParents() > 0)
+        {
+            setNode(target);
+            return;
+        }
+    }
+    m_wrapUndoTarget = nullptr;
+    setNode(nullptr);
 }
 
 osg::Node* NodeEditorDock::effectiveNode() const

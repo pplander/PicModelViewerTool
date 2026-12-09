@@ -107,12 +107,14 @@ QWidget* NodeEditorDock::createTextureTab()
     // wrap), values <1 stretch it. Effectively edits a TexMat on unit 0.
     auto* uvRow = new QHBoxLayout;
     m_textureScaleU = new QDoubleSpinBox;
+    m_textureScaleU->setObjectName(QStringLiteral("spinTextureScaleU"));
     m_textureScaleU->setRange(0.01, 100.0);
     m_textureScaleU->setDecimals(3);
     m_textureScaleU->setSingleStep(0.1);
     m_textureScaleU->setValue(1.0);
     m_textureScaleU->setPrefix(tr("U: "));
     m_textureScaleV = new QDoubleSpinBox;
+    m_textureScaleV->setObjectName(QStringLiteral("spinTextureScaleV"));
     m_textureScaleV->setRange(0.01, 100.0);
     m_textureScaleV->setDecimals(3);
     m_textureScaleV->setSingleStep(0.1);
@@ -125,12 +127,14 @@ QWidget* NodeEditorDock::createTextureTab()
     // UV offset: 在缩放后的 UV 上叠加平移，适合对齐瓷砖/贴花。
     auto* uvOffsetRow = new QHBoxLayout;
     m_textureOffsetU = new QDoubleSpinBox;
+    m_textureOffsetU->setObjectName(QStringLiteral("spinTextureOffsetU"));
     m_textureOffsetU->setRange(-10.0, 10.0);
     m_textureOffsetU->setDecimals(3);
     m_textureOffsetU->setSingleStep(0.05);
     m_textureOffsetU->setValue(0.0);
     m_textureOffsetU->setPrefix(tr("U+: "));
     m_textureOffsetV = new QDoubleSpinBox;
+    m_textureOffsetV->setObjectName(QStringLiteral("spinTextureOffsetV"));
     m_textureOffsetV->setRange(-10.0, 10.0);
     m_textureOffsetV->setDecimals(3);
     m_textureOffsetV->setSingleStep(0.05);

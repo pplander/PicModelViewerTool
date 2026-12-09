@@ -86,12 +86,18 @@ private:
     // editing remains usable without an explicit selection.
     osg::Node* effectiveNode() const;
 
+    // 撤销/重做后校正编辑目标：自动包裹的 MatrixTransform 被撤销后会脱离
+    // 场景图，此时回退到其包裹的原始节点，避免继续编辑孤立节点。
+    void resyncNodeAfterUndo();
+
     // Node operations
     // (handled in MainWindow via lambdas)
 
     OSGWidget* m_osgWidget;
     QUndoStack* m_undoStack;
     osg::observer_ptr<osg::Node> m_currentNode;
+    // 自动包裹 MatrixTransform 前的原始节点（撤销后回退编辑目标用）
+    osg::observer_ptr<osg::Node> m_wrapUndoTarget;
 
     QTabWidget* m_tabWidget;
 

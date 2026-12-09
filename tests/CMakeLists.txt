@@ -22,6 +22,14 @@ target_link_libraries(tst_pipeline PRIVATE modelviewer_core Qt6::Test)
 target_include_directories(tst_pipeline PRIVATE ${GDAL_INCLUDE_DIR})
 add_test(NAME Pipeline COMMAND tst_pipeline)
 
+# 功能级自动化测试：需要真实 OpenGL 上下文（QOpenGLWidget），因此不能
+# 使用 offscreen 平台；链接 UI 静态库以驱动面板与渲染控件。
+qt_add_executable(tst_features tst_features.cpp
+    ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+target_link_libraries(tst_features PRIVATE modelviewer_ui Qt6::Test)
+add_test(NAME Features COMMAND tst_features)
+set_tests_properties(Features PROPERTIES TIMEOUT 900)
+
 # 该用例直接引用 OSG/GDAL 运行库，运行时需能找到 DLL 与 osgDB 插件：
 # 把依赖目录前置到 Path（Windows 变量名大小写敏感，必须是 Path 而非 PATH）
 set(_mv_path_mods
@@ -40,7 +48,19 @@ set(_mv_test_env
     "PROJ_DATA=${GDAL_ROOT}/share/proj"
 )
 
+# 需要真实窗口/GL 上下文的用例不能设置 offscreen 平台
+set(_mv_test_env_gui
+    "GDAL_DATA=${GDAL_ROOT}/share/gdal"
+    "PROJ_LIB=${GDAL_ROOT}/share/proj"
+    "PROJ_DATA=${GDAL_ROOT}/share/proj"
+)
+
 set_tests_properties(FormatRegistry PathUtils SettingsService Pipeline PROPERTIES
     ENVIRONMENT "${_mv_test_env}"
+    ENVIRONMENT_MODIFICATION "${_mv_path_mods}"
+)
+
+set_tests_properties(Features PROPERTIES
+    ENVIRONMENT "${_mv_test_env_gui}"
     ENVIRONMENT_MODIFICATION "${_mv_path_mods}"
 )

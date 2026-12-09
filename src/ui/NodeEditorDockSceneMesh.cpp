@@ -62,6 +62,7 @@ QWidget* NodeEditorDock::createSceneTab()
     QVBoxLayout* lightLayout = new QVBoxLayout(lightGroup);
 
     m_lightEnabledCheck = new QCheckBox(tr("Enable Lighting"));
+    m_lightEnabledCheck->setObjectName(QStringLiteral("chkLightEnabled"));
     m_lightEnabledCheck->setChecked(true);
     connect(m_lightEnabledCheck, &QCheckBox::stateChanged, this, [this](int state) {
         if (m_updatingScene || !m_osgWidget) return;
@@ -70,6 +71,7 @@ QWidget* NodeEditorDock::createSceneTab()
     lightLayout->addWidget(m_lightEnabledCheck);
 
     m_sceneTwoSidedCheck = new QCheckBox(tr("Two-sided Lighting"));
+    m_sceneTwoSidedCheck->setObjectName(QStringLiteral("chkTwoSided"));
     m_sceneTwoSidedCheck->setChecked(true);
     connect(m_sceneTwoSidedCheck, &QCheckBox::stateChanged, this, [this](int state) {
         if (m_updatingScene || !m_osgWidget) return;
@@ -371,9 +373,21 @@ osg::BoundingBox worldBoundingBox(osg::Node* node)
     const osg::BoundingBox& local = cbv.getBoundingBox();
     if (!local.valid()) return bb;
 
+    // ComputeBoundsVisitor 会包含被访问节点自身的局部矩阵，因此这里的
+    // local 处在“父节点坐标系”。若再乘该节点自己的世界矩阵，变换节点
+    // （例如已包裹的 MatrixTransform）会被重复平移一次——必须改用父节点
+    // 的世界矩阵，才能保证连续对齐操作幂等。
     osg::Matrix world;
-    const osg::MatrixList ml = node->getWorldMatrices();
-    if (!ml.empty()) world = ml.front();
+    if (node->getNumParents() > 0)
+    {
+        const osg::MatrixList parentWorld = node->getParent(0)->getWorldMatrices();
+        if (!parentWorld.empty()) world = parentWorld.front();
+    }
+    else
+    {
+        const osg::MatrixList ml = node->getWorldMatrices();
+        if (!ml.empty()) world = ml.front();
+    }
 
     for (int i = 0; i < 8; ++i)
     {
@@ -408,9 +422,11 @@ QWidget* NodeEditorDock::createMeshTab()
 
     auto* ratioRow = new QHBoxLayout;
     m_simplifyRatioSlider = new QSlider(Qt::Horizontal);
+    m_simplifyRatioSlider->setObjectName(QStringLiteral("sliderSimplifyRatio"));
     m_simplifyRatioSlider->setRange(5, 100);
     m_simplifyRatioSlider->setValue(100);
     m_simplifyRatioSpin = new QSpinBox;
+    m_simplifyRatioSpin->setObjectName(QStringLiteral("spinSimplifyRatio"));
     m_simplifyRatioSpin->setRange(5, 100);
     m_simplifyRatioSpin->setSingleStep(5);
     m_simplifyRatioSpin->setSuffix(QStringLiteral("%"));
@@ -431,6 +447,7 @@ QWidget* NodeEditorDock::createMeshTab()
     simpForm->addRow(m_recomputeNormalsCheck);
 
     m_simplifyApplyBtn = new QPushButton(tr("Apply Simplify"));
+    m_simplifyApplyBtn->setObjectName(QStringLiteral("btnSimplifyApply"));
     simpForm->addRow(m_simplifyApplyBtn);
 
     layout->addWidget(simpGroup);
@@ -443,6 +460,7 @@ QWidget* NodeEditorDock::createMeshTab()
     normHint->setStyleSheet("color: #888;");
     normLayout->addWidget(normHint);
     m_recomputeNormalsBtn = new QPushButton(tr("Recompute Normals"));
+    m_recomputeNormalsBtn->setObjectName(QStringLiteral("btnRecomputeNormals"));
     normLayout->addWidget(m_recomputeNormalsBtn);
     layout->addWidget(normGroup);
 
@@ -455,15 +473,19 @@ QWidget* NodeEditorDock::createMeshTab()
     cleanupLayout->addWidget(cleanupHint);
 
     m_centerModelBtn = new QPushButton(tr("Center at Origin"));
+    m_centerModelBtn->setObjectName(QStringLiteral("btnCenterModel"));
     cleanupLayout->addWidget(m_centerModelBtn);
 
     m_groundModelBtn = new QPushButton(tr("Drop to Ground (Z = 0)"));
+    m_groundModelBtn->setObjectName(QStringLiteral("btnGroundModel"));
     cleanupLayout->addWidget(m_groundModelBtn);
 
     m_flipNormalsBtn = new QPushButton(tr("Flip Normals"));
+    m_flipNormalsBtn->setObjectName(QStringLiteral("btnFlipNormals"));
     cleanupLayout->addWidget(m_flipNormalsBtn);
 
     m_mergeVerticesBtn = new QPushButton(tr("Merge Coincident Vertices"));
+    m_mergeVerticesBtn->setObjectName(QStringLiteral("btnMergeVertices"));
     cleanupLayout->addWidget(m_mergeVerticesBtn);
 
     layout->addWidget(cleanupGroup);
@@ -587,6 +609,20 @@ void NodeEditorDock::applySimplify()
             osg::ref_ptr<osg::Geometry> clone = dynamic_cast<osg::Geometry*>(
                 geom->clone(osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES));
             if (clone.valid()) {
+                // 焊接重合顶点再简化：非索引网格（每个三角形独占顶点）没有
+                // 内部边，边折叠无法收敛，任意比例都简化不掉三角形。
+                if (weldGeometryVertices(*clone).welded) {
+                    // 焊接会丢弃原法线，重新生成平滑法线保证着色正常
+                    clone->setNormalArray(nullptr);
+                    osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
+                    tmp->addDrawable(clone.get());
+                    osgUtil::SmoothingVisitor sv;
+                    sv.setCreaseAngle(osg::PI);
+                    tmp->accept(sv);
+                    tmp->removeDrawables(0, tmp->getNumDrawables());
+                    clone->dirtyDisplayList();
+                    clone->dirtyBound();
+                }
                 clone->accept(simplifier);
                 if (recomputeNormals) {
                     // Weld coincident vertices first so SmoothingVisitor can
@@ -766,6 +802,9 @@ void NodeEditorDock::alignSubtree(bool toCenter)
         auto* wrapCmd = new WrapNodeCommand(parent, node);
         wrapper = wrapCmd->getWrapper();
         m_undoStack->push(wrapCmd);
+        // 记录包裹前的原始节点：撤销时包裹层会被拆掉且不再持有子节点，
+        // 需要靠它把编辑目标退回到模型本体
+        m_wrapUndoTarget = node;
         m_currentNode = wrapper;
     }
 

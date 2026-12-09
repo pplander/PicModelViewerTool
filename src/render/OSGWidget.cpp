@@ -102,7 +102,6 @@ OSGWidget::~OSGWidget()
             m_viewer->getCamera()->setGraphicsContext(nullptr);
     }
 
-    m_axesGroup         = nullptr;
     m_savedRootStateSet = nullptr;
     m_wireframeOverlay  = nullptr;
     m_overlayGroup      = nullptr;
@@ -250,11 +249,17 @@ void OSGWidget::setSceneData(osg::Node* node)
 
         // Set new scene data BEFORE detaching old root,
         // so the viewer always holds a valid scene graph.
-        osg::Group* root = node->asGroup();
+        //
+        // 注意：Geode/Billboard 等叶子节点虽然继承 Group，但它们的 children
+        // 语义是 Drawable 列表（OSG 3.6 中 Geode::getNumDrawables() 等价于
+        // getNumChildren()）。直接向其中 addChild(Group) 会让
+        // IntersectionVisitor 把 Group 当作 Drawable 遍历而崩溃，因此叶子
+        // 根节点必须外包一层真正的 Group 承载覆盖层。
+        osg::Group* root = dynamic_cast<osg::Geode*>(node) ? nullptr : node->asGroup();
         if (!root)
         {
-            // Wrap non-Group root (e.g. a single Geode) so overlay can be attached
             root = new osg::Group;
+            root->setName("_content_root");
             root->addChild(node);
         }
         root->addChild(m_overlayGroup);

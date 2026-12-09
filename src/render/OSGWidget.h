@@ -92,15 +92,6 @@ public:
     // Send a key event to OSG event handlers (ASCII key code)
     void sendOSGKeyEvent(int key);
 
-    // Custom handler toggles (for handlers not built into OSG)
-    void toggleLight();       // LightHandler (L)
-    void toggleWireframe();   // WireframeHandler (W)
-    void toggleAxes();        // AxesHandler (A)
-    void toggleTexture();     // TextureHandler (T)
-
-    bool isAxesVisible() const { return m_axesVisible; }
-    bool isTextureEnabled() const { return m_textureEnabled; }
-
 signals:
     void sceneChanged();
     void fpsChanged(double fps);
@@ -132,7 +123,6 @@ private:
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersectSceneAt(int x, int y) const;
     void highlightNode(osg::Node* node);
     void unhighlightNode(osg::Node* node);
-    osg::Geode* createAxesGeode();
     osg::Geode* createBoundingBoxGeode(const osg::BoundingBox& bb);
 
     osg::ref_ptr<osgViewer::Viewer> m_viewer;
@@ -161,9 +151,6 @@ private:
     bool m_twoSidedLighting = true;
 
     // Custom handler state
-    bool m_axesVisible = false;
-    bool m_textureEnabled = true;
-    osg::ref_ptr<osg::Group> m_axesGroup;
     osg::ref_ptr<osg::StateSet> m_savedRootStateSet;
 
     // Pre-process effects

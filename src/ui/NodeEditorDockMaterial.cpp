@@ -71,6 +71,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     // ============================================================
     // 实时预览球：拖动旋转，直观反映漫反射/高光/自发光/透明度/双面设置。
     m_materialPreview = new MaterialPreviewWidget(content);
+    m_materialPreview->setObjectName(QStringLiteral("materialPreview"));
     contentLayout->addWidget(m_materialPreview);
 
     // ============================================================
@@ -81,6 +82,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     presetForm->setContentsMargins(4, 4, 4, 4);
 
     m_presetCombo = new QComboBox;
+    m_presetCombo->setObjectName(QStringLiteral("comboMaterialPreset"));
     m_presetCombo->addItem(tr("None"), QString());
     m_presetCombo->addItem(tr("Gold"), "Gold");
     m_presetCombo->addItem(tr("Silver"), "Silver");
@@ -137,6 +139,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     propForm->addRow(tr("Emission"), m_emissionColorBtn);
 
     m_shininessSpin = new QDoubleSpinBox;
+    m_shininessSpin->setObjectName(QStringLiteral("spinShininess"));
     m_shininessSpin->setRange(0, 128);
     m_shininessSpin->setDecimals(1);
     m_shininessSpin->setSingleStep(1);
@@ -146,6 +149,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     m_alphaSlider = new QSlider(Qt::Horizontal);
     m_alphaSlider->setRange(0, 100);
     m_alphaSpin = new QDoubleSpinBox;
+    m_alphaSpin->setObjectName(QStringLiteral("spinAlpha"));
     m_alphaSpin->setRange(0, 1);
     m_alphaSpin->setDecimals(2);
     m_alphaSpin->setSingleStep(0.01);
