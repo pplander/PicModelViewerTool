@@ -79,6 +79,26 @@ OSGWidget::OSGWidget(QWidget* parent)
 OSGWidget::~OSGWidget()
 {
     m_timer.stop();
+
+    // 显式拆解视图：Viewer / Camera / 嵌入式窗口互相持有引用，若直接交给
+    // 成员析构，osgViewer 会在进程退出阶段才释放，届时观察者集合已失效，
+    // osg::ObserverSet::signalObjectDeleted 会因野指针崩溃。
+    if (m_viewer.valid())
+    {
+        m_viewer->setSceneData(nullptr);
+        m_viewer->setCameraManipulator(nullptr);
+        m_viewer->setDone(true);
+        if (m_viewer->getCamera())
+            m_viewer->getCamera()->setGraphicsContext(nullptr);
+    }
+
+    m_axesGroup         = nullptr;
+    m_savedRootStateSet = nullptr;
+    m_wireframeOverlay  = nullptr;
+    m_overlayGroup      = nullptr;
+    m_highlightGeode    = nullptr;
+    m_selectedNode      = nullptr;
+    m_modelRoot         = nullptr;
     delete m_preProcessManager;
 }
 

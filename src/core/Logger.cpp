@@ -153,6 +153,10 @@ void Logger::shutdown()
     osg::setNotifyHandler(s_prevOsgHandler);
     s_prevOsgHandler = nullptr;
 
+    // 必须在 osg.dll 仍存活时释放：若留给静态析构阶段，
+    // 会出现“dll 卸载后再析构 osg::Referenced”而崩溃。
+    s_osgHandler = nullptr;
+
     qInstallMessageHandler(s_prevQtHandler);
     s_prevQtHandler = nullptr;
 

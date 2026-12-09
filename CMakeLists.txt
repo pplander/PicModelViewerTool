@@ -132,6 +132,7 @@ endif()
 set(CORE_SOURCES
     src/commands/EditCommand.cpp
     src/core/FormatRegistry.cpp
+    src/core/GdalInit.cpp
     src/core/I18nManager.cpp
     src/core/Logger.cpp
     src/core/PathUtils.cpp
@@ -295,8 +296,13 @@ set_target_properties(PicModelViewerTool PROPERTIES
 
 # ===========================================================================
 # 运行时部署（Windows）：DLL、OSG 插件、GDAL/PROJ 数据
+# 可执行程序与需要真实第三方库的测试目标共用同一套部署逻辑。
 # ===========================================================================
-if(WIN32)
+function(modelviewer_deploy_runtime _target)
+    if(NOT WIN32)
+        return()
+    endif()
+
     file(GLOB OSG_PLUGIN_DIRS LIST_DIRECTORIES true "${OSG_BIN_DIR}/osgPlugins-*")
 
     set(GDAL_RUNTIME_DLLS
@@ -313,33 +319,33 @@ if(WIN32)
         spatialite.dll minizip.dll pcre2-8.dll
     )
 
-    add_custom_command(TARGET PicModelViewerTool POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:PicModelViewerTool>"
+    add_custom_command(TARGET ${_target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${_target}>"
         COMMENT "Preparing output directory"
     )
 
     # OSG / Assimp 运行库
     file(GLOB OSG_DLLS "${OSG_BIN_DIR}/*.dll")
     foreach(_dll ${OSG_DLLS})
-        add_custom_command(TARGET PicModelViewerTool POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_dll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/"
+        add_custom_command(TARGET ${_target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_dll}" "$<TARGET_FILE_DIR:${_target}>/"
             COMMENT "Copying ${_dll}"
         )
     endforeach()
 
     foreach(_dll ${OSG_PLUGIN_DIRS})
         get_filename_component(_pluginName "${_dll}" NAME)
-        add_custom_command(TARGET PicModelViewerTool POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory "${_dll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/${_pluginName}/"
+        add_custom_command(TARGET ${_target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${_dll}" "$<TARGET_FILE_DIR:${_target}>/${_pluginName}/"
             COMMENT "Copying OSG plugins (${_pluginName})"
         )
     endforeach()
 
     foreach(_assimpDll assimp-vc143-mt.dll assimp-vc143-mtd.dll)
         if(EXISTS "${ASSIMP_BIN_DIR}/${_assimpDll}")
-            add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            add_custom_command(TARGET ${_target} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${ASSIMP_BIN_DIR}/${_assimpDll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/"
+                    "${ASSIMP_BIN_DIR}/${_assimpDll}" "$<TARGET_FILE_DIR:${_target}>/"
                 COMMENT "Copying ${_assimpDll}"
             )
         endif()
@@ -348,9 +354,9 @@ if(WIN32)
     # GDAL 及传递依赖（仅拷贝真实存在的文件）
     foreach(_dll ${GDAL_RUNTIME_DLLS})
         if(EXISTS "${GDAL_BIN_DIR}/${_dll}")
-            add_custom_command(TARGET PicModelViewerTool POST_BUILD
+            add_custom_command(TARGET ${_target} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${GDAL_BIN_DIR}/${_dll}" "$<TARGET_FILE_DIR:PicModelViewerTool>/"
+                    "${GDAL_BIN_DIR}/${_dll}" "$<TARGET_FILE_DIR:${_target}>/"
                 COMMENT "Copying ${_dll}"
             )
         endif()
@@ -358,16 +364,16 @@ if(WIN32)
 
     # GDAL / PROJ 数据目录
     if(EXISTS "${GDAL_DATA_DIR}")
-        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+        add_custom_command(TARGET ${_target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${GDAL_DATA_DIR}"
-                "$<TARGET_FILE_DIR:PicModelViewerTool>/gdal-data/"
+                "$<TARGET_FILE_DIR:${_target}>/gdal-data/"
             COMMENT "Copying GDAL data"
         )
     endif()
     if(EXISTS "${PROJ_DATA_DIR}")
-        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+        add_custom_command(TARGET ${_target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJ_DATA_DIR}"
-                "$<TARGET_FILE_DIR:PicModelViewerTool>/proj-data/"
+                "$<TARGET_FILE_DIR:${_target}>/proj-data/"
             COMMENT "Copying PROJ data"
         )
     endif()
@@ -375,13 +381,17 @@ if(WIN32)
     # Qt 运行库：windeployqt 可用时自动部署
     find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${QTDIR}/bin")
     if(WINDEPLOYQT_EXECUTABLE)
-        add_custom_command(TARGET PicModelViewerTool POST_BUILD
+        add_custom_command(TARGET ${_target} POST_BUILD
             COMMAND "${WINDEPLOYQT_EXECUTABLE}"
                 --no-translations --no-system-d3d-compiler --no-opengl-sw
-                "$<TARGET_FILE:PicModelViewerTool>"
+                "$<TARGET_FILE:${_target}>"
             COMMENT "Running windeployqt"
         )
     endif()
+endfunction()
+
+if(WIN32)
+    modelviewer_deploy_runtime(PicModelViewerTool)
 endif()
 
 # ===========================================================================

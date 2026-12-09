@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSet>
 #include <QTemporaryDir>
 
 #include <osg/ComputeBoundsVisitor>
@@ -47,6 +48,34 @@ void makeAsciiCopy(const QString& filePath, AsciiTempCopy& out)
                          : QStringLiteral("input_temp.") + suffix);
     if (QFile::copy(filePath, tempPath))
         out.path = tempPath;
+}
+
+// Assimp 实际能读哪些扩展名由它自己的导入器注册表决定，
+// 这里取回一次并缓存（形如 "*.3ds;*.dae;..."）。
+// 用于 OSG 插件缺失时的兜底：例如本机 OSG 没有 DAE 插件，只能交给 Assimp。
+bool assimpHandles(const QString& ext)
+{
+    static const QSet<QString> kSupported = [] {
+        Assimp::Importer importer;   // 仅用于取列表，取完即销毁
+        aiString list;
+        importer.GetExtensionList(list);
+
+        QSet<QString> set;
+        const QStringList tokens = QString::fromLatin1(list.C_Str())
+                                       .split(QLatin1Char(';'), Qt::SkipEmptyParts);
+        for (const QString& token : tokens)
+        {
+            QString value = token.trimmed().toLower();
+            if (value.startsWith(QLatin1Char('*')))
+                value = value.mid(1);
+            if (value.startsWith(QLatin1Char('.')))
+                value = value.mid(1);
+            set.insert(value);
+        }
+        return set;
+    }();
+
+    return kSupported.contains(ext);
 }
 
 // 加载失败时，用 OSG 通知里出现的致命标记判断是否是“格式损坏/不兼容”
@@ -91,8 +120,10 @@ ModelLoadResult ModelLoader::loadResult(const QString& filePath)
             loaderUsed = QStringLiteral("OSG");
     }
 
-    // 2) OSG 失败或非原生格式时回退 Assimp
-    if (!node && ModelLoader::isAssimpFormat(ext))
+    // 2) OSG 失败或非原生格式时回退 Assimp；
+    //    即使该扩展名在格式表里标为 OSG（如 dae），只要 Assimp 认识就再试一次，
+    //    以覆盖“OSG 缺插件”的部署情形。
+    if (!node && (ModelLoader::isAssimpFormat(ext) || assimpHandles(ext)))
     {
         node = loadWithAssimp(filePath);
         if (node)
@@ -189,11 +220,19 @@ osg::Node* ModelLoader::loadWithAssimp(const QString& filePath)
     }
 
     if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !scene->mRootNode)
+    {
+        // Assimp 的失败原因只存在于 importer 内部，不记录就无法定位格式问题
+        Logger::warn(QStringLiteral("assimp import failed: %1 (%2)")
+                         .arg(filePath, QString::fromUtf8(importer.GetErrorString())));
         return nullptr;
+    }
 
     AssimpToOSGConverter converter;
     // 贴图相对路径按原始文件所在目录解析（临时副本目录里没有贴图）
-    return converter.convert(scene, PathUtils::toUtf8(basePath));
+    osg::Node* converted = converter.convert(scene, PathUtils::toUtf8(basePath));
+    if (!converted)
+        Logger::warn(QStringLiteral("assimp scene conversion failed: %1").arg(filePath));
+    return converted;
 }
 
 void ModelLoader::calculateModelInfo(osg::Node* node, const QString& filePath, const QString& loaderUsed)

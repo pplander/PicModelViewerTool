@@ -1313,22 +1313,22 @@
 <context>
     <name>ModelLoader</name>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="74"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="103"/>
         <source>File does not exist: %1</source>
         <translation>文件不存在：%1</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="124"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="155"/>
         <source>Unsupported or corrupted file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="133"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="164"/>
         <source>Model loaded successfully: %1</source>
         <translation>模型加载成功：%1</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="113"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="144"/>
         <source>Failed to load model: %1</source>
         <translation>模型加载失败：%1</translation>
     </message>
@@ -2434,42 +2434,42 @@ Triangles: %2</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="314"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="353"/>
         <source>All Supported Formats (%1)</source>
         <translation>所有支持的格式 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="316"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="355"/>
         <source>OSG Native (*.osg *.osgb *.osgt *.osgx *.ive)</source>
         <translation>OSG原生格式 (*.osg *.osgb *.osgt *.osgx *.ive)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="317"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="356"/>
         <source>Wavefront OBJ (*.obj)</source>
         <translation>Wavefront OBJ (*.obj)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="318"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="357"/>
         <source>3D Studio (*.3ds)</source>
         <translation>3D Studio (*.3ds)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="319"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="358"/>
         <source>COLLADA (*.dae)</source>
         <translation>COLLADA (*.dae)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="320"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="359"/>
         <source>Autodesk FBX (*.fbx)</source>
         <translation>Autodesk FBX (*.fbx)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="321"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="360"/>
         <source>glTF (*.gltf *.glb)</source>
         <translation>glTF (*.gltf *.glb)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="322"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="361"/>
         <source>STL (*.stl)</source>
         <translation>STL (*.stl)</translation>
     </message>
@@ -2478,7 +2478,7 @@ Triangles: %2</source>
         <translation type="vanished">OSG原生格式 (*.osg *.osgb *.ive)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="323"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="362"/>
         <source>Stanford PLY (*.ply)</source>
         <translation>Stanford PLY (*.ply)</translation>
     </message>
@@ -2491,7 +2491,7 @@ Triangles: %2</source>
         <translation type="vanished">STEP (*.stp)</translation>
     </message>
     <message>
-        <location filename="../src/loader/ModelLoader.cpp" line="324"/>
+        <location filename="../src/loader/ModelLoader.cpp" line="363"/>
         <source>All Files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
