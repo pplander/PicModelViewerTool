@@ -1506,42 +1506,42 @@
     <name>NodeEditorDock</name>
     <message>
         <location filename="../src/ui/NodeEditorDock.cpp" line="55"/>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="143"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="147"/>
         <source>Node Editor</source>
         <translation>Node Editor</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="127"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="131"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="128"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="132"/>
         <source>Material</source>
         <translation>Material</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="129"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="133"/>
         <source>Texture</source>
         <translation>Texture</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="131"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="135"/>
         <source>Scene</source>
         <translation>Scene</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="247"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="261"/>
         <source>(unnamed)</source>
         <translation>(unnamed)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="248"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="262"/>
         <source>Edit target: %1 (%2)</source>
         <translation>Edit target: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="253"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="267"/>
         <source>No node selected — select a node in the tree or 3D view to enable editing.</source>
         <translation>No node selected — select a node in the tree or 3D view to enable editing.</translation>
     </message>
@@ -1551,32 +1551,32 @@
         <translation>Cannot edit transform of the scene root node.</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="82"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="85"/>
         <source>Position</source>
         <translation>Position</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="91"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="97"/>
         <source>Rotation (H/P/R)</source>
         <translation>Rotation (H/P/R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="100"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="109"/>
         <source>Scale</source>
         <translation>Scale</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="102"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="111"/>
         <source>Uniform Scale</source>
         <translation>Uniform Scale</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="105"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="114"/>
         <source>Reset Transform</source>
         <translation>Reset Transform</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="464"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="473"/>
         <source>Edit Transform</source>
         <translation>Edit Transform</translation>
     </message>
@@ -1634,7 +1634,7 @@
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="130"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="134"/>
         <source>Mesh</source>
         <translation>Mesh</translation>
     </message>
@@ -1889,8 +1889,8 @@
         <translation>Select Color</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1017"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1023"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1029"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1035"/>
         <source>Change Material</source>
         <translation>Change Material</translation>
     </message>
@@ -1911,7 +1911,7 @@
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDockTexture.cpp" line="83"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="615"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="665"/>
         <source>No Texture</source>
         <translation>No Texture</translation>
     </message>
@@ -2014,32 +2014,32 @@
         <translation>Model has no native UV on %1 geometry; planar UVs were auto-generated. Scaling may look stretched on non-planar shapes.</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="604"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="654"/>
         <source>Preview N/A</source>
         <translation>Preview N/A</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="608"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="658"/>
         <source>No Preview</source>
         <translation>No Preview</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="634"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="680"/>
         <source>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</source>
         <translation>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="635"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="681"/>
         <source>Select Texture</source>
         <translation>Select Texture</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="660"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="706"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="660"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="706"/>
         <source>Failed to load texture: %1</source>
         <translation>Failed to load texture: %1</translation>
     </message>
@@ -3078,17 +3078,17 @@ Triangles: %2</translation>
         <translation>Duplicate Node</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="389"/>
+        <location filename="../src/commands/EditCommand.cpp" line="390"/>
         <source>Change Texture Wrap/Filter</source>
         <translation>Change Texture Wrap/Filter</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="420"/>
+        <location filename="../src/commands/EditCommand.cpp" line="421"/>
         <source>Change UV Scale/Offset</source>
         <translation>Change UV Scale/Offset</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="455"/>
+        <location filename="../src/commands/EditCommand.cpp" line="456"/>
         <source>Simplify Mesh (%1%)</source>
         <translation>Simplify Mesh (%1%)</translation>
     </message>

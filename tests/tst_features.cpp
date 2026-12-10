@@ -9,6 +9,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QDockWidget>
@@ -45,6 +46,7 @@
 #include "ui/MainWindow.h"
 #include "ui/MaterialPreviewWidget.h"
 #include "ui/NodeEditorDock.h"
+#include "ui/SceneTreeDock.h"
 #include "ui/VectorViewerWidget.h"
 
 #include <osg/ComputeBoundsVisitor>
@@ -393,6 +395,12 @@ private slots:
 
     void nodeEditorMeshOps();
     void nodeEditorTextureUv();
+    void nodeEditorTabGating();
+    void nodeEditorTransformPreviewCommit();
+    void nodeEditorMaterialScopeCow();
+    void nodeEditorMaterialNoSideEffects();
+    void nodeEditorSceneTreeStateRestore();
+    void nodeEditorCreaseAngle();
     void editCommands();
     void exportSceneRoundTrip();
     void themesAndTranslations();
@@ -1150,7 +1158,21 @@ void FeatureTest::nodeEditorTextureUv()
              qPrintable(QStringLiteral("undo 后 V=%1 期望 %2")
                             .arg((*undone)[0].y()).arg(original.y() * 0.5f - 0.1f)));
 
-    // undo 后 no-op 缓存失效：控件仍为恒等值，重新提交必须再次生效并还原原始 UV
+    // undo 后面板同步显示已恢复的实际状态（缩放与偏移分离，不残留提交前的控件值）
+    QVERIFY2(std::abs(scaleU->value() - 2.0) < 1e-3,
+             qPrintable(QStringLiteral("undo 后 scaleU=%1 期望 2.0").arg(scaleU->value())));
+    QVERIFY2(std::abs(scaleV->value() - 0.5) < 1e-3,
+             qPrintable(QStringLiteral("undo 后 scaleV=%1 期望 0.5").arg(scaleV->value())));
+    QVERIFY2(std::abs(offsetU->value() - 0.25) < 1e-3,
+             qPrintable(QStringLiteral("undo 后 offsetU=%1 期望 0.25").arg(offsetU->value())));
+    QVERIFY2(std::abs(offsetV->value() + 0.1) < 1e-3,
+             qPrintable(QStringLiteral("undo 后 offsetV=%1 期望 -0.1").arg(offsetV->value())));
+
+    // undo 后 no-op 缓存失效：重新提交恒等值必须再次生效并还原原始 UV
+    scaleU->setValue(1.0);
+    scaleV->setValue(1.0);
+    offsetU->setValue(0.0);
+    offsetV->setValue(0.0);
     QTest::keyClick(scaleU, Qt::Key_Return);
     auto* resubmitted = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
     QVERIFY(resubmitted != nullptr);
@@ -1158,6 +1180,395 @@ void FeatureTest::nodeEditorTextureUv()
              qPrintable(QStringLiteral("重提交后 UV=(%1,%2) 原始=(%3,%4)")
                             .arg((*resubmitted)[0].x()).arg((*resubmitted)[0].y())
                             .arg(original.x()).arg(original.y())));
+}
+
+// A1：编辑目标门控 —— 未显式选中节点时禁用节点级页签并自动停到场景页，
+// 选中后恢复启用；目标标签始终反映当前编辑对象。
+void FeatureTest::nodeEditorTabGating()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    QTabWidget* tabs = dock.findChild<QTabWidget*>();
+    QLabel* targetLabel = dock.findChild<QLabel*>(QStringLiteral("lblEditTarget"));
+    QVERIFY(tabs && targetLabel);
+    QCOMPARE(tabs->count(), 5);
+
+    // 构造即门控：无场景、无选中 → 节点级页签禁用并停在场景页
+    QVERIFY(!tabs->isTabEnabled(0));
+    QVERIFY(!tabs->isTabEnabled(1));
+    QVERIFY(!tabs->isTabEnabled(2));
+    QVERIFY(!tabs->isTabEnabled(3));
+    QVERIFY(tabs->isTabEnabled(4));
+    QCOMPARE(tabs->currentIndex(), 4);
+    QVERIFY(targetLabel->text().isEmpty());
+
+    // 有场景但未选中：提示选择节点，页签仍禁用
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
+    root->addChild(cube.get());
+    widget.setSceneData(root.get());
+    dock.syncFromNode();
+    QVERIFY(!tabs->isTabEnabled(0));
+    QCOMPARE(tabs->currentIndex(), 4);
+    QVERIFY2(!targetLabel->text().isEmpty(), "未选中时应显示选择提示");
+
+    // 选中节点：页签启用，目标标签显示编辑对象（类名与语言无关）
+    dock.setNode(cube.get());
+    QVERIFY(tabs->isTabEnabled(0));
+    QVERIFY(tabs->isTabEnabled(1));
+    QVERIFY(tabs->isTabEnabled(2));
+    QVERIFY(tabs->isTabEnabled(3));
+    QVERIFY2(targetLabel->text().contains(QString::fromLatin1(cube->className())),
+             qPrintable(QStringLiteral("目标标签文本: %1").arg(targetLabel->text())));
+
+    // 清空选择：回到门控状态
+    dock.setNode(nullptr);
+    QVERIFY(!tabs->isTabEnabled(0));
+    QCOMPARE(tabs->currentIndex(), 4);
+}
+
+// B1/A4：变换实时预览 + 防抖合并提交 + no-op 抑制 + 自动包裹宏命令撤销。
+void FeatureTest::nodeEditorTransformPreviewCommit()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::MatrixTransform> mt = new osg::MatrixTransform;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
+    mt->addChild(cube.get());
+    root->addChild(mt.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    auto* posX = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinPosX"));
+    auto* posY = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinPosY"));
+    QVERIFY(posX && posY);
+
+    // --- B1：valueChanged 实时预览（就地生效，无撤销记录）---
+    posX->setValue(1.5);
+    QVERIFY2((mt->getMatrix().getTrans() - osg::Vec3d(1.5, 0.0, 0.0)).length() < 1e-9,
+             "实时预览未立即生效");
+    QCOMPARE(stack.count(), 0);
+
+    // 连续修改沿用同一快照
+    posY->setValue(-2.0);
+    QVERIFY2((mt->getMatrix().getTrans() - osg::Vec3d(1.5, -2.0, 0.0)).length() < 1e-9,
+             "连续修改未合并到同一预览");
+
+    // --- 防抖提交：300ms 后自动合并为一条撤销命令 ---
+    QTest::qWait(450);
+    QCOMPARE(stack.count(), 1);
+    QCOMPARE(stack.index(), 1);
+    QVERIFY2((mt->getMatrix().getTrans() - osg::Vec3d(1.5, -2.0, 0.0)).length() < 1e-9,
+             "提交后矩阵与预览不一致");
+
+    // --- 撤销：矩阵还原，面板同步显示实际值（而非提交前的陈旧控件值）---
+    stack.undo();
+    QVERIFY2(mt->getMatrix().isIdentity(), "撤销未还原矩阵");
+    QCOMPARE(posX->value(), 0.0);
+    QCOMPARE(posY->value(), 0.0);
+
+    // --- 重做 ---
+    stack.redo();
+    QVERIFY2((mt->getMatrix().getTrans() - osg::Vec3d(1.5, -2.0, 0.0)).length() < 1e-9,
+             "重做未恢复矩阵");
+    QCOMPARE(posX->value(), 1.5);
+    QCOMPARE(posY->value(), -2.0);
+    stack.undo();
+    QCOMPARE(posX->value(), 0.0);
+
+    // --- no-op 抑制：预览期间改回原值，防抖提交不产生新命令 ---
+    posX->setValue(2.0);
+    QVERIFY2((mt->getMatrix().getTrans() - osg::Vec3d(2.0, 0.0, 0.0)).length() < 1e-9,
+             "no-op 流程第一步预览未生效");
+    posX->setValue(0.0);
+    QVERIFY2(mt->getMatrix().isIdentity(), "no-op 流程改回原值未还原预览");
+    QTest::qWait(450);
+    QCOMPARE(stack.count(), 1);
+    QVERIFY2(mt->getMatrix().isIdentity(), "no-op 提交后矩阵被改动");
+
+    // --- A4：无变换父节点时自动包裹，一次撤销完整还原包裹+变换 ---
+    {
+        QUndoStack stack2;
+        OSGWidget widget2;
+        NodeEditorDock dock2(&widget2, &stack2);
+
+        osg::ref_ptr<osg::Group> root2 = new osg::Group;
+        osg::ref_ptr<osg::Geode> cube2 = makeCubeGeode(true);
+        root2->addChild(cube2.get());
+        widget2.setSceneData(root2.get());
+        dock2.setNode(cube2.get());
+
+        auto* posX2 = dock2.findChild<QDoubleSpinBox*>(QStringLiteral("spinPosX"));
+        QVERIFY(posX2);
+
+        posX2->setValue(1.5);
+        QTest::qWait(450);
+
+        QCOMPARE(stack2.count(), 1);
+        auto* wrapper = dynamic_cast<osg::MatrixTransform*>(root2->getChild(0));
+        QVERIFY2(wrapper != nullptr, "自动包裹未插入 MatrixTransform");
+        QVERIFY(wrapper->getChild(0) == cube2.get());
+        QVERIFY(dock2.getCurrentNode() == wrapper);
+        QVERIFY2(std::abs(worldBounds(cube2.get()).center().x() - 1.5) < 1e-4,
+                 "包裹变换未生效");
+
+        // 一次撤销完整还原包裹 + 变换，编辑目标回退到原始节点
+        stack2.undo();
+        QVERIFY2(root2->getChild(0) == cube2.get(), "撤销后包裹层残留");
+        QVERIFY2(dock2.getCurrentNode() == cube2.get(), "撤销后编辑目标未回退到原始节点");
+        QVERIFY2(std::abs(worldBounds(cube2.get()).center().x()) < 1e-4,
+                 "撤销后变换残留");
+        QCOMPARE(posX2->value(), 0.0);
+    }
+}
+
+// B2/A5：材质作用域 + 共享 StateSet 写时复制 + no-op 抑制。
+void FeatureTest::nodeEditorMaterialScopeCow()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> g1 = makeCubeGeode(true);
+    osg::ref_ptr<osg::Geode> g2 = makeCubeGeode(true);
+    osg::ref_ptr<osg::StateSet> sharedSS = new osg::StateSet;
+    osg::ref_ptr<osg::Material> mat = new osg::Material;
+    mat->setShininess(osg::Material::FRONT_AND_BACK, 10.0f);
+    sharedSS->setAttributeAndModes(mat.get(), osg::StateAttribute::ON);
+    g1->setStateSet(sharedSS.get());
+    g2->setStateSet(sharedSS.get());
+    root->addChild(g1.get());
+    root->addChild(g2.get());
+    widget.setSceneData(root.get());
+    dock.setNode(g1.get());
+
+    auto* shininess = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinShininess"));
+    auto* scopeCombo = dock.findChild<QComboBox*>(QStringLiteral("comboMaterialScope"));
+    QVERIFY(shininess && scopeCombo);
+    QCOMPARE(shininess->value(), 10.0);
+
+    auto shininessOf = [](osg::Node* n) -> float {
+        osg::StateSet* ss = n->getStateSet();
+        auto* m = ss ? dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL)) : nullptr;
+        return m ? m->getShininess(osg::Material::FRONT) : -1.0f;
+    };
+
+    // --- 仅此节点：写时复制隔离兄弟节点 ---
+    QCOMPARE(scopeCombo->currentIndex(), 0);
+    shininess->setValue(60.0);
+    QVERIFY2(g1->getStateSet() != sharedSS.get(), "预览阶段未写时复制");
+    QVERIFY2(g2->getStateSet() == sharedSS.get(), "兄弟节点的共享 StateSet 被替换");
+    QVERIFY2(shininessOf(g2.get()) == 10.0f, "兄弟节点材质被牵连修改");
+    QCOMPARE(stack.count(), 0);  // 实时预览不产生撤销记录
+
+    QTest::qWait(450);  // 防抖提交
+    QCOMPARE(stack.count(), 1);
+    QVERIFY(shininessOf(g1.get()) == 60.0f);
+    QVERIFY(shininessOf(g2.get()) == 10.0f);
+
+    // 撤销：恢复共享引用（兄弟节点不受影响）
+    stack.undo();
+    QVERIFY2(g1->getStateSet() == sharedSS.get(), "撤销后未恢复共享 StateSet 引用");
+    QVERIFY(shininessOf(g1.get()) == 10.0f);
+    QCOMPARE(stack.count(), 1);
+    QCOMPARE(stack.index(), 0);
+
+    // --- 整个子树：根（自带材质）+ 两个叶子统一修改，一条宏命令 ---
+    // 注意：undo 后重新提交属于新操作序列，QUndoStack 按标准语义丢弃
+    // index 之后的 redo 分支（旧命令被新宏命令替代），count 不叠加
+    osg::ref_ptr<osg::StateSet> rootSS = new osg::StateSet;
+    osg::ref_ptr<osg::Material> rootMat = new osg::Material;
+    rootMat->setShininess(osg::Material::FRONT_AND_BACK, 10.0f);
+    rootSS->setAttributeAndModes(rootMat.get(), osg::StateAttribute::ON);
+    root->setStateSet(rootSS.get());
+    dock.setNode(root.get());
+    scopeCombo->setCurrentIndex(1);
+    shininess->setValue(77.0);
+    QTest::qWait(450);
+    QCOMPARE(stack.count(), 1);
+    QCOMPARE(stack.index(), 1);
+    QVERIFY(shininessOf(root.get()) == 77.0f);
+    QVERIFY(shininessOf(g1.get()) == 77.0f);
+    QVERIFY(shininessOf(g2.get()) == 77.0f);
+
+    stack.undo();
+    QVERIFY(shininessOf(root.get()) == 10.0f);
+    QVERIFY(g1->getStateSet() == sharedSS.get());
+    QVERIFY(g2->getStateSet() == sharedSS.get());
+    QCOMPARE(shininess->value(), 10.0);  // 面板同步根节点的已恢复状态
+
+    // --- no-op 抑制：预览期间改回原值不产生新命令 ---
+    shininess->setValue(77.0);
+    shininess->setValue(10.0);
+    QTest::qWait(450);
+    QCOMPARE(stack.count(), 1);
+    QVERIFY(g1->getStateSet() == sharedSS.get());
+    QVERIFY(g2->getStateSet() == sharedSS.get());
+    QVERIFY(shininessOf(g1.get()) == 10.0f);
+}
+
+// A5：材质 UI 只读刷新不得凭空创建/修改 StateSet。
+void FeatureTest::nodeEditorMaterialNoSideEffects()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
+    root->addChild(cube.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    // 无 StateSet 的节点：刷新 UI 不得凭空创建 StateSet
+    QVERIFY(cube->getStateSet() == nullptr);
+    dock.syncFromNode();
+    QVERIFY(cube->getStateSet() == nullptr);
+
+    // 带材质的节点：刷新后 StateSet 指针与材质值保持不变
+    osg::ref_ptr<osg::Geode> cube2 = makeCubeGeode(true);
+    osg::ref_ptr<osg::StateSet> ss = new osg::StateSet;
+    osg::ref_ptr<osg::Material> mat = new osg::Material;
+    mat->setShininess(osg::Material::FRONT_AND_BACK, 25.0f);
+    ss->setAttributeAndModes(mat.get(), osg::StateAttribute::ON);
+    cube2->setStateSet(ss.get());
+    root->addChild(cube2.get());
+    dock.setNode(cube2.get());
+
+    auto* shininess = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinShininess"));
+    QVERIFY(shininess);
+    QCOMPARE(shininess->value(), 25.0);
+    QVERIFY(cube2->getStateSet() == ss.get());
+    auto* m2 = dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL));
+    QVERIFY(m2);
+    QVERIFY(m2->getShininess(osg::Material::FRONT) == 25.0f);
+
+    dock.syncFromNode();
+    QVERIFY(cube2->getStateSet() == ss.get());
+    QVERIFY(m2->getShininess(osg::Material::FRONT) == 25.0f);
+    QCOMPARE(shininess->value(), 25.0);
+
+    dock.setNode(nullptr);
+    QVERIFY(dock.getCurrentNode() == nullptr);
+}
+
+// A3：场景树重建时保持用户展开状态与选中项。
+void FeatureTest::nodeEditorSceneTreeStateRestore()
+{
+    SceneTreeDock dock;
+    QTreeView* tree = dock.findChild<QTreeView*>();
+    QVERIFY(tree);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Group> g1 = new osg::Group;
+    osg::ref_ptr<osg::Geode> g1a = makeCubeGeode(true);
+    osg::ref_ptr<osg::Geode> g1b = makeCubeGeode(true);
+    osg::ref_ptr<osg::Geode> g2 = makeCubeGeode(true);
+    g1->addChild(g1a.get());
+    g1->addChild(g1b.get());
+    root->addChild(g1.get());
+    root->addChild(g2.get());
+
+    dock.updateTree(root.get());
+
+    auto findIndex = [tree](osg::Node* target) -> QModelIndex {
+        std::function<QModelIndex(const QModelIndex&)> walk =
+            [&](const QModelIndex& parent) -> QModelIndex {
+                for (int r = 0; r < tree->model()->rowCount(parent); ++r)
+                {
+                    const QModelIndex idx = tree->model()->index(r, 0, parent);
+                    if (idx.data(Qt::UserRole).value<quintptr>() ==
+                        reinterpret_cast<quintptr>(target))
+                        return idx;
+                    const QModelIndex sub = walk(idx);
+                    if (sub.isValid()) return sub;
+                }
+                return {};
+            };
+        return walk({});
+    };
+
+    // 首次加载默认展开三层
+    QVERIFY(tree->isExpanded(findIndex(root.get())));
+    QVERIFY(tree->isExpanded(findIndex(g1.get())));
+
+    // 用户折叠 g1 并选中 g2
+    tree->collapse(findIndex(g1.get()));
+    dock.selectNode(g2.get());
+    QVERIFY(!tree->isExpanded(findIndex(g1.get())));
+    QCOMPARE(tree->currentIndex().data(Qt::UserRole).value<quintptr>(),
+             reinterpret_cast<quintptr>(g2.get()));
+
+    // 结构变化后重建：折叠与选中状态保持
+    osg::ref_ptr<osg::MatrixTransform> mt = new osg::MatrixTransform;
+    root->addChild(mt.get());
+    dock.updateTree(root.get());
+    QVERIFY2(!tree->isExpanded(findIndex(g1.get())), "重建后折叠状态丢失");
+    QCOMPARE(tree->currentIndex().data(Qt::UserRole).value<quintptr>(),
+             reinterpret_cast<quintptr>(g2.get()));
+
+    // 手动展开后重建：展开状态保持
+    tree->expand(findIndex(g1.get()));
+    dock.updateTree(root.get());
+    QVERIFY(tree->isExpanded(findIndex(g1.get())));
+    QCOMPARE(tree->currentIndex().data(Qt::UserRole).value<quintptr>(),
+             reinterpret_cast<quintptr>(g2.get()));
+
+    dock.clearTree();
+    QCOMPARE(tree->model()->rowCount(), 0);
+}
+
+// B3：法线重建折痕角阈值 —— 180° 全平滑，0° 保留硬边（顶点数更多）。
+void FeatureTest::nodeEditorCreaseAngle()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true, true);
+    root->addChild(cube.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    auto* creaseSpin = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinCreaseAngle"));
+    auto* normalsBtn = dock.findChild<QPushButton*>(QStringLiteral("btnRecomputeNormals"));
+    QVERIFY(creaseSpin && normalsBtn);
+    QCOMPARE(creaseSpin->minimum(), 0.0);
+    QCOMPARE(creaseSpin->maximum(), 180.0);
+    QCOMPARE(creaseSpin->value(), 180.0);
+
+    // 180°（默认）：焊接重合顶点后全平滑
+    unsigned smoothVerts = 0;
+    {
+        const int indexBefore = stack.index();
+        normalsBtn->click();
+        QVERIFY(stack.index() > indexBefore);
+        smoothVerts = countVertices(dock.getCurrentNode());
+        QVERIFY2(smoothVerts < 36u, qPrintable(
+            QStringLiteral("平滑法线后顶点数 %1 未减少").arg(smoothVerts)));
+        stack.undo();
+        QCOMPARE(countVertices(dock.getCurrentNode()), 36u);
+    }
+
+    // 0°：超过阈值的面保留硬边，角点按面拆分（顶点数比全平滑更多）
+    {
+        creaseSpin->setValue(0.0);
+        const int indexBefore = stack.index();
+        normalsBtn->click();
+        QVERIFY(stack.index() > indexBefore);
+        const unsigned hardVerts = countVertices(dock.getCurrentNode());
+        QVERIFY2(hardVerts > smoothVerts, qPrintable(
+            QStringLiteral("硬边法线后顶点数 %1 未超过全平滑的 %2")
+                .arg(hardVerts).arg(smoothVerts)));
+        stack.undo();
+    }
 }
 
 void FeatureTest::editCommands()

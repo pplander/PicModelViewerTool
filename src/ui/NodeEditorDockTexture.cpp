@@ -506,6 +506,125 @@ void NodeEditorDock::updateTextureUI()
 
     m_textureEnabled->setChecked(tex != nullptr);
 
+    // UV scale (recover by comparing the live TexCoord0 against the
+    // baseline cached by applyTextureScale; default to 1,1 when no
+    // baseline exists yet). 恢复独立于纹理是否存在：applyTextureScale
+    // 直接编辑 unit-0 TexCoord 数组（含纹理挂在 drawable 上的场景），
+    // 控件值必须与实际数组同步，否则 undo/redo 后的 resync 会把控件
+    // 重置为恒等，下一次提交将基于错误控件值重建 UV。
+    double su = 1.0, sv = 1.0;
+    struct UVReadVisitor : public osg::NodeVisitor
+    {
+        double su = 1.0, sv = 1.0;
+        double ou = 0.0, ov = 0.0;
+        bool done = false;
+        UVReadVisitor() : NodeVisitor(NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
+        void tryGeometry(osg::Geometry* geom)
+        {
+            if (done || !geom) return;
+            auto* tc = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+            if (!tc || tc->empty()) return;
+            auto* udc = geom->getUserDataContainer();
+            if (!udc) return;
+            osg::Vec2Array* base = nullptr;
+            for (unsigned j = 0; j < udc->getNumUserObjects(); ++j)
+            {
+                osg::Object* o = udc->getUserObject(j);
+                if (o && o->getName() == "__OrigTexCoord0")
+                {
+                    base = dynamic_cast<osg::Vec2Array*>(o);
+                    break;
+                }
+            }
+            if (!base || base->empty()) return;
+            // tc = base*S + O。分离缩放与偏移需要两个基准值不同的顶点
+            // （Δtc = S*Δbase），否则会把偏移误并入缩放；只有单值时
+            // 退回比值估算。
+            const float bu0 = (*base)[0].x();
+            const float bv0 = (*base)[0].y();
+            const float tu0 = (*tc)[0].x();
+            const float tv0 = (*tc)[0].y();
+            bool solvedU = false, solvedV = false;
+            for (size_t k = 1; k < base->size() && k < tc->size(); ++k)
+            {
+                if (!solvedU && std::abs((*base)[k].x() - bu0) > 1e-6f)
+                {
+                    su = ((*tc)[k].x() - tu0) / ((*base)[k].x() - bu0);
+                    ou = tu0 - bu0 * su;
+                    solvedU = true;
+                }
+                if (!solvedV && std::abs((*base)[k].y() - bv0) > 1e-6f)
+                {
+                    sv = ((*tc)[k].y() - tv0) / ((*base)[k].y() - bv0);
+                    ov = tv0 - bv0 * sv;
+                    solvedV = true;
+                }
+                if (solvedU && solvedV) break;
+            }
+            if (!solvedU)
+            {
+                for (size_t k = 0; k < base->size() && k < tc->size(); ++k)
+                {
+                    if (std::abs((*base)[k].x()) > 1e-6f)
+                    {
+                        su = (*tc)[k].x() / (*base)[k].x();
+                        break;
+                    }
+                }
+                ou = tu0 - bu0 * su;
+            }
+            if (!solvedV)
+            {
+                for (size_t k = 0; k < base->size() && k < tc->size(); ++k)
+                {
+                    if (std::abs((*base)[k].y()) > 1e-6f)
+                    {
+                        sv = (*tc)[k].y() / (*base)[k].y();
+                        break;
+                    }
+                }
+                ov = tv0 - bv0 * sv;
+            }
+            done = true;
+        }
+        void apply(osg::Geode& g) override
+        {
+            if (done) return;
+            for (unsigned i = 0; i < g.getNumDrawables() && !done; ++i)
+            {
+                auto* geom = dynamic_cast<osg::Geometry*>(g.getDrawable(i));
+                tryGeometry(geom);
+            }
+            if (!done) traverse(g);
+        }
+        void apply(osg::Node& n) override
+        {
+            if (done) return;
+            // Same as above: Geometry can be a direct child of a Group in OSG 3.4+.
+            if (auto* geom = dynamic_cast<osg::Geometry*>(&n))
+                tryGeometry(geom);
+            if (!done) traverse(n);
+        }
+    };
+    UVReadVisitor rv;
+    node->accept(rv);
+    if (rv.done)
+    {
+        if (rv.su > 0.0) su = rv.su;
+        if (rv.sv > 0.0) sv = rv.sv;
+        m_textureScaleU->setValue(su);
+        m_textureScaleV->setValue(sv);
+        m_textureOffsetU->setValue(rv.ou);
+        m_textureOffsetV->setValue(rv.ov);
+    }
+    else
+    {
+        m_textureScaleU->setValue(1.0);
+        m_textureScaleV->setValue(1.0);
+        m_textureOffsetU->setValue(0.0);
+        m_textureOffsetV->setValue(0.0);
+    }
+
     if (tex)
     {
         m_texturePathEdit->setText(QString::fromStdString(tex->getName()));
@@ -519,75 +638,6 @@ void NodeEditorDock::updateTextureUI()
         // Filter mode
         osg::Texture::FilterMode minF = tex->getFilter(osg::Texture::MIN_FILTER);
         m_filterCombo->setCurrentIndex(minF == osg::Texture::NEAREST ? 0 : (minF == osg::Texture::LINEAR ? 1 : 2));
-
-        // UV scale (recover by comparing the live TexCoord0 against the
-        // baseline cached by applyTextureScale; default to 1,1 when no
-        // baseline exists yet).
-        double su = 1.0, sv = 1.0;
-        struct UVReadVisitor : public osg::NodeVisitor
-        {
-            double su = 1.0, sv = 1.0;
-            double ou = 0.0, ov = 0.0;
-            bool done = false;
-            UVReadVisitor() : NodeVisitor(NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
-            void tryGeometry(osg::Geometry* geom)
-            {
-                if (done || !geom) return;
-                auto* tc = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
-                if (!tc || tc->empty()) return;
-                auto* udc = geom->getUserDataContainer();
-                if (!udc) return;
-                osg::Vec2Array* base = nullptr;
-                for (unsigned j = 0; j < udc->getNumUserObjects(); ++j)
-                {
-                    osg::Object* o = udc->getUserObject(j);
-                    if (o && o->getName() == "__OrigTexCoord0")
-                    {
-                        base = dynamic_cast<osg::Vec2Array*>(o);
-                        break;
-                    }
-                }
-                if (!base || base->empty()) return;
-                for (size_t k = 0; k < base->size() && k < tc->size(); ++k)
-                {
-                    const float bu = (*base)[k].x();
-                    const float bv = (*base)[k].y();
-                    if (std::abs(bu) > 1e-6f) su = (*tc)[k].x() / bu;
-                    if (std::abs(bv) > 1e-6f) sv = (*tc)[k].y() / bv;
-                    if (std::abs(bu) > 1e-6f && std::abs(bv) > 1e-6f) break;
-                }
-                // 偏移 = 当前 UV - 基线 UV * 缩放（取第一个顶点反推）
-                ou = (*tc)[0].x() - (*base)[0].x() * su;
-                ov = (*tc)[0].y() - (*base)[0].y() * sv;
-                done = true;
-            }
-            void apply(osg::Geode& g) override
-            {
-                if (done) return;
-                for (unsigned i = 0; i < g.getNumDrawables() && !done; ++i)
-                {
-                    auto* geom = dynamic_cast<osg::Geometry*>(g.getDrawable(i));
-                    tryGeometry(geom);
-                }
-                if (!done) traverse(g);
-            }
-            void apply(osg::Node& n) override
-            {
-                if (done) return;
-                // Same as above: Geometry can be a direct child of a Group in OSG 3.4+.
-                if (auto* geom = dynamic_cast<osg::Geometry*>(&n))
-                    tryGeometry(geom);
-                if (!done) traverse(n);
-            }
-        };
-        UVReadVisitor rv;
-        node->accept(rv);
-        if (rv.su > 0.0) su = rv.su;
-        if (rv.sv > 0.0) sv = rv.sv;
-        m_textureScaleU->setValue(su);
-        m_textureScaleV->setValue(sv);
-        m_textureOffsetU->setValue(rv.ou);
-        m_textureOffsetV->setValue(rv.ov);
 
         // Preview
         osg::Image* img = tex->getImage();
@@ -617,10 +667,6 @@ void NodeEditorDock::updateTextureUI()
         m_wrapSCombo->setCurrentIndex(0);
         m_wrapTCombo->setCurrentIndex(0);
         m_filterCombo->setCurrentIndex(2);
-        m_textureScaleU->setValue(1.0);
-        m_textureScaleV->setValue(1.0);
-        m_textureOffsetU->setValue(0.0);
-        m_textureOffsetV->setValue(0.0);
     }
 
     m_updatingTexture = false;

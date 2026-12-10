@@ -287,7 +287,7 @@ QWidget* NodeEditorDock::createMaterialTab()
         if (!m_updatingMaterial) onMaterialControlChanged();
     });
     connect(m_shininessSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { onMaterialControlChanged(); });
+            [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_shininessSpin, &QDoubleSpinBox::editingFinished, this,
             &NodeEditorDock::commitMaterialEdit);
 
@@ -327,19 +327,19 @@ QWidget* NodeEditorDock::createMaterialTab()
         if (!m_updatingMaterial) onMaterialControlChanged();
     });
     connect(m_lineWidthSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { onMaterialControlChanged(); });
+            [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_lineWidthSpin, &QDoubleSpinBox::editingFinished, this,
             &NodeEditorDock::commitMaterialEdit);
     connect(m_pointSizeSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { onMaterialControlChanged(); });
+            [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_pointSizeSpin, &QDoubleSpinBox::editingFinished, this,
             &NodeEditorDock::commitMaterialEdit);
     connect(m_polyOffsetFactor, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { onMaterialControlChanged(); });
+            [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_polyOffsetFactor, &QDoubleSpinBox::editingFinished, this,
             &NodeEditorDock::commitMaterialEdit);
     connect(m_polyOffsetUnits, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { onMaterialControlChanged(); });
+            [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_polyOffsetUnits, &QDoubleSpinBox::editingFinished, this,
             &NodeEditorDock::commitMaterialEdit);
 
@@ -702,18 +702,22 @@ bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b)
     if (!!cfa != !!cfb) return false;
     if (cfa && cfb && cfa->getMode() != cfb->getMode()) return false;
 
-    // ShadeModel
+    // ShadeModel / PolygonMode：applyMaterialChanges 无条件写入这两个属性
+    // （默认值也写），快照中可能没有；无属性视同默认 SMOOTH / FILL，
+    // 按语义等价比较，否则"改回原值"永远判为有变化。
     auto* sma = dynamic_cast<osg::ShadeModel*>(a->getAttribute(osg::StateAttribute::SHADEMODEL));
     auto* smb = dynamic_cast<osg::ShadeModel*>(b->getAttribute(osg::StateAttribute::SHADEMODEL));
-    if (!!sma != !!smb) return false;
-    if (sma && smb && sma->getMode() != smb->getMode()) return false;
+    const osg::ShadeModel::Mode shadeA = sma ? sma->getMode() : osg::ShadeModel::SMOOTH;
+    const osg::ShadeModel::Mode shadeB = smb ? smb->getMode() : osg::ShadeModel::SMOOTH;
+    if (shadeA != shadeB) return false;
 
-    // PolygonMode
     auto* pma = dynamic_cast<osg::PolygonMode*>(a->getAttribute(osg::StateAttribute::POLYGONMODE));
     auto* pmb = dynamic_cast<osg::PolygonMode*>(b->getAttribute(osg::StateAttribute::POLYGONMODE));
-    if (!!pma != !!pmb) return false;
-    if (pma && pmb && pma->getMode(osg::PolygonMode::FRONT_AND_BACK) !=
-                       pmb->getMode(osg::PolygonMode::FRONT_AND_BACK)) return false;
+    const osg::PolygonMode::Mode pmodeA = pma ? pma->getMode(osg::PolygonMode::FRONT_AND_BACK)
+                                              : osg::PolygonMode::FILL;
+    const osg::PolygonMode::Mode pmodeB = pmb ? pmb->getMode(osg::PolygonMode::FRONT_AND_BACK)
+                                              : osg::PolygonMode::FILL;
+    if (pmodeA != pmodeB) return false;
 
     // LineWidth / Point / PolygonOffset
     auto* lwa = dynamic_cast<osg::LineWidth*>(a->getAttribute(osg::StateAttribute::LINEWIDTH));
@@ -732,10 +736,18 @@ bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b)
     if (poa && pob && (poa->getFactor() != pob->getFactor() ||
                        poa->getUnits()  != pob->getUnits())) return false;
 
-    // 模式位与渲染序（编辑器写入的集合）
-    if (a->getMode(GL_CULL_FACE) != b->getMode(GL_CULL_FACE)) return false;
-    if (a->getMode(GL_POLYGON_OFFSET_FILL) != b->getMode(GL_POLYGON_OFFSET_FILL)) return false;
-    if (a->getRenderingHint() != b->getRenderingHint()) return false;
+    // 模式位（编辑器写入的集合）。renderingHint 不参与比较：
+    // applyMaterialChanges 在 blend Off 时无条件把它规范化为 OPAQUE_BIN，
+    // 而快照可能仍是 DEFAULT_BIN，比较它会让"改回原值"的 no-op 抑制
+    // 失效；该值由 BLENDFUNC 存在性推导（两者成对写入），无需单独比较。
+    // 未显式设置的模式位是 INHERIT，applyMaterialChanges 把关断状态规范化
+    // 为显式 OFF；两者对编辑器语义等价（编辑器 UI 不读取继承链），否则
+    // 快照（INHERIT）与写回原值后的状态（OFF）永远不相等。
+    const auto normMode = [](osg::StateAttribute::GLModeValue v) {
+        return v == osg::StateAttribute::INHERIT ? osg::StateAttribute::OFF : v;
+    };
+    if (normMode(a->getMode(GL_CULL_FACE)) != normMode(b->getMode(GL_CULL_FACE))) return false;
+    if (normMode(a->getMode(GL_POLYGON_OFFSET_FILL)) != normMode(b->getMode(GL_POLYGON_OFFSET_FILL))) return false;
 
     return true;
 }

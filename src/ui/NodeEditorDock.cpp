@@ -62,6 +62,10 @@ NodeEditorDock::NodeEditorDock(OSGWidget* osgWidget, QUndoStack* undoStack, QWid
     if (m_undoStack)
         connect(m_undoStack, &QUndoStack::indexChanged, this,
                 &NodeEditorDock::resyncNodeAfterUndo);
+
+    // 构造即执行一次门控：未选中节点时节点级页签禁用并停在场景页，
+    // 避免启动初期（尚未加载模型）页签可点但内容无效
+    syncFromNode();
 }
 
 // 各页内控件较多（材质、纹理、网格工具），直接放进 QTabWidget 会把整块
@@ -195,7 +199,12 @@ void NodeEditorDock::resyncNodeAfterUndo()
     osg::Node* cur = m_currentNode.get();
     osg::Node* sceneRoot = m_osgWidget ? m_osgWidget->getSceneData() : nullptr;
     if (cur == sceneRoot || cur->getNumParents() > 0)
-        return;  // 仍在场景图内，无需处理
+    {
+        // 仍在场景图内：撤销/重做恢复了变换/材质/UV 等状态，面板同步显示
+        // 实际值。否则后续编辑会基于陈旧的控件值重新应用已撤销的修改。
+        syncFromNode();
+        return;
+    }
 
     // 当前节点已被撤销操作移出场景（典型场景：“居中/落地”自动插入的
     // 包裹 MatrixTransform）。回退到它包裹的原始子节点，让后续编辑继续
@@ -206,7 +215,11 @@ void NodeEditorDock::resyncNodeAfterUndo()
     {
         if (wrapper->getNumChildren() == 1)
         {
-            setNode(wrapper->getChild(0));
+            osg::Node* child = wrapper->getChild(0);
+            setNode(child);
+            // 通知外部刷新场景树并选中回退后的真实节点，避免 MainWindow
+            // 因旧选中项（孤立的包裹层）不在场景中而清空编辑目标
+            emit nodeEdited(child);
             return;
         }
     }
@@ -217,6 +230,7 @@ void NodeEditorDock::resyncNodeAfterUndo()
         if (target->getNumParents() > 0)
         {
             setNode(target);
+            emit nodeEdited(target);
             return;
         }
     }

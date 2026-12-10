@@ -362,10 +362,11 @@ void StateSetCommand::redo()
 
 void StateSetCommand::applyStateSet(osg::StateSet* ss)
 {
-    if (m_node->getStateSet())
-        m_node->setStateSet(nullptr);
-    if (ss)
-        m_node->setStateSet(deepClone(ss));
+    // 直接赋值引用而非再次深拷贝：旧/新 StateSet 在构造、setNewStateSet、
+    // adoptOldStateSet 时已完成副本隔离。共享 StateSet 场景下调用方按设计
+    // 持有原引用（写时复制保证它不会被就地修改），undo 必须还原为同一
+    // 对象才能恢复节点间的共享关系，克隆副本会破坏该语义。
+    m_node->setStateSet(ss);
 }
 
 // ============================================================================

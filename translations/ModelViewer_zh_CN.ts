@@ -1510,42 +1510,42 @@
     <name>NodeEditorDock</name>
     <message>
         <location filename="../src/ui/NodeEditorDock.cpp" line="55"/>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="143"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="147"/>
         <source>Node Editor</source>
         <translation>节点编辑器</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="127"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="131"/>
         <source>Transform</source>
         <translation>变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="128"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="132"/>
         <source>Material</source>
         <translation>材质</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="129"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="133"/>
         <source>Texture</source>
         <translation>纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="131"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="135"/>
         <source>Scene</source>
         <translation>场景</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="247"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="261"/>
         <source>(unnamed)</source>
         <translation>(未命名)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="248"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="262"/>
         <source>Edit target: %1 (%2)</source>
         <translation>编辑目标：%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="253"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="267"/>
         <source>No node selected — select a node in the tree or 3D view to enable editing.</source>
         <translation>未选中节点 — 请在场景树或 3D 视图中选择节点以启用编辑。</translation>
     </message>
@@ -1555,32 +1555,32 @@
         <translation>无法编辑场景根节点的变换。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="82"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="85"/>
         <source>Position</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="91"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="97"/>
         <source>Rotation (H/P/R)</source>
         <translation>旋转 (H/P/R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="100"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="109"/>
         <source>Scale</source>
         <translation>缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="102"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="111"/>
         <source>Uniform Scale</source>
         <translation>等比缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="105"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="114"/>
         <source>Reset Transform</source>
         <translation>重置变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="464"/>
+        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="473"/>
         <source>Edit Transform</source>
         <translation>编辑变换</translation>
     </message>
@@ -1638,7 +1638,7 @@
         <translation>关</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="130"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="134"/>
         <source>Mesh</source>
         <translation>网格</translation>
     </message>
@@ -1893,8 +1893,8 @@
         <translation>选择颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1017"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1023"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1029"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1035"/>
         <source>Change Material</source>
         <translation>修改材质</translation>
     </message>
@@ -1915,7 +1915,7 @@
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDockTexture.cpp" line="83"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="615"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="665"/>
         <source>No Texture</source>
         <translation>无纹理</translation>
     </message>
@@ -2018,32 +2018,32 @@
         <translation>模型在 %1 个几何体上没有原生 UV，已自动生成平面 UV。非平面形状上可能出现拉伸。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="604"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="654"/>
         <source>Preview N/A</source>
         <translation>预览不可用</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="608"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="658"/>
         <source>No Preview</source>
         <translation>无预览</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="634"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="680"/>
         <source>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</source>
         <translation>图片文件 (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="635"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="681"/>
         <source>Select Texture</source>
         <translation>选择纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="660"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="706"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="660"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="706"/>
         <source>Failed to load texture: %1</source>
         <translation>纹理加载失败：%1</translation>
     </message>
@@ -3082,17 +3082,17 @@ Triangles: %2</source>
         <translation>复制节点</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="389"/>
+        <location filename="../src/commands/EditCommand.cpp" line="390"/>
         <source>Change Texture Wrap/Filter</source>
         <translation>修改纹理包裹/过滤</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="420"/>
+        <location filename="../src/commands/EditCommand.cpp" line="421"/>
         <source>Change UV Scale/Offset</source>
         <translation>更改 UV 缩放/偏移</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="455"/>
+        <location filename="../src/commands/EditCommand.cpp" line="456"/>
         <source>Simplify Mesh (%1%)</source>
         <translation>简化网格 (%1%)</translation>
     </message>

@@ -77,6 +77,9 @@ QWidget* NodeEditorDock::createTransformTab()
     m_posX = new QDoubleSpinBox; m_posX->setRange(-9999, 9999); m_posX->setDecimals(3); m_posX->setSingleStep(0.1);
     m_posY = new QDoubleSpinBox; m_posY->setRange(-9999, 9999); m_posY->setDecimals(3); m_posY->setSingleStep(0.1);
     m_posZ = new QDoubleSpinBox; m_posZ->setRange(-9999, 9999); m_posZ->setDecimals(3); m_posZ->setSingleStep(0.1);
+    m_posX->setObjectName(QStringLiteral("spinPosX"));
+    m_posY->setObjectName(QStringLiteral("spinPosY"));
+    m_posZ->setObjectName(QStringLiteral("spinPosZ"));
     for (auto* sb : {m_posX, m_posY, m_posZ}) sb->setMinimumWidth(60);
     posLayout->addWidget(m_posX); posLayout->addWidget(m_posY); posLayout->addWidget(m_posZ);
     form->addRow(tr("Position"), posLayout);
@@ -86,6 +89,9 @@ QWidget* NodeEditorDock::createTransformTab()
     m_rotH = new QDoubleSpinBox; m_rotH->setRange(-360, 360); m_rotH->setDecimals(1); m_rotH->setSingleStep(1.0);
     m_rotP = new QDoubleSpinBox; m_rotP->setRange(-360, 360); m_rotP->setDecimals(1); m_rotP->setSingleStep(1.0);
     m_rotR = new QDoubleSpinBox; m_rotR->setRange(-360, 360); m_rotR->setDecimals(1); m_rotR->setSingleStep(1.0);
+    m_rotH->setObjectName(QStringLiteral("spinRotH"));
+    m_rotP->setObjectName(QStringLiteral("spinRotP"));
+    m_rotR->setObjectName(QStringLiteral("spinRotR"));
     for (auto* sb : {m_rotH, m_rotP, m_rotR}) sb->setMinimumWidth(60);
     rotLayout->addWidget(m_rotH); rotLayout->addWidget(m_rotP); rotLayout->addWidget(m_rotR);
     form->addRow(tr("Rotation (H/P/R)"), rotLayout);
@@ -95,6 +101,9 @@ QWidget* NodeEditorDock::createTransformTab()
     m_scaleX = new QDoubleSpinBox; m_scaleX->setRange(0.01, 999); m_scaleX->setDecimals(3); m_scaleX->setSingleStep(0.1); m_scaleX->setValue(1.0);
     m_scaleY = new QDoubleSpinBox; m_scaleY->setRange(0.01, 999); m_scaleY->setDecimals(3); m_scaleY->setSingleStep(0.1); m_scaleY->setValue(1.0);
     m_scaleZ = new QDoubleSpinBox; m_scaleZ->setRange(0.01, 999); m_scaleZ->setDecimals(3); m_scaleZ->setSingleStep(0.1); m_scaleZ->setValue(1.0);
+    m_scaleX->setObjectName(QStringLiteral("spinScaleX"));
+    m_scaleY->setObjectName(QStringLiteral("spinScaleY"));
+    m_scaleZ->setObjectName(QStringLiteral("spinScaleZ"));
     for (auto* sb : {m_scaleX, m_scaleY, m_scaleZ}) sb->setMinimumWidth(60);
     scaleLayout->addWidget(m_scaleX); scaleLayout->addWidget(m_scaleY); scaleLayout->addWidget(m_scaleZ);
     form->addRow(tr("Scale"), scaleLayout);
