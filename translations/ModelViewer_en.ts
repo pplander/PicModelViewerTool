@@ -701,35 +701,35 @@
         <translation>World position under the cursor</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="309"/>
+        <location filename="../src/ui/MainWindow.cpp" line="317"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="457"/>
         <source>History</source>
         <translation>History</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="390"/>
-        <location filename="../src/ui/MainWindow.cpp" line="394"/>
+        <location filename="../src/ui/MainWindow.cpp" line="398"/>
+        <location filename="../src/ui/MainWindow.cpp" line="402"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="288"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="444"/>
         <source>Dark</source>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="391"/>
+        <location filename="../src/ui/MainWindow.cpp" line="399"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="294"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="445"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="392"/>
+        <location filename="../src/ui/MainWindow.cpp" line="400"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="299"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="446"/>
         <source>Nord</source>
         <translation>Nord</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="393"/>
+        <location filename="../src/ui/MainWindow.cpp" line="401"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="304"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="447"/>
         <source>Solarized</source>
@@ -940,7 +940,7 @@
         <translation>Pre-Process Effects</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="420"/>
+        <location filename="../src/ui/MainWindow.cpp" line="428"/>
         <source>Theme: %1</source>
         <translation>Theme: %1</translation>
     </message>

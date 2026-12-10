@@ -9,11 +9,14 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QMessageBox>
+#include <QSet>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QSurfaceFormat>
@@ -25,12 +28,14 @@
 #include "core/GdalInit.h"
 #include "core/I18nManager.h"
 #include "core/Logger.h"
+#include "core/SettingsService.h"
 #include "loader/AsyncModelLoader.h"
 #include "loader/ModelLoader.h"
 #include "render/OSGWidget.h"
 #include "render/PostProcessManager.h"
 #include "render/PreProcessManager.h"
 #include "ui/ImageViewerWidget.h"
+#include "ui/MainWindow.h"
 #include "ui/MaterialPreviewWidget.h"
 #include "ui/NodeEditorDock.h"
 #include "ui/VectorViewerWidget.h"
@@ -384,6 +389,7 @@ private slots:
     void editCommands();
     void exportSceneRoundTrip();
     void themesAndTranslations();
+    void mainWindowDockLayoutRestore();
 
 private:
     QTemporaryDir m_tmp;
@@ -1306,6 +1312,56 @@ void FeatureTest::themesAndTranslations()
     QCOMPARE(i18n.currentLanguage(), I18nManager::English);
     i18n.setLanguage(I18nManager::Chinese);
     QCOMPARE(i18n.currentLanguage(), I18nManager::Chinese);
+}
+
+// 回归：Dock 布局的保存/恢复。
+// 早期版本给 Dock 没设 objectName，saveState 把 6 个 Dock 全存到同一个空
+// 键上，restoreState 后启动时布局激活会访问已释放控件（0xC0000005，栈在
+// QObject::blockSignals）。这里验证：Dock 均具备唯一名字、保存后重建
+// 窗口并恢复布局能正常显示。
+void FeatureTest::mainWindowDockLayoutRestore()
+{
+    // 隔离 QSettings：改用临时 INI 目录，不能读写用户真实注册表配置
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    const int requiredDockCount = 6;
+    {
+        MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+        const QList<QDockWidget*> docks = w.findChildren<QDockWidget*>();
+        QVERIFY2(docks.size() >= requiredDockCount, qPrintable(
+            QStringLiteral("Dock 数量异常: %1").arg(docks.size())));
+
+        QSet<QString> names;
+        for (QDockWidget* dock : docks)
+        {
+            QVERIFY2(!dock->objectName().isEmpty(),
+                     "存在未命名的 Dock，saveState/restoreState 会互相覆盖");
+            QVERIFY2(!names.contains(dock->objectName()), qPrintable(
+                QStringLiteral("Dock 名字重复: %1").arg(dock->objectName())));
+            names.insert(dock->objectName());
+        }
+
+        // 走产品逻辑保存布局
+        SettingsService::saveWindow(&w);
+    }
+
+    {
+        // 重建窗口：setupUI 内部会自动 restoreWindow，此前的缺陷在
+        // show() 阶段必崩，这里同时验证不崩与 Dock 仍在
+        MainWindow w2;
+        w2.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w2, 5000));
+        QVERIFY(w2.findChildren<QDockWidget*>().size() >= requiredDockCount);
+    }
+
+    QSettings::setDefaultFormat(savedFormat);
 }
 
 // 把 OSG notify 输出到 stderr，便于测试中定位着色器/FBO 失败。

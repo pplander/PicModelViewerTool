@@ -705,35 +705,35 @@
         <translation>光标处的世界坐标</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="309"/>
+        <location filename="../src/ui/MainWindow.cpp" line="317"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="457"/>
         <source>History</source>
         <translation>历史记录</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="390"/>
-        <location filename="../src/ui/MainWindow.cpp" line="394"/>
+        <location filename="../src/ui/MainWindow.cpp" line="398"/>
+        <location filename="../src/ui/MainWindow.cpp" line="402"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="288"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="444"/>
         <source>Dark</source>
         <translation>暗色</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="391"/>
+        <location filename="../src/ui/MainWindow.cpp" line="399"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="294"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="445"/>
         <source>Light</source>
         <translation>亮色</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="392"/>
+        <location filename="../src/ui/MainWindow.cpp" line="400"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="299"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="446"/>
         <source>Nord</source>
         <translation>北欧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="393"/>
+        <location filename="../src/ui/MainWindow.cpp" line="401"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="304"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="447"/>
         <source>Solarized</source>
@@ -944,7 +944,7 @@
         <translation>前处理特效</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="420"/>
+        <location filename="../src/ui/MainWindow.cpp" line="428"/>
         <source>Theme: %1</source>
         <translation>主题: %1</translation>
     </message>

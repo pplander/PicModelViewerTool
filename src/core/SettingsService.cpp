@@ -13,6 +13,11 @@ namespace {
 const char* const kOrganization = "PicModelViewer";
 const char* const kApplication  = "PicModelViewerTool";
 
+// Dock 布局状态的格式版本。早期版本给 Dock 没设 objectName，saveState 会把
+// 所有 Dock 存到同一个空键上，restoreState 时布局项指向已释放控件，启动
+// 阶段直接访问违例。旧格式状态一律丢弃，让新版本重新生成一份正确的。
+const int kWindowStateVersion = 2;
+
 QSettings makeSettings()
 {
     return QSettings(QString::fromLatin1(kOrganization), QString::fromLatin1(kApplication));
@@ -85,9 +90,20 @@ void SettingsService::restoreWindow(QWidget* window)
     if (!geometry.isEmpty())
         mainWindow->restoreGeometry(geometry);
 
-    const QByteArray state = settings.value(key("Window/State")).toByteArray();
-    if (!state.isEmpty())
-        mainWindow->restoreState(state);
+    // 只恢复当前格式版本的 Dock 布局
+    const int stateVersion = settings.value(key("Window/StateVersion"), 0).toInt();
+    if (stateVersion == kWindowStateVersion)
+    {
+        const QByteArray state = settings.value(key("Window/State")).toByteArray();
+        if (!state.isEmpty())
+            mainWindow->restoreState(state);
+    }
+    else if (settings.contains(key("Window/State")))
+    {
+        // 旧版布局数据不可信，直接清除，避免下次再被误用
+        settings.remove(key("Window/State"));
+        settings.sync();
+    }
 }
 
 void SettingsService::saveWindow(QWidget* window)
@@ -98,7 +114,8 @@ void SettingsService::saveWindow(QWidget* window)
 
     QSettings settings = makeSettings();
     settings.setValue(key("Window/Geometry"), mainWindow->saveGeometry());
-    settings.setValue(key("Window/State"), mainWindow->saveState());
+    settings.setValue(key("Window/State"), mainWindow->saveState(kWindowStateVersion));
+    settings.setValue(key("Window/StateVersion"), kWindowStateVersion);
     settings.sync();
 }
 

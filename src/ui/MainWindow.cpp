@@ -265,6 +265,10 @@ void MainWindow::setupDockWidgets()
 {
     // Model Info dock
     m_modelInfoDock = new ModelInfoDock(this);
+    // restoreState/saveState 依赖唯一 objectName 匹配 Dock；未命名的 Dock 会
+    // 全部落到同一个空键上，恢复时互相覆盖甚至把已删除控件留在布局里
+    // （启动时布局激活访问已释放对象 → 0xC0000005）。所有 Dock 必须唯一命名。
+    m_modelInfoDock->setObjectName(QStringLiteral("modelInfoDock"));
     m_modelInfoDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_modelInfoDock->setWindowIcon(QIcon(":/icons/model-info.svg"));
     addDockWidget(Qt::RightDockWidgetArea, m_modelInfoDock);
@@ -272,6 +276,7 @@ void MainWindow::setupDockWidgets()
 
     // Scene Tree dock
     m_sceneTreeDock = new SceneTreeDock(this);
+    m_sceneTreeDock->setObjectName(QStringLiteral("sceneTreeDock"));
     m_sceneTreeDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_sceneTreeDock->setWindowIcon(QIcon(":/icons/scene-tree.svg"));
     addDockWidget(Qt::LeftDockWidgetArea, m_sceneTreeDock);
@@ -279,12 +284,14 @@ void MainWindow::setupDockWidgets()
 
     // Node Editor dock - tabify with Model Info
     m_nodeEditorDock = new NodeEditorDock(m_osgWidget, m_undoStack, this);
+    m_nodeEditorDock->setObjectName(QStringLiteral("nodeEditorDock"));
     m_nodeEditorDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     tabifyDockWidget(m_modelInfoDock, m_nodeEditorDock);
     m_viewMenu->addAction(m_nodeEditorDock->toggleViewAction());
 
     // Pre-Process Effects dock - tabify with Node Editor
     m_preProcessDock = new PreProcessDock(m_osgWidget->preProcessManager(), m_osgWidget, this);
+    m_preProcessDock->setObjectName(QStringLiteral("preProcessDock"));
     m_preProcessDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_preProcessDock->setWindowIcon(QIcon(":/icons/pre-process.svg"));
     tabifyDockWidget(m_nodeEditorDock, m_preProcessDock);
@@ -296,6 +303,7 @@ void MainWindow::setupDockWidgets()
 
     // Post-Process Filters dock - tabify with Pre-Process Effects
     m_postProcessDock = new PostProcessDock(m_osgWidget->postProcessManager(), m_osgWidget, this);
+    m_postProcessDock->setObjectName(QStringLiteral("postProcessDock"));
     m_postProcessDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_postProcessDock->setWindowIcon(QIcon(":/icons/post-process.svg"));
     tabifyDockWidget(m_preProcessDock, m_postProcessDock);
