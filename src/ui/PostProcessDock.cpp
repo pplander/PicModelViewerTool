@@ -24,7 +24,10 @@ void PostProcessDock::changeEvent(QEvent* event)
 {
     if (event && event->type() == QEvent::LanguageChange)
     {
-        setWindowTitle(tr("Post-Process Filters"));
+        const QString title = tr("Post-Process Filters");
+        setWindowTitle(title);
+        // View 菜单项文本跟随 Dock 标题
+        toggleViewAction()->setText(title);
         for (auto& r : m_rows) r = {};
         buildUi();
     }

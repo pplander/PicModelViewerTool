@@ -77,8 +77,8 @@ void MainWindow::closeModel()
     m_currentFileIndex = -1;
     m_statusLabel->setStyleSheet(QString());
     m_statusLabel->setText(tr("Ready"));
-    m_vertexLabel->setText(tr("Vertices: 0"));
-    m_faceLabel->setText(tr("Faces: 0"));
+    m_stats = StatsSnapshot();
+    updateStatsLabels();
     m_fileIndexLabel->setText("");
     setWindowTitle("PicModelViewer");
     updateFileNavState();
@@ -168,8 +168,11 @@ void MainWindow::applyModelResult(const ModelLoadResult& result)
 
     const ModelInfo& info = result.info;
     m_modelInfoDock->updateInfo(info);
-    m_vertexLabel->setText(tr("Vertices: %1").arg(info.vertexCount));
-    m_faceLabel->setText(tr("Faces: %1").arg(info.faceCount));
+    m_stats.kind = StatsSnapshot::Model;
+    m_stats.a = info.vertexCount;
+    m_stats.b = info.faceCount;
+    m_stats.extra.clear();
+    updateStatsLabels();
 
     m_currentFilePath = result.filePath;
     setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(result.filePath).fileName()));
@@ -207,8 +210,11 @@ bool MainWindow::doLoadImage(const QString& filePath)
     m_currentFilePath = filePath;
     setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(filePath).fileName()));
 
-    m_vertexLabel->setText(tr("Image: %1 x %2").arg(image->s()).arg(image->t()));
-    m_faceLabel->setText("");
+    m_stats.kind = StatsSnapshot::Image;
+    m_stats.a = image->s();
+    m_stats.b = image->t();
+    m_stats.extra.clear();
+    updateStatsLabels();
 
     m_modelInfoDock->showImageInfo(filePath, image.get());
     m_statusLabel->setStyleSheet(QString());
@@ -234,8 +240,12 @@ bool MainWindow::doLoadRaster(const QString& filePath)
     m_currentFilePath = filePath;
     setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(filePath).fileName()));
 
-    m_vertexLabel->setText(tr("Raster: %1x%2  bands=%3").arg(meta.width).arg(meta.height).arg(meta.bandCount));
-    m_faceLabel->setText(meta.dataType);
+    m_stats.kind = StatsSnapshot::Raster;
+    m_stats.a = meta.width;
+    m_stats.b = meta.height;
+    m_stats.c = meta.bandCount;
+    m_stats.extra = meta.dataType;
+    updateStatsLabels();
 
     m_modelInfoDock->showRasterInfo(filePath, meta, image.get());
     m_statusLabel->setStyleSheet(QString());
@@ -264,10 +274,11 @@ bool MainWindow::doLoadVector(const QString& filePath)
     m_currentFilePath = filePath;
     setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(filePath).fileName()));
 
-    m_vertexLabel->setText(tr("Features: %1%2")
-        .arg(m_currentVectorData->displayedCount)
-        .arg(m_currentVectorData->truncated ? " (truncated)" : ""));
-    m_faceLabel->setText(m_currentVectorData->geomType);
+    m_stats.kind = StatsSnapshot::Vector;
+    m_stats.a = m_currentVectorData->displayedCount;
+    m_stats.truncated = m_currentVectorData->truncated;
+    m_stats.extra = m_currentVectorData->geomType;
+    updateStatsLabels();
 
     m_modelInfoDock->showVectorInfo(*m_currentVectorData);
     m_statusLabel->setStyleSheet(QString());

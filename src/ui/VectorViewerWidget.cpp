@@ -1,4 +1,5 @@
 ﻿#include "ui/VectorViewerWidget.h"
+#include <QEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QMouseEvent>
@@ -121,6 +122,13 @@ int VectorViewerWidget::hitTest(const QPointF& screenPos) const {
     }
 
     return -1;
+}
+
+void VectorViewerWidget::changeEvent(QEvent* e) {
+    // 空数据提示由 paintEvent 用 tr() 现绘，语言切换后必须重绘才能刷新
+    if (e && e->type() == QEvent::LanguageChange)
+        update();
+    QWidget::changeEvent(e);
 }
 
 void VectorViewerWidget::paintEvent(QPaintEvent*) {

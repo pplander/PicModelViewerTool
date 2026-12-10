@@ -125,6 +125,9 @@ private:
     void clearRecentFiles();
     void openRecentFile();
 
+    // 状态栏两个统计标签按 m_stats 语义重建（加载时写入，语言切换时重译）
+    void updateStatsLabels();
+
     void retranslateUI();
 
     // 把窗口收进当前屏幕的可用区域（窗口几何恢复后调用）
@@ -215,6 +218,20 @@ private:
     QLabel* m_statusLabel = nullptr;
     QLabel* m_fileIndexLabel = nullptr;
     QLabel* m_coordLabel = nullptr;
+
+    // 统计标签的语义缓存：标签文本带 tr() 且在加载时写入，语言切换时
+    // 无法从控件反推语义，只能缓存数值后按新语言重新生成
+    struct StatsSnapshot
+    {
+        enum Kind { None, Model, Image, Raster, Vector };
+        Kind kind = None;
+        int a = 0;              // 顶点数 / 宽 / 要素数
+        int b = 0;              // 面数 / 高
+        int c = 0;              // 波段数
+        bool truncated = false; // 矢量要素是否被截断显示
+        QString extra;          // 第二标签补充文本（数据类型/几何类型）
+    };
+    StatsSnapshot m_stats;
 
     // State
     QStringList m_recentFiles;

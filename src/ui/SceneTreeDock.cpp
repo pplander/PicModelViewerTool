@@ -12,6 +12,7 @@
 
 #include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QEvent>
 
 SceneTreeDock::SceneTreeDock(QWidget* parent)
     : QDockWidget(tr("Scene Tree"), parent)
@@ -61,6 +62,7 @@ void SceneTreeDock::setupUI()
 
 void SceneTreeDock::updateTree(osg::Node* node)
 {
+    m_lastRoot = node;
     m_model->clear();
     m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
 
@@ -73,8 +75,23 @@ void SceneTreeDock::updateTree(osg::Node* node)
 
 void SceneTreeDock::clearTree()
 {
+    m_lastRoot = nullptr;
     m_model->clear();
     m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
+}
+
+void SceneTreeDock::changeEvent(QEvent* event)
+{
+    if (event && event->type() == QEvent::LanguageChange)
+    {
+        const QString title = tr("Scene Tree");
+        setWindowTitle(title);
+        // View 菜单里的显示/隐藏项文本跟随 Dock 标题（显式同步，不依赖 Qt 版本差异）
+        toggleViewAction()->setText(title);
+        // 表头与“(unnamed)”等节点文本只在建树时写入，按当前语言整体重建
+        updateTree(m_lastRoot.get());
+    }
+    QDockWidget::changeEvent(event);
 }
 
 void SceneTreeDock::buildTree(const osg::Node* node, QStandardItem* parentItem)

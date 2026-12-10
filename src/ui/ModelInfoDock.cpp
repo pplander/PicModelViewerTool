@@ -3,11 +3,13 @@
 #include <QHeaderView>
 #include <QFileInfo>
 #include <QFont>
+#include <QEvent>
 
 #include <osg/Group>
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/BoundingBox>
+#include <osg/observer_ptr>
 
 ModelInfoDock::ModelInfoDock(QWidget* parent)
     : QDockWidget(tr("Info"), parent)
@@ -25,6 +27,28 @@ void ModelInfoDock::setupUI()
     m_treeWidget->header()->setStretchLastSection(true);
 
     setWidget(m_treeWidget);
+}
+
+void ModelInfoDock::changeEvent(QEvent* event)
+{
+    if (event && event->type() == QEvent::LanguageChange)
+    {
+        retranslateUI();
+        // 树内分组名/字段名都是建树时写入的 tr() 结果，必须重建
+        if (m_rebuild)
+            m_rebuild();
+    }
+    QDockWidget::changeEvent(event);
+}
+
+void ModelInfoDock::retranslateUI()
+{
+    const QString title = tr("Info");
+    setWindowTitle(title);
+    // View 菜单项文本跟随 Dock 标题
+    toggleViewAction()->setText(title);
+    if (m_treeWidget)
+        m_treeWidget->setHeaderLabels(QStringList() << tr("Property") << tr("Value"));
 }
 
 // ---------- helpers ----------
@@ -90,6 +114,8 @@ void ModelInfoDock::clearSelectionGroup()
 
 void ModelInfoDock::clearInfo()
 {
+    // 内容被清空后，旧的“重建方式”不再对应当前展示内容
+    m_rebuild = nullptr;
     if (m_treeWidget) m_treeWidget->clear();
     m_selectionGroup = nullptr;
 }
@@ -127,10 +153,16 @@ void ModelInfoDock::updateInfo(const ModelInfo& info)
         .arg(info.boundingBoxSizeX, 0, 'f', 4)
         .arg(info.boundingBoxSizeY, 0, 'f', 4)
         .arg(info.boundingBoxSizeZ, 0, 'f', 4));
+
+    m_rebuild = [this, info]() { updateInfo(info); };
 }
 
 void ModelInfoDock::updateNodeInfo(osg::Node* node)
 {
+    // 节点可能在语言切换前被释放，用 observer_ptr 验证存活
+    osg::observer_ptr<osg::Node> guard(node);
+    m_rebuild = [this, guard]() { updateNodeInfo(guard.get()); };
+
     clearSelectionGroup();
     if (!node) return;
 
@@ -174,6 +206,9 @@ void ModelInfoDock::updateNodeInfo(osg::Node* node)
 
 void ModelInfoDock::showImageInfo(const QString& filePath, const osg::Image* image)
 {
+    // 图像可能随切页/重新加载被释放，捕获 observer_ptr 供语言切换时重绘
+    osg::observer_ptr<osg::Image> guard(const_cast<osg::Image*>(image));
+
     clearInfo();
 
     const QFileInfo fi(filePath);
@@ -196,10 +231,14 @@ void ModelInfoDock::showImageInfo(const QString& filePath, const osg::Image* ima
     {
         addKV(imgGroup, tr("Status"), tr("(no image)"));
     }
+
+    m_rebuild = [this, filePath, guard]() { showImageInfo(filePath, guard.get()); };
 }
 
 void ModelInfoDock::showRasterInfo(const QString& filePath, const GdalRasterMeta& meta, const osg::Image* image)
 {
+    osg::observer_ptr<osg::Image> guard(const_cast<osg::Image*>(image));
+
     clearInfo();
 
     const QFileInfo fi(filePath);
@@ -227,11 +266,30 @@ void ModelInfoDock::showRasterInfo(const QString& filePath, const GdalRasterMeta
         addKV(dispGroup, tr("Pixel Format"), pixelFormatName(image->getPixelFormat()));
         addKV(dispGroup, tr("Image Size"),   formatBytes(image->getTotalSizeInBytes()));
     }
+
+    m_rebuild = [this, filePath, meta, guard]() { showRasterInfo(filePath, meta, guard.get()); };
 }
 
 // ---------- vector ----------
 
 void ModelInfoDock::showVectorInfo(const GdalVectorData& data)
+{
+    // 只保留展示用字段：features 列表可能很大，不必为语言切换复制一份
+    VectorSummary summary;
+    summary.filePath      = data.filePath;
+    summary.format        = data.format;
+    summary.crs           = data.crs;
+    summary.geomType      = data.geomType;
+    summary.featureCount  = data.featureCount;
+    summary.displayedCount = data.displayedCount;
+    summary.layerCount    = data.layerCount;
+    summary.truncated     = data.truncated;
+    summary.minX = data.minX; summary.minY = data.minY;
+    summary.maxX = data.maxX; summary.maxY = data.maxY;
+    showVectorSummary(summary);
+}
+
+void ModelInfoDock::showVectorSummary(const VectorSummary& data)
 {
     clearInfo();
 
@@ -260,10 +318,14 @@ void ModelInfoDock::showVectorInfo(const GdalVectorData& data)
     addKV(extGroup, tr("Max Y"), QString::number(data.maxY, 'f', 6));
     addKV(extGroup, tr("Width"),  QString::number(data.maxX - data.minX, 'f', 6));
     addKV(extGroup, tr("Height"), QString::number(data.maxY - data.minY, 'f', 6));
+
+    m_rebuild = [this, data]() { showVectorSummary(data); };
 }
 
 void ModelInfoDock::showVectorFeatureInfo(const GdalFeature& feat)
 {
+    m_rebuild = [this, feat]() { showVectorFeatureInfo(feat); };
+
     clearSelectionGroup();
     m_selectionGroup = addGroup(tr("Selected Feature"));
 

@@ -58,7 +58,10 @@ PreProcessDock::PreProcessDock(PreProcessManager* mgr, OSGWidget* osgWidget, QWi
 void PreProcessDock::changeEvent(QEvent* event)
 {
     if (event && event->type() == QEvent::LanguageChange) {
-        setWindowTitle(tr("Pre-Process Effects"));
+        const QString title = tr("Pre-Process Effects");
+        setWindowTitle(title);
+        // View 菜单项文本跟随 Dock 标题
+        toggleViewAction()->setText(title);
         // Reset row pointers (will be recreated by buildUi)
         for (auto& r : m_rows) r = {};
         buildUi();

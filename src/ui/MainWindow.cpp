@@ -261,6 +261,40 @@ void MainWindow::setupStatusBar()
     statusBar()->addPermanentWidget(m_fpsLabel);
 }
 
+void MainWindow::updateStatsLabels()
+{
+    if (!m_vertexLabel || !m_faceLabel)
+        return;
+
+    switch (m_stats.kind)
+    {
+    case StatsSnapshot::Model:
+        m_vertexLabel->setText(tr("Vertices: %1").arg(m_stats.a));
+        m_faceLabel->setText(tr("Faces: %1").arg(m_stats.b));
+        break;
+    case StatsSnapshot::Image:
+        m_vertexLabel->setText(tr("Image: %1 x %2").arg(m_stats.a).arg(m_stats.b));
+        m_faceLabel->setText(m_stats.extra);
+        break;
+    case StatsSnapshot::Raster:
+        m_vertexLabel->setText(tr("Raster: %1x%2  bands=%3")
+                                   .arg(m_stats.a).arg(m_stats.b).arg(m_stats.c));
+        m_faceLabel->setText(m_stats.extra);
+        break;
+    case StatsSnapshot::Vector:
+        m_vertexLabel->setText(tr("Features: %1%2")
+                                   .arg(m_stats.a)
+                                   .arg(m_stats.truncated ? tr(" (truncated)") : QString()));
+        m_faceLabel->setText(m_stats.extra);
+        break;
+    case StatsSnapshot::None:
+    default:
+        m_vertexLabel->setText(tr("Vertices: 0"));
+        m_faceLabel->setText(tr("Faces: 0"));
+        break;
+    }
+}
+
 void MainWindow::setupDockWidgets()
 {
     // Model Info dock

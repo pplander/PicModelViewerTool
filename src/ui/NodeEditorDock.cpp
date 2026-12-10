@@ -16,6 +16,7 @@
 #include <QScrollArea>
 #include <QSpacerItem>
 #include <QHash>
+#include <QEvent>
 
 #include <osg/MatrixTransform>
 #include <osg/PositionAttitudeTransform>
@@ -78,14 +79,56 @@ static QWidget* scrollWrap(QWidget* page)
 void NodeEditorDock::setupUI()
 {
     m_tabWidget = new QTabWidget(this);
+    rebuildTabs();
+    setWidget(m_tabWidget);
+
+    setMinimumWidth(280);
+}
+
+void NodeEditorDock::rebuildTabs()
+{
+    if (!m_tabWidget)
+        return;
+
+    // 页签标题与页内文本都是构建时写入的 tr() 结果，语言切换时只能重建。
+    // 注意：QTabWidget::clear() 不会删除页，必须显式 delete，否则旧页会残留
+    // 在 Qt 对象树上（findChild 会先找到旧页，且白白占内存）。
+    while (m_tabWidget->count() > 0)
+    {
+        QWidget* page = m_tabWidget->widget(0);
+        m_tabWidget->removeTab(0);
+        delete page;
+    }
+
     m_tabWidget->addTab(scrollWrap(createTransformTab()), tr("Transform"));
     m_tabWidget->addTab(scrollWrap(createMaterialTab()), tr("Material"));
     m_tabWidget->addTab(scrollWrap(createTextureTab()), tr("Texture"));
     m_tabWidget->addTab(scrollWrap(createMeshTab()), tr("Mesh"));
     m_tabWidget->addTab(scrollWrap(createSceneTab()), tr("Scene"));
-    setWidget(m_tabWidget);
+}
 
-    setMinimumWidth(280);
+void NodeEditorDock::changeEvent(QEvent* event)
+{
+    if (event && event->type() == QEvent::LanguageChange)
+        retranslateUI();
+    QDockWidget::changeEvent(event);
+}
+
+void NodeEditorDock::retranslateUI()
+{
+    const QString title = tr("Node Editor");
+    setWindowTitle(title);
+    // View 菜单项文本跟随 Dock 标题
+    toggleViewAction()->setText(title);
+
+    // 页签标题与各页内的分组名/按钮文本都是构建时写入的 tr() 结果，无法逐条
+    // 替换：这里按当前语言重建所有页（create*Tab 会重新绑定全部控件指针），
+    // 再用 syncFromNode() 把当前节点的值回填回去。
+    const int currentTab = m_tabWidget ? m_tabWidget->currentIndex() : 0;
+    rebuildTabs();
+    if (m_tabWidget && m_tabWidget->count() > 0)
+        m_tabWidget->setCurrentIndex(qBound(0, currentTab, m_tabWidget->count() - 1));
+    syncFromNode();
 }
 
 void NodeEditorDock::setButtonColor(QPushButton* btn, const osg::Vec4& color)

@@ -394,8 +394,10 @@ void MainWindow::changeEvent(QEvent* event)
     {
         // Retranslate all UI elements
         m_fileMenu->setTitle(tr("&File"));
+        m_editMenu->setTitle(tr("&Edit"));
         m_viewMenu->setTitle(tr("&View"));
         m_toolsMenu->setTitle(tr("&Tools"));
+        m_handlerMenu->setTitle(tr("OSG &Handlers"));
         m_languageMenu->setTitle(tr("&Language"));
         m_helpMenu->setTitle(tr("&Help"));
         m_themeMenu->setTitle(tr("&Theme"));
@@ -425,6 +427,38 @@ void MainWindow::changeEvent(QEvent* event)
             m_batchConvertAction->setStatusTip(tr("Convert models, images, vectors and rasters between different formats"));
         }
         m_aboutAction->setText(tr("About"));
+        m_aboutAction->setStatusTip(tr("About PicModelViewer"));
+
+        // 撤销/重做动作文本由 QUndoStack 管理，语言切换时需要重置前缀；
+        // 下一次 undo 栈变化会重新拼出“撤销 <命令名>”的完整文本
+        m_undoAction->setText(tr("&Undo"));
+        m_undoAction->setStatusTip(tr("Undo last edit"));
+        m_redoAction->setText(tr("&Redo"));
+        m_redoAction->setStatusTip(tr("Redo last undone edit"));
+
+        // 节点编辑动作
+        m_deleteNodeAction->setText(tr("Delete Node"));
+        m_deleteNodeAction->setStatusTip(tr("Delete selected node from scene"));
+        m_hideNodeAction->setText(tr("Hide/Show Node"));
+        m_hideNodeAction->setStatusTip(tr("Toggle visibility of selected node"));
+        m_duplicateNodeAction->setText(tr("Duplicate Node"));
+        m_duplicateNodeAction->setStatusTip(tr("Duplicate selected node"));
+
+        // OSG Handlers 子菜单
+        m_toggleStatsAction->setText(tr("Toggle Stats (S)"));
+        m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display"));
+        m_toggleHelpAction->setText(tr("Toggle Help (H)"));
+        m_toggleHelpAction->setStatusTip(tr("Toggle on-screen help display"));
+        m_captureScreenAction->setText(tr("Screen Capture (C)"));
+        m_captureScreenAction->setStatusTip(tr("Capture screenshot via OSG handler"));
+        m_cycleThreadingAction->setText(tr("Cycle Threading Model (M)"));
+        m_cycleThreadingAction->setStatusTip(tr("Change OSG threading model"));
+        m_increaseLODAction->setText(tr("Increase LOD Scale (+)"));
+        m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale"));
+        m_decreaseLODAction->setText(tr("Decrease LOD Scale (-)"));
+        m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale"));
+        m_toggleFullscreenAction->setText(tr("Toggle Fullscreen (F)"));
+        m_toggleFullscreenAction->setStatusTip(tr("Toggle fullscreen via OSG handler"));
 
         m_recentFilesMenu->setTitle(tr("&Recent Files"));
         m_clearRecentAction->setText(tr("Clear Recent"));
@@ -446,15 +480,19 @@ void MainWindow::changeEvent(QEvent* event)
         m_nordThemeAction->setText(tr("Nord"));
         m_solarizedThemeAction->setText(tr("Solarized"));
 
-        m_statusLabel->setText(tr("Ready"));
+        m_statusLabel->setText(m_currentFilePath.isEmpty()
+                                   ? tr("Ready")
+                                   : tr("Loaded: %1").arg(QFileInfo(m_currentFilePath).fileName()));
+        updateStatsLabels();
 
         // Retranslate dock widgets
-        m_modelInfoDock->setWindowTitle(ModelInfoDock::tr("Info"));
-        m_sceneTreeDock->setWindowTitle(tr("Scene Tree"));
-        if (m_nodeEditorDock) m_nodeEditorDock->setWindowTitle(tr("Node Editor"));
-        if (m_preProcessDock) m_preProcessDock->setWindowTitle(tr("Pre-Process Effects"));
-        if (m_postProcessDock) m_postProcessDock->setWindowTitle(tr("Post-Process Filters"));
-        if (m_historyDock) m_historyDock->setWindowTitle(tr("History"));
+        // 各 Dock 在自身 changeEvent 中重译标题与 View 菜单项（使用各自上下文）；
+        // 这里只处理由 MainWindow 创建的普通 Dock
+        if (m_historyDock)
+        {
+            m_historyDock->setWindowTitle(tr("History"));
+            m_historyDock->toggleViewAction()->setText(tr("History"));
+        }
         if (m_coordLabel) {
             m_coordLabel->setText(tr("X: --  Y: --  Z: --"));
             m_coordLabel->setToolTip(tr("World position under the cursor"));

@@ -6,22 +6,29 @@
 // 因此不设置 QT_QPA_PLATFORM=offscreen，而是在当前桌面会话中创建窗口。
 #include <QtTest>
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QLabel>
+#include <QMenu>
 #include <QMessageBox>
 #include <QSet>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QSurfaceFormat>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QTreeView>
+#include <QTreeWidget>
 
 #include "commands/EditCommand.h"
 #include "core/FormatRegistry.h"
@@ -390,6 +397,7 @@ private slots:
     void exportSceneRoundTrip();
     void themesAndTranslations();
     void mainWindowDockLayoutRestore();
+    void languageSwitchRetranslatesUi();
 
 private:
     QTemporaryDir m_tmp;
@@ -1359,6 +1367,116 @@ void FeatureTest::mainWindowDockLayoutRestore()
         w2.show();
         QVERIFY(QTest::qWaitForWindowExposed(&w2, 5000));
         QVERIFY(w2.findChildren<QDockWidget*>().size() >= requiredDockCount);
+    }
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 回归：切换语言后菜单、Dock 标题、页签与表头必须同步重译。
+// 早期版本 MainWindow::changeEvent 只重译了部分菜单（漏了“编辑”与“OSG
+// 处理器”子菜单），SceneTreeDock / ModelInfoDock / NodeEditorDock 也没有
+// 响应 LanguageChange，导致切换后标题与内容仍是旧语言。
+void FeatureTest::languageSwitchRetranslatesUi()
+{
+    QVERIFY(QFile::exists(QStringLiteral(":/translations/ModelViewer_zh_CN.qm")));
+    QVERIFY(QFile::exists(QStringLiteral(":/translations/ModelViewer_en.qm")));
+
+    // 隔离 QSettings，避免读到用户真实的窗口布局/最近文件
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto hasMenu = [&w](const QString& needle) {
+        const QList<QMenu*> menus = w.findChildren<QMenu*>();
+        for (QMenu* menu : menus)
+            if (menu->title().contains(needle)) return true;
+        return false;
+    };
+    auto hasAction = [&w](const QString& needle) {
+        const QList<QAction*> actions = w.findChildren<QAction*>();
+        for (QAction* action : actions)
+            if (action->text().contains(needle)) return true;
+        return false;
+    };
+
+    QDockWidget* sceneDock = w.findChild<QDockWidget*>(QStringLiteral("sceneTreeDock"));
+    QDockWidget* infoDock  = w.findChild<QDockWidget*>(QStringLiteral("modelInfoDock"));
+    QDockWidget* nodeDock  = w.findChild<QDockWidget*>(QStringLiteral("nodeEditorDock"));
+    QVERIFY(sceneDock && infoDock && nodeDock);
+
+    // 语言切换会重建页签，每次重新查找控件
+    auto firstTabText = [nodeDock]() {
+        QTabWidget* tabs = nodeDock->findChild<QTabWidget*>();
+        return tabs ? tabs->tabText(0) : QString();
+    };
+    auto settle = []() {
+        for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
+    };
+
+    // ---------------- 英文 ----------------
+    I18nManager::instance().setLanguage(I18nManager::English);
+    settle();
+    QVERIFY2(hasMenu(QStringLiteral("Edit")), "切换英文后 Edit 菜单未重译");
+    QVERIFY2(hasMenu(QStringLiteral("Handlers")), "切换英文后 OSG Handlers 子菜单未重译");
+    QVERIFY2(hasAction(QStringLiteral("Undo")), "切换英文后撤销动作未重译");
+    QCOMPARE(sceneDock->windowTitle(), QStringLiteral("Scene Tree"));
+    QCOMPARE(sceneDock->toggleViewAction()->text(), QStringLiteral("Scene Tree"));
+    QCOMPARE(infoDock->windowTitle(), QStringLiteral("Info"));
+    QCOMPARE(firstTabText(), QStringLiteral("Transform"));
+    {
+        QTreeView* sceneView = sceneDock->findChild<QTreeView*>();
+        QVERIFY(sceneView);
+        QCOMPARE(sceneView->model()->headerData(0, Qt::Horizontal).toString(),
+                 QStringLiteral("Node"));
+        QTreeWidget* infoTree = infoDock->findChild<QTreeWidget*>();
+        QVERIFY(infoTree);
+        QCOMPARE(infoTree->headerItem()->text(0), QStringLiteral("Property"));
+    }
+
+    // 状态栏统计标签（无模型时的默认值与加载后的尺寸）也要跟随语言
+    auto statusBarHas = [&w](const QString& needle) {
+        const QList<QLabel*> labels = w.findChildren<QLabel*>();
+        for (QLabel* label : labels)
+            if (label->text().contains(needle)) return true;
+        return false;
+    };
+    QVERIFY2(statusBarHas(QStringLiteral("Vertices: 0")), "英文状态下状态栏未显示英文统计标签");
+
+    const QString imagePath = QDir(settingsDir.path()).filePath(QStringLiteral("lang_test.png"));
+    {
+        QImage img(8, 4, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        QVERIFY(img.save(imagePath));
+    }
+    w.loadModel(imagePath);
+    settle();
+    QVERIFY2(statusBarHas(QStringLiteral("Image: 8 x 4")), "加载图片后状态栏未显示英文图像尺寸");
+
+    // ---------------- 中文 ----------------
+    I18nManager::instance().setLanguage(I18nManager::Chinese);
+    settle();
+    QVERIFY2(hasMenu(QString::fromUtf8("编辑")), "切换中文后 Edit 菜单未重译");
+    QVERIFY2(hasMenu(QString::fromUtf8("处理器")), "切换中文后 OSG 处理器子菜单未重译");
+    QVERIFY2(hasAction(QString::fromUtf8("撤销")), "切换中文后撤销动作未重译");
+    QCOMPARE(sceneDock->windowTitle(), QString::fromUtf8("场景树"));
+    QCOMPARE(sceneDock->toggleViewAction()->text(), QString::fromUtf8("场景树"));
+    QCOMPARE(infoDock->windowTitle(), QString::fromUtf8("属性信息"));
+    QCOMPARE(firstTabText(), QString::fromUtf8("变换"));
+    QVERIFY2(statusBarHas(QString::fromUtf8("图像：8 x 4")), "切换中文后状态栏图像尺寸未重译");
+    {
+        QTreeView* sceneView = sceneDock->findChild<QTreeView*>();
+        QVERIFY(sceneView);
+        QCOMPARE(sceneView->model()->headerData(0, Qt::Horizontal).toString(),
+                 QString::fromUtf8("节点"));
+        QTreeWidget* infoTree = infoDock->findChild<QTreeWidget*>();
+        QVERIFY(infoTree);
+        QCOMPARE(infoTree->headerItem()->text(0), QString::fromUtf8("属性"));
     }
 
     QSettings::setDefaultFormat(savedFormat);

@@ -38,8 +38,13 @@ public:
 signals:
     void nodeEdited(osg::Node* node);
 
+protected:
+    void changeEvent(QEvent* event) override;
+
 private:
     void setupUI();
+    void rebuildTabs();
+    void retranslateUI();
     QWidget* createTransformTab();
     QWidget* createMaterialTab();
     QWidget* createTextureTab();
