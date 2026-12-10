@@ -1404,6 +1404,12 @@ void FeatureTest::languageSwitchRetranslatesUi()
             if (action->text().contains(needle)) return true;
         return false;
     };
+    auto menuByTitle = [&w](const QString& title) -> QMenu* {
+        const QList<QMenu*> menus = w.findChildren<QMenu*>();
+        for (QMenu* menu : menus)
+            if (menu->title() == title) return menu;
+        return nullptr;
+    };
 
     QDockWidget* sceneDock = w.findChild<QDockWidget*>(QStringLiteral("sceneTreeDock"));
     QDockWidget* infoDock  = w.findChild<QDockWidget*>(QStringLiteral("modelInfoDock"));
@@ -1425,6 +1431,14 @@ void FeatureTest::languageSwitchRetranslatesUi()
     QVERIFY2(hasMenu(QStringLiteral("Edit")), "切换英文后 Edit 菜单未重译");
     QVERIFY2(hasMenu(QStringLiteral("Handlers")), "切换英文后 OSG Handlers 子菜单未重译");
     QVERIFY2(hasAction(QStringLiteral("Undo")), "切换英文后撤销动作未重译");
+    QVERIFY2(hasMenu(QStringLiteral("Panels")), "切换英文后 Panels 子菜单未重译");
+    QVERIFY2(hasAction(QStringLiteral("Fit View")), "切换英文后适应视图动作未重译");
+    {
+        QMenu* panelsMenu = menuByTitle(QStringLiteral("Panels"));
+        QVERIFY(panelsMenu);
+        QVERIFY2(panelsMenu->actions().size() >= 6,
+                 "View > Panels 未包含全部面板开关");
+    }
     QCOMPARE(sceneDock->windowTitle(), QStringLiteral("Scene Tree"));
     QCOMPARE(sceneDock->toggleViewAction()->text(), QStringLiteral("Scene Tree"));
     QCOMPARE(infoDock->windowTitle(), QStringLiteral("Info"));
@@ -1464,6 +1478,8 @@ void FeatureTest::languageSwitchRetranslatesUi()
     QVERIFY2(hasMenu(QString::fromUtf8("编辑")), "切换中文后 Edit 菜单未重译");
     QVERIFY2(hasMenu(QString::fromUtf8("处理器")), "切换中文后 OSG 处理器子菜单未重译");
     QVERIFY2(hasAction(QString::fromUtf8("撤销")), "切换中文后撤销动作未重译");
+    QVERIFY2(hasMenu(QString::fromUtf8("面板")), "切换中文后 Panels 子菜单未重译");
+    QVERIFY2(hasAction(QString::fromUtf8("适应视图")), "切换中文后适应视图动作未重译");
     QCOMPARE(sceneDock->windowTitle(), QString::fromUtf8("场景树"));
     QCOMPARE(sceneDock->toggleViewAction()->text(), QString::fromUtf8("场景树"));
     QCOMPARE(infoDock->windowTitle(), QString::fromUtf8("属性信息"));

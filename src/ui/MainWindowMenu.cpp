@@ -151,6 +151,15 @@ void MainWindow::setupMenuBar()
     m_resetViewAction->setStatusTip(tr("Reset camera to default position"));
     m_viewMenu->addAction(m_resetViewAction);
 
+    // OSGWidget::fitToView() 早已实现（加载后自动调用），但此前没有手动入口，
+    // 模型被相机裁切时用户只能反复滚轮试探；补一个菜单项与快捷键
+    m_fitViewAction = new QAction(tr("Fit View"), this);
+    m_fitViewAction->setShortcut(QKeySequence("Ctrl+F"));
+    m_fitViewAction->setStatusTip(tr("Fit the model to the view"));
+    m_viewMenu->addAction(m_fitViewAction);
+
+    m_viewMenu->addSeparator();
+
     m_displayModeMenu = m_viewMenu->addMenu(tr("Display Mode"));
     m_displayModeGroup = new QActionGroup(this);
     m_displayModeGroup->setExclusive(true);
@@ -182,15 +191,19 @@ void MainWindow::setupMenuBar()
 
     m_viewMenu->addSeparator();
 
+    // View -> Panels：各 Dock 的显示开关统一收进子菜单（内容在
+    // setupDockWidgets 中填充）。此前 6 个开关平铺在 View 菜单里，
+    // 与相机/显示操作混在一起且会随面板增多无限变长。
+    m_panelsMenu = m_viewMenu->addMenu(tr("Panels"));
+
+    m_viewMenu->addSeparator();
+
     m_fullScreenAction = new QAction(tr("Full Screen"), this);
     m_fullScreenAction->setIcon(QIcon(":/icons/fullscreen.svg"));
     m_fullScreenAction->setShortcut(QKeySequence::FullScreen);
     m_fullScreenAction->setCheckable(true);
     m_fullScreenAction->setStatusTip(tr("Toggle full screen mode"));
     m_viewMenu->addAction(m_fullScreenAction);
-
-    // View -> Dock widgets
-    m_viewMenu->addSeparator();
 
     // Tools menu
     m_toolsMenu = menuBar()->addMenu(tr("&Tools"));
@@ -418,6 +431,9 @@ void MainWindow::changeEvent(QEvent* event)
         m_exitAction->setStatusTip(tr("Exit application"));
         m_resetViewAction->setText(tr("Reset View"));
         m_resetViewAction->setStatusTip(tr("Reset camera to default position"));
+        m_fitViewAction->setText(tr("Fit View"));
+        m_fitViewAction->setStatusTip(tr("Fit the model to the view"));
+        m_panelsMenu->setTitle(tr("Panels"));
         m_fullScreenAction->setText(tr("Full Screen"));
         m_fullScreenAction->setStatusTip(tr("Toggle full screen mode"));
         m_screenshotAction->setText(tr("Take Screenshot"));

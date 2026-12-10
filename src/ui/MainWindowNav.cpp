@@ -64,6 +64,7 @@ void MainWindow::setupConnections()
 
     // View
     connect(m_resetViewAction, &QAction::triggered, m_osgWidget, &OSGWidget::resetCamera);
+    connect(m_fitViewAction, &QAction::triggered, m_osgWidget, &OSGWidget::fitToView);
     connect(m_fullScreenAction, &QAction::triggered, this, &MainWindow::toggleFullScreen);
 
     // Display mode

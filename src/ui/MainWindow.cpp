@@ -306,7 +306,7 @@ void MainWindow::setupDockWidgets()
     m_modelInfoDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_modelInfoDock->setWindowIcon(QIcon(":/icons/model-info.svg"));
     addDockWidget(Qt::RightDockWidgetArea, m_modelInfoDock);
-    m_viewMenu->addAction(m_modelInfoDock->toggleViewAction());
+    m_panelsMenu->addAction(m_modelInfoDock->toggleViewAction());
 
     // Scene Tree dock
     m_sceneTreeDock = new SceneTreeDock(this);
@@ -314,14 +314,14 @@ void MainWindow::setupDockWidgets()
     m_sceneTreeDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     m_sceneTreeDock->setWindowIcon(QIcon(":/icons/scene-tree.svg"));
     addDockWidget(Qt::LeftDockWidgetArea, m_sceneTreeDock);
-    m_viewMenu->addAction(m_sceneTreeDock->toggleViewAction());
+    m_panelsMenu->addAction(m_sceneTreeDock->toggleViewAction());
 
     // Node Editor dock - tabify with Model Info
     m_nodeEditorDock = new NodeEditorDock(m_osgWidget, m_undoStack, this);
     m_nodeEditorDock->setObjectName(QStringLiteral("nodeEditorDock"));
     m_nodeEditorDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     tabifyDockWidget(m_modelInfoDock, m_nodeEditorDock);
-    m_viewMenu->addAction(m_nodeEditorDock->toggleViewAction());
+    m_panelsMenu->addAction(m_nodeEditorDock->toggleViewAction());
 
     // Pre-Process Effects dock - tabify with Node Editor
     m_preProcessDock = new PreProcessDock(m_osgWidget->preProcessManager(), m_osgWidget, this);
@@ -332,7 +332,7 @@ void MainWindow::setupDockWidgets()
     {
         QAction* act = m_preProcessDock->toggleViewAction();
         act->setIcon(QIcon(":/icons/pre-process.svg"));
-        m_viewMenu->addAction(act);
+        m_panelsMenu->addAction(act);
     }
 
     // Post-Process Filters dock - tabify with Pre-Process Effects
@@ -344,7 +344,7 @@ void MainWindow::setupDockWidgets()
     {
         QAction* act = m_postProcessDock->toggleViewAction();
         act->setIcon(QIcon(":/icons/post-process.svg"));
-        m_viewMenu->addAction(act);
+        m_panelsMenu->addAction(act);
     }
 
     // Edit history dock - tabify with Scene Tree
@@ -355,7 +355,7 @@ void MainWindow::setupDockWidgets()
     m_historyDock->setWidget(new QUndoView(m_undoStack, m_historyDock));
     addDockWidget(Qt::LeftDockWidgetArea, m_historyDock);
     tabifyDockWidget(m_sceneTreeDock, m_historyDock);
-    m_viewMenu->addAction(m_historyDock->toggleViewAction());
+    m_panelsMenu->addAction(m_historyDock->toggleViewAction());
 
     m_modelInfoDock->raise();
 }

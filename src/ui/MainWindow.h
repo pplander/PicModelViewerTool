@@ -164,6 +164,7 @@ private:
     QMenu* m_helpMenu = nullptr;
     QMenu* m_recentFilesMenu = nullptr;
     QMenu* m_displayModeMenu = nullptr;
+    QMenu* m_panelsMenu = nullptr;
     QMenu* m_themeMenu = nullptr;
     QMenu* m_handlerMenu = nullptr;
 
@@ -177,6 +178,7 @@ private:
     QAction* m_hideNodeAction = nullptr;
     QAction* m_duplicateNodeAction = nullptr;
     QAction* m_resetViewAction = nullptr;
+    QAction* m_fitViewAction = nullptr;
     QAction* m_fullScreenAction = nullptr;
     QAction* m_screenshotAction = nullptr;
     QAction* m_exportSceneAction = nullptr;
