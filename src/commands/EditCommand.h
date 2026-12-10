@@ -3,6 +3,7 @@
 #include <QUndoCommand>
 #include <QString>
 
+#include <osg/Array>
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/MatrixTransform>
@@ -26,6 +27,11 @@ public:
     TransformCommand(osg::MatrixTransform* node, const osg::Matrix& newMatrix,
                      QUndoCommand* parent = nullptr);
 
+    // 显式提供修改前矩阵：实时预览已就地改写矩阵时，构造时捕获的"当前值"
+    // 已不是真正的旧值，必须由调用方传入预览前快照。
+    TransformCommand(osg::MatrixTransform* node, const osg::Matrix& oldMatrix,
+                     const osg::Matrix& newMatrix, QUndoCommand* parent = nullptr);
+
     void undo() override;
     void redo() override;
 
@@ -42,6 +48,12 @@ class PATCommand : public QUndoCommand
 {
 public:
     PATCommand(osg::PositionAttitudeTransform* node,
+               const osg::Vec3& newPos, const osg::Quat& newAtt, const osg::Vec3& newScale,
+               QUndoCommand* parent = nullptr);
+
+    // 显式提供修改前的 pos/att/scale（与 TransformCommand 同理，用于实时预览路径）
+    PATCommand(osg::PositionAttitudeTransform* node,
+               const osg::Vec3& oldPos, const osg::Quat& oldAtt, const osg::Vec3& oldScale,
                const osg::Vec3& newPos, const osg::Quat& newAtt, const osg::Vec3& newScale,
                QUndoCommand* parent = nullptr);
 
@@ -181,6 +193,9 @@ public:
 
     void setNewStateSet(osg::StateSet* newStateSet);
 
+    // 接管已预先深拷贝的旧 StateSet（实时预览期间已捕获快照，避免二次拷贝）
+    void adoptOldStateSet(osg::StateSet* preCloned);
+
     void undo() override;
     void redo() override;
 
@@ -214,6 +229,30 @@ private:
     osg::Texture::FilterMode m_oldMinFilter, m_oldMagFilter;
     osg::Texture::WrapMode m_newWrapS, m_newWrapT;
     osg::Texture::FilterMode m_newMinFilter, m_newMagFilter;
+};
+
+// ---------------------------------------------------------------------------
+// UV 缩放/偏移（unit-0 TexCoord 数组整体重建，可撤销）
+// ---------------------------------------------------------------------------
+class UVTransformCommand : public QUndoCommand
+{
+public:
+    struct GeometryUVSnapshot
+    {
+        osg::observer_ptr<osg::Geometry> geometry;
+        osg::ref_ptr<osg::Array> before;  // 修改前的 unit-0 数组（可为空）
+        osg::ref_ptr<osg::Array> after;   // 修改后的 unit-0 数组（可为空）
+    };
+
+    UVTransformCommand(std::vector<GeometryUVSnapshot> snapshots, QUndoCommand* parent = nullptr);
+
+    void undo() override;
+    void redo() override;
+
+private:
+    void applySnapshots(bool useAfter);
+
+    std::vector<GeometryUVSnapshot> m_snapshots;
 };
 
 // ---------------------------------------------------------------------------

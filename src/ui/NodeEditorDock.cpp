@@ -80,7 +80,31 @@ void NodeEditorDock::setupUI()
 {
     m_tabWidget = new QTabWidget(this);
     rebuildTabs();
-    setWidget(m_tabWidget);
+
+    // 编辑目标标签置于页签上方：始终显示当前编辑对象，避免"未选中时
+    // 误操作整个场景"的隐患
+    QWidget* container = new QWidget(this);
+    QVBoxLayout* containerLayout = new QVBoxLayout(container);
+    containerLayout->setContentsMargins(2, 2, 2, 2);
+    containerLayout->setSpacing(2);
+    m_targetLabel = new QLabel(container);
+    m_targetLabel->setObjectName(QStringLiteral("lblEditTarget"));
+    m_targetLabel->setWordWrap(true);
+    m_targetLabel->setStyleSheet("font-weight: bold;");
+    containerLayout->addWidget(m_targetLabel);
+    containerLayout->addWidget(m_tabWidget, 1);
+    setWidget(container);
+
+    // 实时预览的防抖提交定时器：300ms 内的连续修改合并为一条撤销命令
+    m_transformPreviewTimer = new QTimer(this);
+    m_transformPreviewTimer->setSingleShot(true);
+    m_transformPreviewTimer->setInterval(300);
+    connect(m_transformPreviewTimer, &QTimer::timeout, this, &NodeEditorDock::commitTransformEdit);
+
+    m_materialPreviewTimer = new QTimer(this);
+    m_materialPreviewTimer->setSingleShot(true);
+    m_materialPreviewTimer->setInterval(300);
+    connect(m_materialPreviewTimer, &QTimer::timeout, this, &NodeEditorDock::commitMaterialEdit);
 
     setMinimumWidth(280);
 }
@@ -153,12 +177,19 @@ void NodeEditorDock::setButtonColor(QPushButton* btn, const osg::Vec4& color)
 
 void NodeEditorDock::setNode(osg::Node* node)
 {
+    // 先提交切换前的未决编辑（实时预览尚未落盘的修改），
+    // 避免旧节点的修改丢失或误挂到新节点
+    flushPendingEdits();
     m_currentNode = node;
     syncFromNode();
 }
 
 void NodeEditorDock::resyncNodeAfterUndo()
 {
+    // undo/redo 可能还原 UV 数组：上次提交值的 no-op 缓存失效，
+    // 撤销后重新提交相同值仍能生效
+    m_uvAppliedValid = false;
+
     if (!m_currentNode.valid()) return;
 
     osg::Node* cur = m_currentNode.get();
@@ -170,7 +201,7 @@ void NodeEditorDock::resyncNodeAfterUndo()
     // 包裹 MatrixTransform）。回退到它包裹的原始子节点，让后续编辑继续
     // 作用于真实模型而不是孤立的包裹层。
     // 注意：WrapNodeCommand 撤销时已把子节点移回父节点，包裹层此时不再
-    // 持有子节点， поэтому优先使用包裹前记录的原始节点。
+    // 持有子节点，因此优先使用包裹前记录的原始节点。
     if (auto* wrapper = dynamic_cast<osg::MatrixTransform*>(cur))
     {
         if (wrapper->getNumChildren() == 1)
@@ -199,6 +230,34 @@ osg::Node* NodeEditorDock::effectiveNode() const
     return m_osgWidget ? m_osgWidget->getSceneData() : nullptr;
 }
 
+void NodeEditorDock::flushPendingEdits()
+{
+    commitTransformEdit();
+    commitMaterialEdit();
+}
+
+void NodeEditorDock::updateTargetLabel()
+{
+    if (!m_targetLabel) return;
+
+    if (m_currentNode.valid())
+    {
+        osg::Node* node = m_currentNode.get();
+        const QString name = node->getName().empty()
+            ? tr("(unnamed)") : QString::fromStdString(node->getName());
+        m_targetLabel->setText(tr("Edit target: %1 (%2)")
+            .arg(name).arg(QString::fromLatin1(node->className())));
+    }
+    else if (m_osgWidget && m_osgWidget->getSceneData())
+    {
+        m_targetLabel->setText(tr("No node selected \u2014 select a node in the tree or 3D view to enable editing."));
+    }
+    else
+    {
+        m_targetLabel->clear();
+    }
+}
+
 void NodeEditorDock::syncFromNode()
 {
     osg::Node* node = effectiveNode();
@@ -206,13 +265,17 @@ void NodeEditorDock::syncFromNode()
     // Scene tab is always active (scene-level, not node-level)
     syncSceneUI();
 
-    const bool hasTarget = (node != nullptr);
-    m_tabWidget->setTabEnabled(0, hasTarget);  // Transform
-    m_tabWidget->setTabEnabled(1, hasTarget);  // Material
-    m_tabWidget->setTabEnabled(2, hasTarget);  // Texture
-    m_tabWidget->setTabEnabled(3, hasTarget);  // Mesh
+    // 节点级页签仅在显式选中节点时启用：未选中时编辑器不再静默作用于
+    // 整个场景（防止简化/翻转/换材质等破坏性操作误伤全模型）。
+    const bool hasExplicitTarget = m_currentNode.valid();
+    m_tabWidget->setTabEnabled(0, hasExplicitTarget);  // Transform
+    m_tabWidget->setTabEnabled(1, hasExplicitTarget);  // Material
+    m_tabWidget->setTabEnabled(2, hasExplicitTarget);  // Texture
+    m_tabWidget->setTabEnabled(3, hasExplicitTarget);  // Mesh
 
-    if (!hasTarget)
+    updateTargetLabel();
+
+    if (!hasExplicitTarget)
     {
         // Switch to Scene tab if a node-level tab was active
         if (m_tabWidget->currentIndex() < 4)

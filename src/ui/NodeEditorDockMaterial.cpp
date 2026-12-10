@@ -48,6 +48,12 @@
 // NodeEditorDock 的 Material 标签页。
 
 
+// 前向声明：命名空间 helper 定义在文件后部，先于其定义调用的函数需要可见声明
+namespace {
+std::map<osg::StateSet*, int> countSceneStateSetShares(osg::Node* sceneRoot);
+bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b);
+}
+
 // ============================================================================
 // Material Tab
 // ============================================================================
@@ -102,6 +108,20 @@ QWidget* NodeEditorDock::createMaterialTab()
     m_presetCombo->addItem(tr("Ceramic"), "Ceramic");
     presetForm->addRow(tr("Preset"), m_presetCombo);
     contentLayout->addWidget(presetGroup);
+
+    // ============================================================
+    // Group 1.5: Apply Scope
+    // ============================================================
+    // 材质作用范围：仅此节点 / 整个子树（子树模式下对共享 StateSet 写时复制）
+    QGroupBox* scopeGroup = new QGroupBox(tr("Scope"));
+    QFormLayout* scopeForm = new QFormLayout(scopeGroup);
+    scopeForm->setContentsMargins(4, 4, 4, 4);
+    m_materialScopeCombo = new QComboBox;
+    m_materialScopeCombo->setObjectName(QStringLiteral("comboMaterialScope"));
+    m_materialScopeCombo->addItem(tr("This Node Only"), 0);
+    m_materialScopeCombo->addItem(tr("Entire Subtree"), 1);
+    scopeForm->addRow(tr("Apply To"), m_materialScopeCombo);
+    contentLayout->addWidget(scopeGroup);
 
     // ============================================================
     // Group 2: Material Properties
@@ -254,94 +274,74 @@ QWidget* NodeEditorDock::createMaterialTab()
             applyPreset(preset);
     });
 
-    // Enable material
-    connect(m_materialEnabled, &QCheckBox::toggled, this, [this](bool checked) {
-        if (m_updatingMaterial || !m_currentNode.valid()) return;
-        if (!checked)
-        {
-            osg::StateSet* ss = m_currentNode->getOrCreateStateSet();
-            ss->removeAttribute(osg::StateAttribute::MATERIAL);
-        }
-        else
-        {
-            applyMaterial();
-        }
-    });
+    // Scope switch: 先提交未决预览再切换，不直接修改任何内容
+    connect(m_materialScopeCombo, QOverload<int>::of(&QComboBox::activated), this,
+            [this]() { commitMaterialEdit(); });
 
-    // Color mode
+    // 实时预览：valueChanged/activated/toggled 就地修改（无撤销记录），
+    // 300ms 防抖定时器统一提交；editingFinished 立即提交。
+    connect(m_materialEnabled, &QCheckBox::toggled, this, [this](bool) {
+        if (!m_updatingMaterial) onMaterialControlChanged();
+    });
     connect(m_colorModeCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
+        if (!m_updatingMaterial) onMaterialControlChanged();
     });
+    connect(m_shininessSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { onMaterialControlChanged(); });
+    connect(m_shininessSpin, &QDoubleSpinBox::editingFinished, this,
+            &NodeEditorDock::commitMaterialEdit);
 
-    // Shininess
-    connect(m_shininessSpin, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
-    });
-
-    // Alpha
-    connect(m_alphaSlider, &QSlider::sliderReleased, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid())
-        {
-            m_alphaSpin->setValue(m_alphaSlider->value() / 100.0);
-            applyMaterial();
-        }
-    });
+    // Alpha（滑块/输入框双向同步 + 实时预览）
     connect(m_alphaSlider, &QSlider::valueChanged, this, [this](int v) {
         if (m_updatingMaterial) return;
         m_updatingMaterial = true;
         m_alphaSpin->setValue(v / 100.0);
         m_updatingMaterial = false;
+        onMaterialControlChanged();
     });
-    connect(m_alphaSpin, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid())
-        {
-            m_alphaSlider->setValue(static_cast<int>(m_alphaSpin->value() * 100));
-            applyMaterial();
-        }
+    connect(m_alphaSlider, &QSlider::sliderReleased, this,
+            &NodeEditorDock::commitMaterialEdit);
+    connect(m_alphaSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double v) {
+        if (m_updatingMaterial) return;
+        m_updatingMaterial = true;
+        m_alphaSlider->setValue(static_cast<int>(v * 100));
+        m_updatingMaterial = false;
+        onMaterialControlChanged();
     });
+    connect(m_alphaSpin, &QDoubleSpinBox::editingFinished, this,
+            &NodeEditorDock::commitMaterialEdit);
 
-    // Blend mode
     connect(m_blendModeCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
+        if (!m_updatingMaterial) onMaterialControlChanged();
     });
-
-    // Depth write
-    connect(m_depthWriteCheck, &QCheckBox::toggled, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
+    connect(m_depthWriteCheck, &QCheckBox::toggled, this, [this](bool) {
+        if (!m_updatingMaterial) onMaterialControlChanged();
     });
-
-    // Cull face
     connect(m_cullFaceCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
+        if (!m_updatingMaterial) onMaterialControlChanged();
     });
-
-    // Shade model
     connect(m_shadeModelCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
+        if (!m_updatingMaterial) onMaterialControlChanged();
     });
-
-    // Polygon mode
     connect(m_polygonModeCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
+        if (!m_updatingMaterial) onMaterialControlChanged();
     });
-
-    // Line width
-    connect(m_lineWidthSpin, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
-    });
-
-    // Point size
-    connect(m_pointSizeSpin, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
-    });
-
-    // Polygon offset
-    connect(m_polyOffsetFactor, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
-    });
-    connect(m_polyOffsetUnits, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingMaterial && m_currentNode.valid()) applyMaterial();
-    });
+    connect(m_lineWidthSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { onMaterialControlChanged(); });
+    connect(m_lineWidthSpin, &QDoubleSpinBox::editingFinished, this,
+            &NodeEditorDock::commitMaterialEdit);
+    connect(m_pointSizeSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { onMaterialControlChanged(); });
+    connect(m_pointSizeSpin, &QDoubleSpinBox::editingFinished, this,
+            &NodeEditorDock::commitMaterialEdit);
+    connect(m_polyOffsetFactor, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { onMaterialControlChanged(); });
+    connect(m_polyOffsetFactor, &QDoubleSpinBox::editingFinished, this,
+            &NodeEditorDock::commitMaterialEdit);
+    connect(m_polyOffsetUnits, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { onMaterialControlChanged(); });
+    connect(m_polyOffsetUnits, &QDoubleSpinBox::editingFinished, this,
+            &NodeEditorDock::commitMaterialEdit);
 
     // Color buttons
     connect(m_ambientColorBtn, &QPushButton::clicked, this, [this]() { onMaterialColorClicked(0); });
@@ -359,7 +359,35 @@ void NodeEditorDock::updateMaterialUI()
 
     m_updatingMaterial = true;
 
-    osg::StateSet* ss = node->getOrCreateStateSet();
+    // 只读路径：不调用 getOrCreateStateSet，避免仅为刷新 UI 就凭空创建 StateSet
+    osg::StateSet* ss = node->getStateSet();
+    if (!ss)
+    {
+        // 无 StateSet：全部显示默认值
+        m_materialEnabled->setChecked(false);
+        m_presetCombo->setCurrentIndex(0);
+        setButtonColor(m_ambientColorBtn, osg::Vec4(0.2f, 0.2f, 0.2f, 1.0f));
+        setButtonColor(m_diffuseColorBtn, osg::Vec4(0.8f, 0.8f, 0.8f, 1.0f));
+        setButtonColor(m_specularColorBtn, osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+        setButtonColor(m_emissionColorBtn, osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+        m_shininessSpin->setValue(0);
+        m_alphaSlider->setValue(100);
+        m_alphaSpin->setValue(1.0);
+        m_colorModeCombo->setCurrentIndex(0);
+        m_blendModeCombo->setCurrentIndex(0);
+        m_depthWriteCheck->setChecked(true);
+        m_cullFaceCombo->setCurrentIndex(0);
+        m_shadeModelCombo->setCurrentIndex(0);
+        m_polygonModeCombo->setCurrentIndex(0);
+        m_lineWidthSpin->setValue(1.0);
+        m_pointSizeSpin->setValue(1.0);
+        m_polyOffsetFactor->setValue(0.0);
+        m_polyOffsetUnits->setValue(0.0);
+        m_updatingMaterial = false;
+        syncMaterialPreview();
+        return;
+    }
+
     osg::Material* mat = dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL));
 
     m_materialEnabled->setChecked(mat != nullptr);
@@ -542,29 +570,18 @@ void NodeEditorDock::onMaterialColorClicked(int component)
     osg::Node* node = effectiveNode();
     if (!node) return;
 
-    osg::StateSet* ss = node->getOrCreateStateSet();
-    osg::Material* mat = dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL));
-    if (!mat)
-    {
-        // Auto-create material if enabled
-        if (m_materialEnabled->isChecked())
-        {
-            mat = new osg::Material;
-            ss->setAttributeAndModes(mat, osg::StateAttribute::ON);
-        }
-        else
-        {
-            return;
-        }
-    }
+    // 只读获取当前颜色作为对话框初始值（不创建 StateSet）
+    osg::StateSet* ss = node->getStateSet();
+    osg::Material* mat = ss ? dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL)) : nullptr;
+    if (!mat && !m_materialEnabled->isChecked()) return;
 
     osg::Vec4 currentColor;
     switch (component)
     {
-    case 0: currentColor = mat->getAmbient(osg::Material::FRONT); break;
-    case 1: currentColor = mat->getDiffuse(osg::Material::FRONT); break;
-    case 2: currentColor = mat->getSpecular(osg::Material::FRONT); break;
-    case 3: currentColor = mat->getEmission(osg::Material::FRONT); break;
+    case 0: currentColor = mat ? mat->getAmbient(osg::Material::FRONT)  : osg::Vec4(0.2f, 0.2f, 0.2f, 1.0f); break;
+    case 1: currentColor = mat ? mat->getDiffuse(osg::Material::FRONT)  : osg::Vec4(0.8f, 0.8f, 0.8f, 1.0f); break;
+    case 2: currentColor = mat ? mat->getSpecular(osg::Material::FRONT) : osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f); break;
+    case 3: currentColor = mat ? mat->getEmission(osg::Material::FRONT) : osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f); break;
     default: return;
     }
 
@@ -577,24 +594,156 @@ void NodeEditorDock::onMaterialColorClicked(int component)
     QColor selected = QColorDialog::getColor(initial, this, tr("Select Color"), QColorDialog::ShowAlphaChannel);
     if (!selected.isValid()) return;
 
-    osg::Vec4 newColor(selected.redF(), selected.greenF(), selected.blueF(), selected.alphaF());
-    osg::Vec4 oldColor = currentColor;
+    const osg::Vec4 newColor(selected.redF(), selected.greenF(), selected.blueF(), selected.alphaF());
 
-    m_undoStack->push(new MaterialColorCommand(node, component, oldColor, newColor));
-    updateMaterialUI();
+    // 同步按钮颜色（applyMaterialChanges 从按钮读取颜色）
+    QPushButton* btn = nullptr;
+    switch (component)
+    {
+    case 0: btn = m_ambientColorBtn; break;
+    case 1: btn = m_diffuseColorBtn; break;
+    case 2: btn = m_specularColorBtn; break;
+    case 3: btn = m_emissionColorBtn; break;
+    }
+    if (btn) setButtonColor(btn, newColor);
+
+    // 复用实时预览状态机：快照 → 就地修改（按作用域） → 立即提交
+    if (m_materialUndoEntries.empty())
+        captureMaterialUndoSnapshot();
+
+    const std::map<osg::StateSet*, int> shareCount = countSceneStateSetShares(
+        m_osgWidget ? m_osgWidget->getSceneData() : nullptr);
+
+    for (osg::Node* n : materialTargets())
+    {
+        osg::StateSet* s = detachMaterialStateSet(n, shareCount);
+        osg::Material* m = dynamic_cast<osg::Material*>(s->getAttribute(osg::StateAttribute::MATERIAL));
+        if (!m)
+        {
+            m = new osg::Material;
+            s->setAttribute(m);
+        }
+        switch (component)
+        {
+        case 0: m->setAmbient(osg::Material::FRONT_AND_BACK, newColor); break;
+        case 1: m->setDiffuse(osg::Material::FRONT_AND_BACK, newColor); break;
+        case 2: m->setSpecular(osg::Material::FRONT_AND_BACK, newColor); break;
+        case 3: m->setEmission(osg::Material::FRONT_AND_BACK, newColor); break;
+        }
+        s->setAssociatedModes(m, osg::StateAttribute::ON);
+    }
+
+    m_materialPreviewDirty = true;
+    commitMaterialEdit();  // 颜色选择是离散操作，立即提交
 }
 
-void NodeEditorDock::applyMaterial()
+namespace {
+// 统计整棵场景中每个 StateSet 被多少个节点引用：
+// 编辑目标与其他节点共享同一 StateSet 时需写时复制，避免“改一个牵连一片”
+std::map<osg::StateSet*, int> countSceneStateSetShares(osg::Node* sceneRoot)
 {
-    osg::Node* node = effectiveNode();
-    if (!node) return;
+    std::map<osg::StateSet*, int> counts;
+    if (!sceneRoot) return counts;
 
-    // Save old StateSet snapshot for undo
-    osg::ref_ptr<osg::StateSet> oldSS = node->getStateSet();
-    auto* cmd = new StateSetCommand(node, oldSS.get(), tr("Change Material"));
+    class Counter : public osg::NodeVisitor
+    {
+    public:
+        Counter() : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
+        void apply(osg::Node& n) override
+        {
+            if (n.getStateSet()) ++(*counts)[n.getStateSet()];
+            traverse(n);
+        }
+        std::map<osg::StateSet*, int>* counts = nullptr;
+    };
 
-    // Apply material changes directly
-    osg::StateSet* ss = node->getOrCreateStateSet();
+    Counter counter;
+    counter.counts = &counts;
+    sceneRoot->accept(counter);
+    return counts;
+}
+
+// 比较编辑器写入的材质相关属性子集是否一致（其他属性不参与判断）
+bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b)
+{
+    if (a == b) return true;
+    if (!a || !b) return false;
+
+    // Material（四色 + 颜色模式 + 高光）
+    auto* ma = dynamic_cast<osg::Material*>(a->getAttribute(osg::StateAttribute::MATERIAL));
+    auto* mb = dynamic_cast<osg::Material*>(b->getAttribute(osg::StateAttribute::MATERIAL));
+    if (!!ma != !!mb) return false;
+    if (ma && mb)
+    {
+        if (ma->getColorMode() != mb->getColorMode()) return false;
+        if (ma->getAmbient(osg::Material::FRONT)  != mb->getAmbient(osg::Material::FRONT))  return false;
+        if (ma->getDiffuse(osg::Material::FRONT)  != mb->getDiffuse(osg::Material::FRONT))  return false;
+        if (ma->getSpecular(osg::Material::FRONT) != mb->getSpecular(osg::Material::FRONT)) return false;
+        if (ma->getEmission(osg::Material::FRONT) != mb->getEmission(osg::Material::FRONT)) return false;
+        if (ma->getShininess(osg::Material::FRONT) != mb->getShininess(osg::Material::FRONT)) return false;
+    }
+
+    // BlendFunc
+    auto* bfa = dynamic_cast<osg::BlendFunc*>(a->getAttribute(osg::StateAttribute::BLENDFUNC));
+    auto* bfb = dynamic_cast<osg::BlendFunc*>(b->getAttribute(osg::StateAttribute::BLENDFUNC));
+    if (!!bfa != !!bfb) return false;
+    if (bfa && bfb && (bfa->getSource() != bfb->getSource() ||
+                       bfa->getDestination() != bfb->getDestination())) return false;
+
+    // Depth
+    auto* da = dynamic_cast<osg::Depth*>(a->getAttribute(osg::StateAttribute::DEPTH));
+    auto* db = dynamic_cast<osg::Depth*>(b->getAttribute(osg::StateAttribute::DEPTH));
+    if (!!da != !!db) return false;
+    if (da && db && da->getWriteMask() != db->getWriteMask()) return false;
+
+    // CullFace
+    auto* cfa = dynamic_cast<osg::CullFace*>(a->getAttribute(osg::StateAttribute::CULLFACE));
+    auto* cfb = dynamic_cast<osg::CullFace*>(b->getAttribute(osg::StateAttribute::CULLFACE));
+    if (!!cfa != !!cfb) return false;
+    if (cfa && cfb && cfa->getMode() != cfb->getMode()) return false;
+
+    // ShadeModel
+    auto* sma = dynamic_cast<osg::ShadeModel*>(a->getAttribute(osg::StateAttribute::SHADEMODEL));
+    auto* smb = dynamic_cast<osg::ShadeModel*>(b->getAttribute(osg::StateAttribute::SHADEMODEL));
+    if (!!sma != !!smb) return false;
+    if (sma && smb && sma->getMode() != smb->getMode()) return false;
+
+    // PolygonMode
+    auto* pma = dynamic_cast<osg::PolygonMode*>(a->getAttribute(osg::StateAttribute::POLYGONMODE));
+    auto* pmb = dynamic_cast<osg::PolygonMode*>(b->getAttribute(osg::StateAttribute::POLYGONMODE));
+    if (!!pma != !!pmb) return false;
+    if (pma && pmb && pma->getMode(osg::PolygonMode::FRONT_AND_BACK) !=
+                       pmb->getMode(osg::PolygonMode::FRONT_AND_BACK)) return false;
+
+    // LineWidth / Point / PolygonOffset
+    auto* lwa = dynamic_cast<osg::LineWidth*>(a->getAttribute(osg::StateAttribute::LINEWIDTH));
+    auto* lwb = dynamic_cast<osg::LineWidth*>(b->getAttribute(osg::StateAttribute::LINEWIDTH));
+    if (!!lwa != !!lwb) return false;
+    if (lwa && lwb && lwa->getWidth() != lwb->getWidth()) return false;
+
+    auto* pta = dynamic_cast<osg::Point*>(a->getAttribute(osg::StateAttribute::POINT));
+    auto* ptb = dynamic_cast<osg::Point*>(b->getAttribute(osg::StateAttribute::POINT));
+    if (!!pta != !!ptb) return false;
+    if (pta && ptb && pta->getSize() != ptb->getSize()) return false;
+
+    auto* poa = dynamic_cast<osg::PolygonOffset*>(a->getAttribute(osg::StateAttribute::POLYGONOFFSET));
+    auto* pob = dynamic_cast<osg::PolygonOffset*>(b->getAttribute(osg::StateAttribute::POLYGONOFFSET));
+    if (!!poa != !!pob) return false;
+    if (poa && pob && (poa->getFactor() != pob->getFactor() ||
+                       poa->getUnits()  != pob->getUnits())) return false;
+
+    // 模式位与渲染序（编辑器写入的集合）
+    if (a->getMode(GL_CULL_FACE) != b->getMode(GL_CULL_FACE)) return false;
+    if (a->getMode(GL_POLYGON_OFFSET_FILL) != b->getMode(GL_POLYGON_OFFSET_FILL)) return false;
+    if (a->getRenderingHint() != b->getRenderingHint()) return false;
+
+    return true;
+}
+} // namespace
+
+void NodeEditorDock::applyMaterialChanges(osg::Node* /*node*/, osg::StateSet* ss)
+{
+    if (!ss) return;
 
     if (!m_materialEnabled->isChecked())
     {
@@ -616,7 +765,7 @@ void NodeEditorDock::applyMaterial()
         // Read current colors from UI buttons (they store osg_color property)
         auto colorFromBtn = [](QPushButton* btn) -> osg::Vec4 {
             QVariant v = btn->property("osg_color");
-            if (!v.isValid()) return osg::Vec4(0,0,0,1);
+            if (!v.isValid()) return osg::Vec4(0, 0, 0, 1);
             QColor c = v.value<QColor>();
             return osg::Vec4(c.redF(), c.greenF(), c.blueF(), c.alphaF());
         };
@@ -729,12 +878,159 @@ void NodeEditorDock::applyMaterial()
         ss->removeAttribute(osg::StateAttribute::POLYGONOFFSET);
         ss->setMode(GL_POLYGON_OFFSET_FILL, osg::StateAttribute::OFF);
     }
+}
 
-    // Save new StateSet snapshot and push command
-    cmd->setNewStateSet(node->getStateSet());
-    m_undoStack->push(cmd);
+std::vector<osg::Node*> NodeEditorDock::materialTargets() const
+{
+    std::vector<osg::Node*> targets;
+    osg::Node* node = effectiveNode();
+    if (!node) return targets;
 
+    if (!m_materialScopeCombo || m_materialScopeCombo->currentData().toInt() == 0)
+    {
+        targets.push_back(node);
+        return targets;
+    }
+
+    // 整个子树：收集有自身 StateSet 的节点和 Geode（叶子渲染节点）。
+    // 只改顶层 Group 时，子节点自带的 StateSet 会覆盖继承，看不到效果。
+    class TargetCollector : public osg::NodeVisitor
+    {
+    public:
+        TargetCollector() : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
+        void apply(osg::Node& n) override
+        {
+            if (n.getStateSet() || dynamic_cast<osg::Geode*>(&n))
+                targets.push_back(&n);
+            traverse(n);
+        }
+        std::vector<osg::Node*> targets;
+    };
+
+    TargetCollector collector;
+    node->accept(collector);
+    return collector.targets;
+}
+
+osg::StateSet* NodeEditorDock::detachMaterialStateSet(osg::Node* node,
+                                                      const std::map<osg::StateSet*, int>& shareCount)
+{
+    osg::StateSet* ss = node->getStateSet();
+    if (!ss) return node->getOrCreateStateSet();
+
+    auto it = shareCount.find(ss);
+    if (it == shareCount.end() || it->second <= 1) return ss;
+
+    // 共享 StateSet：先深拷贝一份再修改（写时复制）。
+    // 不设置 DEEP_COPY_TEXTURES/IMAGES：贴图对象保持共享，仅拷贝材质等属性。
+    osg::ref_ptr<osg::StateSet> clone = dynamic_cast<osg::StateSet*>(
+        ss->clone(osg::CopyOp::DEEP_COPY_STATESETS | osg::CopyOp::DEEP_COPY_STATEATTRIBUTES));
+    node->setStateSet(clone.get());
+    return clone.get();
+}
+
+void NodeEditorDock::captureMaterialUndoSnapshot()
+{
+    m_materialUndoEntries.clear();
+
+    const std::map<osg::StateSet*, int> shareCount = countSceneStateSetShares(
+        m_osgWidget ? m_osgWidget->getSceneData() : nullptr);
+
+    for (osg::Node* n : materialTargets())
+    {
+        MaterialUndoEntry entry;
+        entry.node = n;
+        osg::StateSet* oldSS = n->getStateSet();
+        if (oldSS)
+        {
+            auto it = shareCount.find(oldSS);
+            const bool shared = it != shareCount.end() && it->second > 1;
+            if (shared)
+            {
+                // 共享对象不会被就地修改（走写时复制），直接持有原引用，
+                // 撤销/恢复时还原为同一对象，保持节点间的共享关系
+                entry.oldSS = oldSS;
+            }
+            else
+            {
+                // 私有 StateSet 会被就地修改，必须预先深拷贝
+                entry.oldSS = dynamic_cast<osg::StateSet*>(
+                    oldSS->clone(osg::CopyOp::DEEP_COPY_STATESETS |
+                                 osg::CopyOp::DEEP_COPY_STATEATTRIBUTES));
+            }
+        }
+        m_materialUndoEntries.push_back(std::move(entry));
+    }
+}
+
+void NodeEditorDock::onMaterialControlChanged()
+{
+    if (m_updatingMaterial || !m_currentNode.valid()) return;
+    if (!effectiveNode()) return;
+
+    // 首次修改：捕获预览前快照；后续连续修改沿用同一快照
+    if (m_materialUndoEntries.empty())
+        captureMaterialUndoSnapshot();
+
+    const std::map<osg::StateSet*, int> shareCount = countSceneStateSetShares(
+        m_osgWidget ? m_osgWidget->getSceneData() : nullptr);
+
+    for (osg::Node* n : materialTargets())
+    {
+        osg::StateSet* ss = detachMaterialStateSet(n, shareCount);
+        applyMaterialChanges(n, ss);
+    }
+
+    m_materialPreviewDirty = true;
+    if (m_materialPreviewTimer) m_materialPreviewTimer->start();
     syncMaterialPreview();
+    if (m_osgWidget) m_osgWidget->update();
+}
+
+void NodeEditorDock::commitMaterialEdit()
+{
+    if (!m_materialPreviewDirty || m_materialUndoEntries.empty()) return;
+
+    // 任一目标发生变化才产生撤销条目；全部等价则就地恢复（no-op 抑制）
+    bool anyChange = false;
+    for (auto& e : m_materialUndoEntries)
+    {
+        osg::Node* n = e.node.get();
+        if (!n) continue;
+        if (!stateSetsMaterialEqual(e.oldSS.get(), n->getStateSet()))
+        {
+            anyChange = true;
+            break;
+        }
+    }
+
+    if (!anyChange)
+    {
+        for (auto& e : m_materialUndoEntries)
+        {
+            osg::Node* n = e.node.get();
+            if (n) n->setStateSet(e.oldSS.get());
+        }
+    }
+    else
+    {
+        m_undoStack->beginMacro(tr("Change Material"));
+        for (auto& e : m_materialUndoEntries)
+        {
+            osg::Node* n = e.node.get();
+            if (!n) continue;
+            if (stateSetsMaterialEqual(e.oldSS.get(), n->getStateSet())) continue;
+            auto* cmd = new StateSetCommand(n, nullptr, tr("Change Material"));
+            cmd->adoptOldStateSet(e.oldSS.get());
+            cmd->setNewStateSet(n->getStateSet());
+            m_undoStack->push(cmd);
+        }
+        m_undoStack->endMacro();
+    }
+
+    m_materialUndoEntries.clear();
+    m_materialPreviewDirty = false;
+    updateMaterialUI();
 }
 
 void NodeEditorDock::applyPreset(const QString& presetName)
@@ -771,10 +1067,13 @@ void NodeEditorDock::applyPreset(const QString& presetName)
 
     const Preset& p = it.value();
 
+    // 设置控件值（抑制信号），随后统一走实时预览 + 立即提交
+    m_updatingMaterial = true;
+
     // Enable material first
     m_materialEnabled->setChecked(true);
 
-    // Set color mode to OFF (use material colors)
+    // Set color mode to AMBIENT_AND_DIFFUSE (use material colors)
     m_colorModeCombo->setCurrentIndex(0);
 
     // Set colors on buttons
@@ -797,7 +1096,10 @@ void NodeEditorDock::applyPreset(const QString& presetName)
     // Depth write: enable for opaque, disable for transparent
     m_depthWriteCheck->setChecked(p.blendMode == 0);
 
-    // Apply to the node's StateSet
-    applyMaterial();
+    m_updatingMaterial = false;
+
+    // 快照 + 就地应用 + 立即提交（预设是离散操作）
+    onMaterialControlChanged();
+    commitMaterialEdit();
 }
 

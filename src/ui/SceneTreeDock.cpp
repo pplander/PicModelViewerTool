@@ -14,6 +14,8 @@
 #include <QItemSelectionModel>
 #include <QEvent>
 
+#include <functional>
+
 SceneTreeDock::SceneTreeDock(QWidget* parent)
     : QDockWidget(tr("Scene Tree"), parent)
 {
@@ -63,19 +65,54 @@ void SceneTreeDock::setupUI()
 void SceneTreeDock::updateTree(osg::Node* node)
 {
     m_lastRoot = node;
+
+    // 重建前保存展开集与当前选中，重建后恢复（undo/redo、语言切换
+    // 重建树时用户上下文不丢失）
+    QSet<quintptr> expanded;
+    collectExpanded(expanded);
+    osg::Node* selected = currentSelectedNode();
+
     m_model->clear();
     m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
 
     if (node)
     {
         buildTree(node, m_model->invisibleRootItem());
-        m_treeView->expandToDepth(3);
+
+        if (!m_initialExpanded)
+        {
+            // 首次加载默认展开三层
+            m_treeView->expandToDepth(3);
+            m_initialExpanded = true;
+        }
+        else
+        {
+            restoreExpanded(expanded);
+        }
+
+        // 恢复选中：先展开祖先链保证可见，再设置当前项
+        if (selected)
+        {
+            QModelIndex idx = findIndexForNode(selected);
+            if (idx.isValid())
+            {
+                QModelIndex parent = idx.parent();
+                while (parent.isValid())
+                {
+                    m_treeView->expand(parent);
+                    parent = parent.parent();
+                }
+                m_treeView->setCurrentIndex(idx);
+                m_treeView->scrollTo(idx, QAbstractItemView::EnsureVisible);
+            }
+        }
     }
 }
 
 void SceneTreeDock::clearTree()
 {
     m_lastRoot = nullptr;
+    m_initialExpanded = false;
     m_model->clear();
     m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
 }
@@ -92,6 +129,53 @@ void SceneTreeDock::changeEvent(QEvent* event)
         updateTree(m_lastRoot.get());
     }
     QDockWidget::changeEvent(event);
+}
+
+void SceneTreeDock::collectExpanded(QSet<quintptr>& expanded) const
+{
+    std::function<void(const QModelIndex&)> visit = [&](const QModelIndex& parent) {
+        const int rows = m_model->rowCount(parent);
+        for (int r = 0; r < rows; ++r)
+        {
+            const QModelIndex nameIdx = m_model->index(r, 0, parent);
+            if (m_treeView->isExpanded(nameIdx))
+            {
+                const QVariant data = m_model->data(nameIdx, Qt::UserRole);
+                if (data.isValid())
+                    expanded.insert(data.value<quintptr>());
+            }
+            visit(nameIdx);
+        }
+    };
+    visit(QModelIndex());
+}
+
+void SceneTreeDock::restoreExpanded(const QSet<quintptr>& expanded)
+{
+    if (expanded.isEmpty()) return;
+
+    std::function<void(const QModelIndex&)> visit = [&](const QModelIndex& parent) {
+        const int rows = m_model->rowCount(parent);
+        for (int r = 0; r < rows; ++r)
+        {
+            const QModelIndex nameIdx = m_model->index(r, 0, parent);
+            const QVariant data = m_model->data(nameIdx, Qt::UserRole);
+            if (data.isValid() && expanded.contains(data.value<quintptr>()))
+                m_treeView->expand(nameIdx);
+            visit(nameIdx);
+        }
+    };
+    visit(QModelIndex());
+}
+
+osg::Node* SceneTreeDock::currentSelectedNode() const
+{
+    const QModelIndex cur = m_treeView->currentIndex();
+    if (!cur.isValid()) return nullptr;
+    const QModelIndex nameIdx = m_model->index(cur.row(), 0, cur.parent());
+    const QVariant data = m_model->data(nameIdx, Qt::UserRole);
+    if (!data.isValid()) return nullptr;
+    return reinterpret_cast<osg::Node*>(data.value<quintptr>());
 }
 
 void SceneTreeDock::buildTree(const osg::Node* node, QStandardItem* parentItem)

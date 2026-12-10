@@ -18,6 +18,16 @@ TransformCommand::TransformCommand(osg::MatrixTransform* node, const osg::Matrix
     setText(QObject::tr("Change Transform"));
 }
 
+TransformCommand::TransformCommand(osg::MatrixTransform* node, const osg::Matrix& oldMatrix,
+                                   const osg::Matrix& newMatrix, QUndoCommand* parent)
+    : QUndoCommand(parent)
+    , m_node(node)
+    , m_oldMatrix(oldMatrix)
+    , m_newMatrix(newMatrix)
+{
+    setText(QObject::tr("Change Transform"));
+}
+
 void TransformCommand::undo()
 {
     if (m_node.valid())
@@ -44,6 +54,22 @@ PATCommand::PATCommand(osg::PositionAttitudeTransform* node,
     , m_oldAtt(node ? node->getAttitude() : osg::Quat())
     , m_newAtt(newAtt)
     , m_oldScale(node ? node->getScale() : osg::Vec3d(1.0, 1.0, 1.0))
+    , m_newScale(newScale)
+{
+    setText(QObject::tr("Change Transform"));
+}
+
+PATCommand::PATCommand(osg::PositionAttitudeTransform* node,
+                       const osg::Vec3& oldPos, const osg::Quat& oldAtt, const osg::Vec3& oldScale,
+                       const osg::Vec3& newPos, const osg::Quat& newAtt, const osg::Vec3& newScale,
+                       QUndoCommand* parent)
+    : QUndoCommand(parent)
+    , m_node(node)
+    , m_oldPos(oldPos)
+    , m_newPos(newPos)
+    , m_oldAtt(oldAtt)
+    , m_newAtt(newAtt)
+    , m_oldScale(oldScale)
     , m_newScale(newScale)
 {
     setText(QObject::tr("Change Transform"));
@@ -317,6 +343,11 @@ void StateSetCommand::setNewStateSet(osg::StateSet* newStateSet)
     m_newStateSet = deepClone(newStateSet);
 }
 
+void StateSetCommand::adoptOldStateSet(osg::StateSet* preCloned)
+{
+    m_oldStateSet = preCloned;
+}
+
 void StateSetCommand::undo()
 {
     if (m_node.valid())
@@ -376,6 +407,40 @@ void TextureWrapFilterCommand::redo()
     m_texture->setWrap(osg::Texture::WRAP_T, m_newWrapT);
     m_texture->setFilter(osg::Texture::MIN_FILTER, m_newMinFilter);
     m_texture->setFilter(osg::Texture::MAG_FILTER, m_newMagFilter);
+}
+
+// ============================================================================
+// UVTransformCommand
+// ============================================================================
+
+UVTransformCommand::UVTransformCommand(std::vector<GeometryUVSnapshot> snapshots, QUndoCommand* parent)
+    : QUndoCommand(parent)
+    , m_snapshots(std::move(snapshots))
+{
+    setText(QObject::tr("Change UV Scale/Offset"));
+}
+
+void UVTransformCommand::undo()
+{
+    applySnapshots(false);
+}
+
+void UVTransformCommand::redo()
+{
+    applySnapshots(true);
+}
+
+void UVTransformCommand::applySnapshots(bool useAfter)
+{
+    for (auto& snapshot : m_snapshots)
+    {
+        if (!snapshot.geometry.valid())
+            continue;
+        // 传入 nullptr 即移除 unit-0 坐标（对应“修改前无 UV”的场景）
+        snapshot.geometry->setTexCoordArray(0, useAfter ? snapshot.after.get() : snapshot.before.get());
+        snapshot.geometry->dirtyDisplayList();
+        snapshot.geometry->dirtyBound();
+    }
 }
 
 // ============================================================================

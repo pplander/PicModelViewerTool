@@ -12,13 +12,19 @@
 #include <QSlider>
 #include <QScrollArea>
 #include <QUndoStack>
+#include <QTimer>
 
 #include <osg/Node>
+#include <osg/Matrix>
 #include <osg/MatrixTransform>
 #include <osg/PositionAttitudeTransform>
+#include <osg/Quat>
 #include <osg/StateSet>
 #include <osg/Material>
 #include <osg/Texture2D>
+
+#include <map>
+#include <vector>
 
 class OSGWidget;
 class MaterialPreviewWidget;
@@ -54,11 +60,21 @@ private:
     // Transform tab helpers
     osg::Node* getEffectiveTransformNode() const;
     void updateTransformUI();
-    void applyTransform();
+    void collectTransformValues(osg::Vec3& pos, osg::Quat& rot, osg::Vec3& scale) const;
+    void onTransformControlChanged();
+    void commitTransformEdit();
+    void captureTransformUndoSnapshot();
 
     // Material tab helpers
     void updateMaterialUI();
-    void applyMaterial();
+    void onMaterialControlChanged();
+    void applyMaterialChanges(osg::Node* node, osg::StateSet* ss);
+    void commitMaterialEdit();
+    void captureMaterialUndoSnapshot();
+    std::vector<osg::Node*> materialTargets() const;
+    // 多节点共享同一 StateSet 时先写时复制，避免“改一个牵连一片”
+    osg::StateSet* detachMaterialStateSet(osg::Node* node,
+                                          const std::map<osg::StateSet*, int>& shareCount);
     void applyPreset(const QString& presetName);
     void onMaterialColorClicked(int component);
     void setButtonColor(QPushButton* btn, const osg::Vec4& color);
@@ -95,6 +111,10 @@ private:
     // 场景图，此时回退到其包裹的原始节点，避免继续编辑孤立节点。
     void resyncNodeAfterUndo();
 
+    // 切换编辑目标前提交未决的实时预览修改
+    void flushPendingEdits();
+    void updateTargetLabel();
+
     // Node operations
     // (handled in MainWindow via lambdas)
 
@@ -105,6 +125,8 @@ private:
     osg::observer_ptr<osg::Node> m_wrapUndoTarget;
 
     QTabWidget* m_tabWidget;
+    // 编辑目标标签：始终显示当前编辑对象，避免未选中时误操作整个场景
+    QLabel* m_targetLabel = nullptr;
 
     // --- Transform Tab ---
     QScrollArea* m_transformScroll;
@@ -116,6 +138,14 @@ private:
     QCheckBox* m_uniformScale;
     QPushButton* m_resetTransformBtn;
     bool m_updatingTransform = false;
+    // 实时预览的待提交状态与预览前快照
+    bool m_transformPreviewDirty = false;
+    QTimer* m_transformPreviewTimer = nullptr;
+    bool m_transformUndoCaptured = false;
+    bool m_transformUndoIsPAT = false;
+    osg::Matrix m_transformUndoMatrix;
+    osg::Vec3d m_transformUndoPos, m_transformUndoScale;
+    osg::Quat m_transformUndoAtt;
 
     // --- Material Tab ---
     QScrollArea* m_materialScroll;
@@ -123,6 +153,9 @@ private:
 
     // Presets group
     QComboBox* m_presetCombo;
+
+    // Apply scope: 材质作用范围（仅此节点 / 整个子树）
+    QComboBox* m_materialScopeCombo = nullptr;
 
     // Material Properties group
     QCheckBox* m_materialEnabled;
@@ -149,6 +182,15 @@ private:
     QDoubleSpinBox* m_polyOffsetUnits;
 
     bool m_updatingMaterial = false;
+    // 实时预览的待提交状态与预览前快照
+    bool m_materialPreviewDirty = false;
+    QTimer* m_materialPreviewTimer = nullptr;
+    struct MaterialUndoEntry
+    {
+        osg::observer_ptr<osg::Node> node;
+        osg::ref_ptr<osg::StateSet> oldSS;
+    };
+    std::vector<MaterialUndoEntry> m_materialUndoEntries;
 
     // --- Texture Tab ---
     QScrollArea* m_textureScroll;
@@ -166,6 +208,10 @@ private:
     QLabel* m_uvScaleHint;
     QPushButton* m_removeTextureBtn;
     bool m_updatingTexture = false;
+    // 上次成功提交的 UV 缩放/偏移值（值未变时回车不再产生空命令）
+    double m_uvAppliedSU = 1.0, m_uvAppliedSV = 1.0;
+    double m_uvAppliedOU = 0.0, m_uvAppliedOV = 0.0;
+    bool m_uvAppliedValid = false;
 
     // --- Scene Tab ---
     QCheckBox* m_lightEnabledCheck;
@@ -186,6 +232,7 @@ private:
     QSpinBox* m_simplifyRatioSpin;
     QPushButton* m_simplifyApplyBtn;
     QCheckBox* m_recomputeNormalsCheck;
+    QDoubleSpinBox* m_creaseAngleSpin = nullptr;
     QPushButton* m_recomputeNormalsBtn;
     QPushButton* m_centerModelBtn;
     QPushButton* m_groundModelBtn;

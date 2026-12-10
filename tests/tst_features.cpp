@@ -1096,10 +1096,18 @@ void FeatureTest::nodeEditorTextureUv()
     const osg::Vec2 original = (*uvArray)[0];
     const std::size_t originalSize = uvArray->size();
 
+    // UV 值在 editingFinished（回车/失焦）时才提交，模拟用户回车确认
     scaleU->setValue(2.0);
+    QTest::keyClick(scaleU, Qt::Key_Return);
     scaleV->setValue(0.5);
+    QTest::keyClick(scaleV, Qt::Key_Return);
     offsetU->setValue(0.25);
+    QTest::keyClick(offsetU, Qt::Key_Return);
     offsetV->setValue(-0.1);
+    QTest::keyClick(offsetV, Qt::Key_Return);
+
+    // 每次提交生成一条 UVTransformCommand，供撤销/重做还原 UV 数组
+    QCOMPARE(stack.count(), 4);
 
     auto* edited = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
     QVERIFY(edited != nullptr);
@@ -1113,15 +1121,42 @@ void FeatureTest::nodeEditorTextureUv()
 
     // 恢复恒等变换后必须精确还原原始 UV
     scaleU->setValue(1.0);
+    QTest::keyClick(scaleU, Qt::Key_Return);
     scaleV->setValue(1.0);
+    QTest::keyClick(scaleV, Qt::Key_Return);
     offsetU->setValue(0.0);
+    QTest::keyClick(offsetU, Qt::Key_Return);
     offsetV->setValue(0.0);
+    QTest::keyClick(offsetV, Qt::Key_Return);
 
     auto* restored = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
     QVERIFY(restored != nullptr);
     QVERIFY2(((*restored)[0] - original).length() < 1e-5f,
              qPrintable(QStringLiteral("恢复后 UV=(%1,%2) 原始=(%3,%4)")
                             .arg((*restored)[0].x()).arg((*restored)[0].y())
+                            .arg(original.x()).arg(original.y())));
+
+    // 逐条撤销 4 次恢复提交后，UV 回到首次提交（2x/0.5/0.25/-0.1）后的状态
+    stack.undo();
+    stack.undo();
+    stack.undo();
+    stack.undo();
+    auto* undone = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+    QVERIFY(undone != nullptr);
+    QVERIFY2(std::abs((*undone)[0].x() - (original.x() * 2.0f + 0.25f)) < 1e-4f,
+             qPrintable(QStringLiteral("undo 后 U=%1 期望 %2")
+                            .arg((*undone)[0].x()).arg(original.x() * 2.0f + 0.25f)));
+    QVERIFY2(std::abs((*undone)[0].y() - (original.y() * 0.5f - 0.1f)) < 1e-4f,
+             qPrintable(QStringLiteral("undo 后 V=%1 期望 %2")
+                            .arg((*undone)[0].y()).arg(original.y() * 0.5f - 0.1f)));
+
+    // undo 后 no-op 缓存失效：控件仍为恒等值，重新提交必须再次生效并还原原始 UV
+    QTest::keyClick(scaleU, Qt::Key_Return);
+    auto* resubmitted = dynamic_cast<osg::Vec2Array*>(geom->getTexCoordArray(0));
+    QVERIFY(resubmitted != nullptr);
+    QVERIFY2(((*resubmitted)[0] - original).length() < 1e-5f,
+             qPrintable(QStringLiteral("重提交后 UV=(%1,%2) 原始=(%3,%4)")
+                            .arg((*resubmitted)[0].x()).arg((*resubmitted)[0].y())
                             .arg(original.x()).arg(original.y())));
 }
 

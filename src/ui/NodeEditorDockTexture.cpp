@@ -164,10 +164,15 @@ QWidget* NodeEditorDock::createTextureTab()
     // Connections
     connect(m_textureEnabled, &QCheckBox::toggled, this, [this](bool checked) {
         if (m_updatingTexture || !m_currentNode.valid()) return;
-        osg::StateSet* ss = m_currentNode->getOrCreateStateSet();
         if (!checked)
         {
-            ss->removeTextureAttribute(0, osg::StateAttribute::TEXTURE);
+            // 取消勾选 = 移除贴图（可撤销），与 Remove Texture 按钮行为一致
+            osg::Node* node = effectiveNode();
+            if (!node) return;
+            osg::StateSet* ss = node->getOrCreateStateSet();
+            osg::Texture2D* oldTex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
+            if (oldTex)
+                m_undoStack->push(new TextureCommand(node, oldTex, nullptr));
         }
         updateTextureUI();
     });
@@ -182,16 +187,18 @@ QWidget* NodeEditorDock::createTextureTab()
     connect(m_filterCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
         if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
     });
-    connect(m_textureScaleU, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+    // UV 缩放/偏移：editingFinished 触发（回车/失焦），避免箭头连点产生
+    // 大量中间态修改；每次提交生成一条可撤销命令
+    connect(m_textureScaleU, &QDoubleSpinBox::editingFinished, this, [this]() {
         if (!m_updatingTexture && effectiveNode()) applyTextureScale();
     });
-    connect(m_textureScaleV, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+    connect(m_textureScaleV, &QDoubleSpinBox::editingFinished, this, [this]() {
         if (!m_updatingTexture && effectiveNode()) applyTextureScale();
     });
-    connect(m_textureOffsetU, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+    connect(m_textureOffsetU, &QDoubleSpinBox::editingFinished, this, [this]() {
         if (!m_updatingTexture && effectiveNode()) applyTextureScale();
     });
-    connect(m_textureOffsetV, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this]() {
+    connect(m_textureOffsetV, &QDoubleSpinBox::editingFinished, this, [this]() {
         if (!m_updatingTexture && effectiveNode()) applyTextureScale();
     });
 
@@ -240,6 +247,15 @@ void NodeEditorDock::applyTextureScale()
     const bool isIdentity = std::abs(su - 1.0) < 1e-6 && std::abs(sv - 1.0) < 1e-6 &&
                             std::abs(ou) < 1e-6 && std::abs(ov) < 1e-6;
 
+    // no-op 抑制：值与上次成功提交一致时不重复生成撤销条目
+    // （undo/redo 后缓存会被重置，重新提交相同值仍能生效）
+    if (m_uvAppliedValid &&
+        std::abs(su - m_uvAppliedSU) < 1e-6 && std::abs(sv - m_uvAppliedSV) < 1e-6 &&
+        std::abs(ou - m_uvAppliedOU) < 1e-6 && std::abs(ov - m_uvAppliedOV) < 1e-6)
+    {
+        return;
+    }
+
     // Walk every Geometry under the target subtree, scaling its unit-0
     // TexCoord array directly. A pristine copy of the original UVs is cached
     // on the geometry's UserDataContainer (named "__OrigTexCoord0") so the
@@ -256,6 +272,8 @@ void NodeEditorDock::applyTextureScale()
         int withTC = 0;
         int unsupportedTC = 0;
         int generatedPlanar = 0;
+        // 每个被修改的 Geometry 一对 before/after 数组快照，供撤销/重做使用
+        std::vector<UVTransformCommand::GeometryUVSnapshot> snapshots;
         UVScaleVisitor() : NodeVisitor(NodeVisitor::TRAVERSE_ALL_CHILDREN)
         {
             // Walk regardless of NodeMask so hidden subtrees are still edited.
@@ -303,6 +321,10 @@ void NodeEditorDock::applyTextureScale()
             if (!geom) return;
             ++geomSeen;
             osg::Array* tcRaw = geom->getTexCoordArray(0);
+            // 修改前的 unit-0 数组（深拷贝；原本不存在则为空指针）
+            osg::ref_ptr<osg::Array> before = tcRaw
+                ? static_cast<osg::Array*>(tcRaw->clone(osg::CopyOp::DEEP_COPY_ARRAYS))
+                : nullptr;
             if (!tcRaw || tcRaw->getNumElements() == 0)
             {
                 // No UVs at all on unit 0. Try other units first; if none of
@@ -375,22 +397,31 @@ void NodeEditorDock::applyTextureScale()
             if (auto* ss = geom->getStateSet())
                 ss->removeTextureAttribute(0, osg::StateAttribute::TEXMAT);
 
+            // 记录撤销快照（after 直接引用修改后的数组，几何体与命令共同持有）
+            UVTransformCommand::GeometryUVSnapshot snap;
+            snap.geometry = geom;
+            snap.before = before;
+            snap.after = geom->getTexCoordArray(0);
+            snapshots.push_back(std::move(snap));
+
             ++touched;
         }
 
         void apply(osg::Geode& g) override
         {
+            // Geode 级 StateSet 同样需要清理陈旧的 TexMat
+            if (auto* ss = g.getStateSet())
+                ss->removeTextureAttribute(0, osg::StateAttribute::TEXMAT);
             for (unsigned i = 0; i < g.getNumDrawables(); ++i)
                 processGeometry(dynamic_cast<osg::Geometry*>(g.getDrawable(i)));
-            traverse(g);
+            // 不 traverse：OSG 3.4+ 中 Drawable 继承 Node，traverse 会经由
+            // apply(Node&) 的裸 Geometry 分支重复处理同一个几何体（双快照）
         }
         void apply(osg::Node& n) override
         {
             if (auto* ss = n.getStateSet())
                 ss->removeTextureAttribute(0, osg::StateAttribute::TEXMAT);
-            // OSG 3.4+: osg::Drawable derives from osg::Node, so loaders may
-            // attach an osg::Geometry directly under a Group without a Geode.
-            // Handle that path here too.
+            // 不经过 Geode 的裸 Geometry（如加载器直接挂在 Group 下）
             if (auto* geom = dynamic_cast<osg::Geometry*>(&n))
                 processGeometry(geom);
             traverse(n);
@@ -438,6 +469,18 @@ void NodeEditorDock::applyTextureScale()
     }
 
     if (m_osgWidget) m_osgWidget->update();
+
+    // 整棵子树的一次 UV 修改 = 一条命令，一次撤销即可完整还原
+    if (!v.snapshots.empty())
+        m_undoStack->push(new UVTransformCommand(std::move(v.snapshots)));
+
+    // 记录本次成功提交的值，供 no-op 抑制使用
+    m_uvAppliedSU = su;
+    m_uvAppliedSV = sv;
+    m_uvAppliedOU = ou;
+    m_uvAppliedOV = ov;
+    m_uvAppliedValid = true;
+
     emit nodeEdited(node);
 }
 

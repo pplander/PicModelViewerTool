@@ -16,6 +16,7 @@
 #include <QScrollArea>
 #include <QSpacerItem>
 #include <QHash>
+#include <QProgressDialog>
 
 #include <osg/MatrixTransform>
 #include <osg/PositionAttitudeTransform>
@@ -44,6 +45,7 @@
 #include <cmath>
 #include <map>
 #include <tuple>
+#include <memory>
 
 // NodeEditorDock 的 Scene / Mesh 标签页（含网格焊接与重建辅助）。
 
@@ -256,6 +258,20 @@ MeshStats computeStats(osg::Node* root)
     }
     return s;
 }
+
+// 网格操作（简化/重建法线/翻转/合并）进度对话框：
+// 窗口模态、400ms 延迟出现（快速操作不闪烁）、无取消按钮。
+// 返回后需尽快 delete（通常配合 std::unique_ptr 使用）。
+QProgressDialog* showMeshProgress(QWidget* parent, const QString& label, int maxSteps)
+{
+    auto* progress = new QProgressDialog(label, QString(), 0, maxSteps, parent);
+    progress->setWindowModality(Qt::WindowModal);
+    progress->setMinimumDuration(400);
+    progress->setAutoClose(true);
+    progress->setAutoReset(true);
+    progress->setValue(0);
+    return progress;
+}
 } // namespace
 
 namespace {
@@ -459,6 +475,23 @@ QWidget* NodeEditorDock::createMeshTab()
     normHint->setWordWrap(true);
     normHint->setStyleSheet("color: #888;");
     normLayout->addWidget(normHint);
+
+    // 法线重建的折痕角阈值：相邻面夹角超过该角度时保留硬边，
+    // 小于时平滑共享（替代固定 PI 的全平滑行为，0° 不产生共享边）
+    auto* creaseRow = new QHBoxLayout;
+    m_creaseAngleSpin = new QDoubleSpinBox;
+    m_creaseAngleSpin->setObjectName(QStringLiteral("spinCreaseAngle"));
+    m_creaseAngleSpin->setRange(0.0, 180.0);
+    m_creaseAngleSpin->setDecimals(1);
+    m_creaseAngleSpin->setSingleStep(5.0);
+    m_creaseAngleSpin->setValue(180.0);
+    m_creaseAngleSpin->setSuffix(QStringLiteral("\u00B0"));
+    m_creaseAngleSpin->setMinimumWidth(70);
+    creaseRow->addWidget(new QLabel(tr("Crease Angle")));
+    creaseRow->addStretch();
+    creaseRow->addWidget(m_creaseAngleSpin);
+    normLayout->addLayout(creaseRow);
+
     m_recomputeNormalsBtn = new QPushButton(tr("Recompute Normals"));
     m_recomputeNormalsBtn->setObjectName(QStringLiteral("btnRecomputeNormals"));
     normLayout->addWidget(m_recomputeNormalsBtn);
@@ -591,11 +624,20 @@ void NodeEditorDock::applySimplify()
 
     osgUtil::Simplifier simplifier(ratio);
     const bool recomputeNormals = m_recomputeNormalsCheck && m_recomputeNormalsCheck->isChecked();
+    const double creaseAngle = m_creaseAngleSpin
+        ? osg::DegreesToRadians(m_creaseAngleSpin->value())
+        : osg::PI;
     int simplifiedCount = 0;
 
-    for (auto& geode : collector.geodes) {
+    // 简化耗时随网格规模增长，给用户可见的进度反馈
+    std::unique_ptr<QProgressDialog> progress(showMeshProgress(
+        this, tr("Simplifying geometry..."), static_cast<int>(collector.geodes.size())));
+
+    for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
+        if (progress) progress->setValue(static_cast<int>(gi + 1));
+        osg::Geode* geode = collector.geodes[gi].get();
         SimplifyCommand::GeodeSnapshot snap;
-        snap.geode = geode.get();
+        snap.geode = geode;
         for (unsigned i = 0; i < geode->getNumDrawables(); ++i) {
             osg::Drawable* d = geode->getDrawable(i);
             snap.originals.push_back(d);
@@ -617,7 +659,7 @@ void NodeEditorDock::applySimplify()
                     osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
                     tmp->addDrawable(clone.get());
                     osgUtil::SmoothingVisitor sv;
-                    sv.setCreaseAngle(osg::PI);
+                    sv.setCreaseAngle(creaseAngle);
                     tmp->accept(sv);
                     tmp->removeDrawables(0, tmp->getNumDrawables());
                     clone->dirtyDisplayList();
@@ -629,13 +671,13 @@ void NodeEditorDock::applySimplify()
                     // actually average normals across shared faces (otherwise
                     // unshared vertices yield face normals regardless of
                     // crease angle). Then rebuild per-vertex normals with the
-                    // maximum crease angle and invalidate GL caches.
+                    // configured crease angle and invalidate GL caches.
                     weldGeometryVertices(*clone);
                     clone->setNormalArray(nullptr);
                     osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
                     tmp->addDrawable(clone.get());
                     osgUtil::SmoothingVisitor sv;
-                    sv.setCreaseAngle(osg::PI);
+                    sv.setCreaseAngle(creaseAngle);
                     tmp->accept(sv);
                     tmp->removeDrawables(0, tmp->getNumDrawables());
                     clone->dirtyDisplayList();
@@ -679,10 +721,18 @@ void NodeEditorDock::recomputeNormals()
     int weldedCount = 0;
     std::size_t totalBefore = 0;
     std::size_t totalAfter  = 0;
+    const double creaseAngle = m_creaseAngleSpin
+        ? osg::DegreesToRadians(m_creaseAngleSpin->value())
+        : osg::PI;
 
-    for (auto& geode : collector.geodes) {
+    std::unique_ptr<QProgressDialog> progress(showMeshProgress(
+        this, tr("Recomputing normals..."), static_cast<int>(collector.geodes.size())));
+
+    for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
+        if (progress) progress->setValue(static_cast<int>(gi + 1));
+        osg::Geode* geode = collector.geodes[gi].get();
         SimplifyCommand::GeodeSnapshot snap;
-        snap.geode = geode.get();
+        snap.geode = geode;
         for (unsigned i = 0; i < geode->getNumDrawables(); ++i) {
             osg::Drawable* d = geode->getDrawable(i);
             snap.originals.push_back(d);
@@ -704,7 +754,7 @@ void NodeEditorDock::recomputeNormals()
                 osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
                 tmp->addDrawable(clone.get());
                 osgUtil::SmoothingVisitor sv;
-                sv.setCreaseAngle(osg::PI);
+                sv.setCreaseAngle(creaseAngle);
                 tmp->accept(sv);
                 tmp->removeDrawables(0, tmp->getNumDrawables());
                 clone->dirtyDisplayList();
@@ -846,13 +896,19 @@ void NodeEditorDock::flipNormals()
     std::vector<SimplifyCommand::GeodeSnapshot> snapshots;
     snapshots.reserve(collector.geodes.size());
     int flipped = 0;
+    const double creaseAngle = m_creaseAngleSpin
+        ? osg::DegreesToRadians(m_creaseAngleSpin->value())
+        : osg::PI;
 
-    for (auto& geode : collector.geodes)
-    {
+    std::unique_ptr<QProgressDialog> progress(showMeshProgress(
+        this, tr("Flipping normals..."), static_cast<int>(collector.geodes.size())));
+
+    for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
+        if (progress) progress->setValue(static_cast<int>(gi + 1));
+        osg::Geode* geode = collector.geodes[gi].get();
         SimplifyCommand::GeodeSnapshot snap;
-        snap.geode = geode.get();
-        for (unsigned i = 0; i < geode->getNumDrawables(); ++i)
-        {
+        snap.geode = geode;
+        for (unsigned i = 0; i < geode->getNumDrawables(); ++i) {
             osg::Drawable* d = geode->getDrawable(i);
             snap.originals.push_back(d);
             auto* geom = dynamic_cast<osg::Geometry*>(d);
@@ -877,7 +933,7 @@ void NodeEditorDock::flipNormals()
                 osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
                 tmp->addDrawable(clone.get());
                 osgUtil::SmoothingVisitor sv;
-                sv.setCreaseAngle(osg::PI);
+                sv.setCreaseAngle(creaseAngle);
                 tmp->accept(sv);
                 tmp->removeDrawables(0, tmp->getNumDrawables());
                 normals = dynamic_cast<osg::Vec3Array*>(clone->getNormalArray());
@@ -927,11 +983,18 @@ void NodeEditorDock::mergeVertices()
     int weldedGeom = 0;
     std::size_t totalBefore = 0;
     std::size_t totalAfter  = 0;
+    const double creaseAngle = m_creaseAngleSpin
+        ? osg::DegreesToRadians(m_creaseAngleSpin->value())
+        : osg::PI;
 
-    for (auto& geode : collector.geodes)
-    {
+    std::unique_ptr<QProgressDialog> progress(showMeshProgress(
+        this, tr("Merging vertices..."), static_cast<int>(collector.geodes.size())));
+
+    for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
+        if (progress) progress->setValue(static_cast<int>(gi + 1));
+        osg::Geode* geode = collector.geodes[gi].get();
         SimplifyCommand::GeodeSnapshot snap;
-        snap.geode = geode.get();
+        snap.geode = geode;
         for (unsigned i = 0; i < geode->getNumDrawables(); ++i)
         {
             osg::Drawable* d = geode->getDrawable(i);
@@ -961,7 +1024,7 @@ void NodeEditorDock::mergeVertices()
                 osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
                 tmp->addDrawable(clone.get());
                 osgUtil::SmoothingVisitor sv;
-                sv.setCreaseAngle(osg::PI);
+                sv.setCreaseAngle(creaseAngle);
                 tmp->accept(sv);
                 tmp->removeDrawables(0, tmp->getNumDrawables());
                 clone->dirtyDisplayList();
