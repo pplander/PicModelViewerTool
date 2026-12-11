@@ -39,14 +39,19 @@ void MaterialPreviewWidget::initializeGL()
     m_gl->glEnable(GL_DEPTH_TEST);
     m_gl->glEnable(GL_LIGHTING);
     m_gl->glEnable(GL_LIGHT0);
-    m_gl->glEnable(GL_COLOR_MATERIAL);
-    m_gl->glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+    m_gl->glShadeModel(GL_SMOOTH);
 
-    const float lightPos[4]     = {0.4f, 0.6f, 1.0f, 0.0f};
-    const float lightDiffuse[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    const float lightAmbient[4] = {0.28f, 0.28f, 0.30f, 1.0f};
+    // 注意：绝不能开启 GL_COLOR_MATERIAL。开启后 OpenGL 会用当前颜色（未调用
+    // glColor* 时恒为白色）替换 glMaterialfv 的 ambient/diffuse，预览球会永远
+    // 是白色，材质面板上的颜色修改在预览里完全看不出来。
+
+    const float lightPos[4]      = {0.4f, 0.6f, 1.0f, 0.0f};
+    const float lightDiffuse[4]  = {1.0f, 1.0f, 1.0f, 1.0f};
+    const float lightSpecular[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    const float lightAmbient[4]  = {0.28f, 0.28f, 0.30f, 1.0f};
     m_gl->glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
     m_gl->glLightfv(GL_LIGHT0, GL_DIFFUSE, lightDiffuse);
+    m_gl->glLightfv(GL_LIGHT0, GL_SPECULAR, lightSpecular);
     m_gl->glLightfv(GL_LIGHT0, GL_AMBIENT, lightAmbient);
 }
 
@@ -84,6 +89,12 @@ void MaterialPreviewWidget::paintGL()
     m_gl->glRotatef(m_rotationX, 1.0f, 0.0f, 0.0f);
     m_gl->glRotatef(m_rotationY, 0.0f, 1.0f, 0.0f);
 
+    // 环境色跟随漫反射（约 35%），否则固定管线的默认环境色会让暗色材质
+    // 看起来发灰，与模型里实际使用的材质观感不一致。
+    const float a[4] = {static_cast<float>(m_diffuseColor.redF()) * 0.35f,
+                        static_cast<float>(m_diffuseColor.greenF()) * 0.35f,
+                        static_cast<float>(m_diffuseColor.blueF()) * 0.35f,
+                        1.0f};
     const float d[4] = {static_cast<float>(m_diffuseColor.redF()),
                         static_cast<float>(m_diffuseColor.greenF()),
                         static_cast<float>(m_diffuseColor.blueF()),
@@ -96,10 +107,24 @@ void MaterialPreviewWidget::paintGL()
                         static_cast<float>(m_emissiveColor.greenF() * m_emissiveIntensity),
                         static_cast<float>(m_emissiveColor.blueF() * m_emissiveIntensity),
                         1.0f};
+    m_gl->glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, a);
     m_gl->glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, d);
     m_gl->glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, s);
     m_gl->glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, e);
     m_gl->glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, std::max(1.0f, m_shininess));
+
+    // 透明度必须走混合才可见；关闭深度写入避免球体背面/内部的自遮挡
+    if (m_opacity < 0.999f)
+    {
+        m_gl->glEnable(GL_BLEND);
+        m_gl->glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        m_gl->glDepthMask(GL_FALSE);
+    }
+    else
+    {
+        m_gl->glDisable(GL_BLEND);
+        m_gl->glDepthMask(GL_TRUE);
+    }
 
     // 经纬度细分球体（20 x 30 段），法线即单位球面方向
     const int stacks = 20;

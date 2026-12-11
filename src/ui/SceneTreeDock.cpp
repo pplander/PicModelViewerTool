@@ -34,12 +34,7 @@ void SceneTreeDock::setupUI()
     m_treeView->setIndentation(14);
     m_treeView->setUniformRowHeights(true);
     m_treeView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    // 名称列占满剩余宽度（名称不被截断），类型列固定窄列
-    m_treeView->header()->setStretchLastSection(false);
-    m_treeView->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_treeView->header()->setSectionResizeMode(1, QHeaderView::Fixed);
-    m_treeView->header()->resizeSection(1, 96);
-    m_treeView->header()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    applyHeaderLayout();
     m_treeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     connect(m_treeView, &QTreeView::clicked, this, &SceneTreeDock::onItemClicked);
@@ -63,6 +58,29 @@ void SceneTreeDock::setupUI()
     setWidget(m_treeView);
 }
 
+void SceneTreeDock::applyHeaderLayout()
+{
+    QHeaderView* header = m_treeView->header();
+    // 名称列占满剩余宽度（名称不被截断），类型列固定窄列
+    header->setStretchLastSection(false);
+    header->setSectionResizeMode(0, QHeaderView::Stretch);
+    header->setSectionResizeMode(1, QHeaderView::Fixed);
+    header->resizeSection(1, 96);
+    header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+}
+
+// 清空并重置表头文本。QStandardItemModel::clear() 会连同列一起删除，
+// 列数从 0 变回 2 时 QHeaderView 重建分区表，把逐列的 ColumnResizeMode
+// 与固定宽度重置为默认（Interactive/100px），表头就会停在两列 100px、
+// 右侧留出空白。因此这里只删行、保留列，重新应用一次列宽布局。
+void SceneTreeDock::resetModel()
+{
+    m_model->removeRows(0, m_model->rowCount());
+    m_model->setHeaderData(0, Qt::Horizontal, tr("Node"));
+    m_model->setHeaderData(1, Qt::Horizontal, tr("Type"));
+    applyHeaderLayout();
+}
+
 void SceneTreeDock::updateTree(osg::Node* node)
 {
     m_lastRoot = node;
@@ -79,8 +97,7 @@ void SceneTreeDock::updateTree(osg::Node* node)
     // 场景树 —— 形成无限递归（实测栈溢出）。重建期间屏蔽选择信号。
     const QSignalBlocker selectionBlocker(m_treeView->selectionModel());
 
-    m_model->clear();
-    m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
+    resetModel();
 
     if (node)
     {
@@ -121,8 +138,7 @@ void SceneTreeDock::clearTree()
     m_lastRoot = nullptr;
     m_initialExpanded = false;
     const QSignalBlocker selectionBlocker(m_treeView->selectionModel());
-    m_model->clear();
-    m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
+    resetModel();
 }
 
 void SceneTreeDock::changeEvent(QEvent* event)

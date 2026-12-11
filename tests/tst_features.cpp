@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFrame>
+#include <QHeaderView>
 #include <QImage>
 #include <QLabel>
 #include <QMenu>
@@ -432,6 +433,8 @@ private slots:
     void editCommands();
     void nodeEditorMaterialRenderOptions();
     void nodeEditorTextureRemoveWrap();
+    void nodeEditorTextureOverridesSubtree();
+    void sceneTreeHeaderFillsWidth();
     void nodeEditorTransformAndSceneControls();
     void viewerPickAndHover();
     void materialToggleInMainWindow();
@@ -886,6 +889,30 @@ void FeatureTest::materialPreviewWidget()
     const QRgb bg = img.pixel(2, 2);
     QVERIFY2(nonBackgroundPixels(img, bg, 12) > 200,
              "预览球没有绘制出可见球体");
+
+    // --- 颜色必须真实反映到球体上（回归：GL_COLOR_MATERIAL 会把球体固定为白色）
+    preview.setEmissiveColor(Qt::black, 0.0f);
+    preview.setSpecularColor(Qt::black);
+    preview.setOpacity(1.0f);
+    preview.setTwoSided(false);
+    preview.setDiffuseColor(QColor(230, 40, 40));
+    QTest::qWait(150);
+    const QImage redImg = preview.grabFramebuffer();
+    QVERIFY(!redImg.isNull());
+    const QRgb redCenter = redImg.pixel(redImg.width() / 2, redImg.height() / 2);
+    QVERIFY2(qRed(redCenter) > qGreen(redCenter) + 20 &&
+                 qRed(redCenter) > qBlue(redCenter) + 20,
+             qPrintable(QStringLiteral("预览球未反映红色漫反射：center=(%1,%2,%3)")
+                            .arg(qRed(redCenter)).arg(qGreen(redCenter)).arg(qBlue(redCenter))));
+
+    preview.setDiffuseColor(QColor(30, 60, 220));
+    QTest::qWait(150);
+    const QImage blueImg = preview.grabFramebuffer();
+    QVERIFY(!blueImg.isNull());
+    const QRgb blueCenter = blueImg.pixel(blueImg.width() / 2, blueImg.height() / 2);
+    QVERIFY2(qBlue(blueCenter) > qRed(blueCenter) + 20,
+             qPrintable(QStringLiteral("切换蓝色后预览球未变化：center=(%1,%2,%3)")
+                            .arg(qRed(blueCenter)).arg(qGreen(blueCenter)).arg(qBlue(blueCenter))));
 }
 
 void FeatureTest::imageViewerWidget()
@@ -1790,6 +1817,11 @@ void FeatureTest::nodeEditorMaterialRenderOptions()
     pick(preset, 1); // 1 = Gold
     flush();
     QCOMPARE(stack.count(), 1);
+    // 回归：applyPreset() 末尾的 commitMaterialEdit() 会回调 updateMaterialUI()，
+    // 那里曾无条件把预设下拉框重置回 None，表现为“选了条目但文字不变”
+    QVERIFY2(preset->currentData().toString() == QStringLiteral("Gold"),
+             qPrintable(QStringLiteral("预设下拉框未显示 Gold：text=%1 data='%2'")
+                            .arg(preset->currentText(), preset->currentData().toString())));
     {
         osg::StateSet* ss = cube->getStateSet();
         QVERIFY(ss != nullptr);
@@ -1811,6 +1843,10 @@ void FeatureTest::nodeEditorMaterialRenderOptions()
         QVERIFY2(ss == nullptr || ss->getAttribute(osg::StateAttribute::MATERIAL) == nullptr,
                  "撤销预设后材质未移除");
     }
+    // 撤销后材质不再命中任何预设，下拉框应自行回到 None（预设名由材质值反推）
+    QVERIFY2(preset->currentData().toString().isEmpty(),
+             qPrintable(QStringLiteral("撤销后预设下拉框应回到 None：text=%1")
+                            .arg(preset->currentText())));
 
     // --- 混合模式：标准 Alpha ---
     pick(blend, 1);
@@ -2015,6 +2051,147 @@ void FeatureTest::nodeEditorTextureRemoveWrap()
 
     dock.setNode(nullptr);
     QVERIFY(dock.getCurrentNode() == nullptr);
+}
+
+// 回归：给父节点（通常是模型根 Group）设置贴图必须能覆盖子节点自带的贴图。
+// 普通 ON 会被子节点的 Texture2D 遮蔽，表现为“纹理面板里选了图，模型毫无变化”；
+// 命令层需用 ON | OVERRIDE 下发，并保证撤销后完全还原。
+void FeatureTest::nodeEditorTextureOverridesSubtree()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    h.widget.setBackgroundColor(osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    h.widget.setLightEnabled(false);
+
+    // 2x2 纯色贴图（NEAREST 采样，避免混合出中间色）
+    auto solidTexture = [](int r, int g, int b) {
+        osg::ref_ptr<osg::Image> image = new osg::Image;
+        image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+        for (int i = 0; i < 4; ++i)
+        {
+            unsigned char* px = image->data() + i * 4;
+            px[0] = static_cast<unsigned char>(r);
+            px[1] = static_cast<unsigned char>(g);
+            px[2] = static_cast<unsigned char>(b);
+            px[3] = 255;
+        }
+        osg::ref_ptr<osg::Texture2D> tex = new osg::Texture2D(image.get());
+        tex->setFilter(osg::Texture::MIN_FILTER, osg::Texture::NEAREST);
+        tex->setFilter(osg::Texture::MAG_FILTER, osg::Texture::NEAREST);
+        return tex;
+    };
+
+    // 子节点自带绿色贴图（典型带图模型的结构：贴图挂在几何体/子 Group 上）
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false, true, true);
+    cube->getOrCreateStateSet()->setTextureAttributeAndModes(
+        0, solidTexture(0, 200, 0).get(), osg::StateAttribute::ON);
+    root->addChild(cube.get());
+    h.widget.setSceneData(root.get());
+    QTest::qWait(250);
+
+    auto centerPixel = [&h]() {
+        h.widget.repaint();
+        QTest::qWait(80);
+        const QImage img = h.widget.grabFramebuffer();
+        return img.isNull() ? QRgb(0) : img.pixel(img.width() / 2, img.height() / 2);
+    };
+
+    const QRgb before = centerPixel();
+    QVERIFY2(qGreen(before) > qRed(before) + 20,
+             qPrintable(QStringLiteral("初始应显示子节点自带的绿色贴图：center=(%1,%2,%3)")
+                            .arg(qRed(before)).arg(qGreen(before)).arg(qBlue(before))));
+
+    QUndoStack stack;
+    NodeEditorDock dock(&h.widget, &stack);
+    dock.setNode(root.get());
+
+    // 在根节点上换红色贴图：必须“压住”子节点的绿色贴图
+    osg::ref_ptr<osg::Texture2D> redTex = solidTexture(200, 0, 0);
+    stack.push(new TextureCommand(root.get(), nullptr, redTex.get()));
+    QVERIFY(root->getStateSet() != nullptr);
+    const osg::StateAttribute::GLModeValue mode =
+        root->getStateSet()->getTextureMode(0, GL_TEXTURE_2D);
+    QVERIFY2((mode & osg::StateAttribute::ON) && (mode & osg::StateAttribute::OVERRIDE),
+             "贴上贴图时 unit-0 纹理开关未带 ON|OVERRIDE，子节点贴图会遮蔽父级设置");
+
+    QTest::qWait(250);
+    const QRgb after = centerPixel();
+    QVERIFY2(qRed(after) > qGreen(after) + 20,
+             qPrintable(QStringLiteral("父节点换贴图后模型未变化：center=(%1,%2,%3)")
+                            .arg(qRed(after)).arg(qGreen(after)).arg(qBlue(after))));
+
+    // 撤销：根节点贴图与开关都必须清掉，中心像素回到子节点的绿色
+    stack.undo();
+    QVERIFY2(root->getStateSet()->getTextureAttribute(0, osg::StateAttribute::TEXTURE) == nullptr,
+             "撤销后根节点贴图属性仍存在");
+    QCOMPARE(static_cast<int>(root->getStateSet()->getTextureMode(0, GL_TEXTURE_2D)),
+             static_cast<int>(osg::StateAttribute::INHERIT));
+    QTest::qWait(250);
+    const QRgb undone = centerPixel();
+    QVERIFY2(qGreen(undone) > qRed(undone) + 20,
+             qPrintable(QStringLiteral("撤销后未恢复子节点原贴图：center=(%1,%2,%3)")
+                            .arg(qRed(undone)).arg(qGreen(undone)).arg(qBlue(undone))));
+
+    dock.setNode(nullptr);
+}
+
+// 回归：场景树表头必须横向铺满 Dock（名称列 Stretch + 类型列固定 96）。
+// 曾经的缺陷：updateTree()/clearTree() 用 QStandardItemModel::clear() 删掉列，
+// 列数从 0 恢复为 2 时 QHeaderView 重建分区表，把逐列的 Stretch/Fixed 重置为
+// Interactive，两列都回落到默认 100px，右侧留出大片空白。
+void FeatureTest::sceneTreeHeaderFillsWidth()
+{
+    QMainWindow win;
+    auto* dock = new SceneTreeDock(&win);
+    win.addDockWidget(Qt::LeftDockWidgetArea, dock);
+    win.resize(640, 480);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win, 5000));
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    root->setName("root");
+    root->addChild(makeCubeGeode(false));
+
+    auto* view = dock->findChild<QTreeView*>();
+    QVERIFY(view != nullptr);
+    QHeaderView* h = view->header();
+
+    auto verifyLayout = [&](const char* stage) {
+        const int diff = std::abs(h->length() - view->viewport()->width());
+        QVERIFY2(diff <= 1,
+                 qPrintable(QStringLiteral("%1：表头未能铺满 viewport（headerLength=%2 viewportWidth=%3）")
+                                .arg(QString::fromUtf8(stage))
+                                .arg(h->length()).arg(view->viewport()->width())));
+        QVERIFY2(h->sectionResizeMode(0) == QHeaderView::Stretch,
+                 qPrintable(QStringLiteral("%1：名称列不是 Stretch（mode=%2）")
+                                .arg(QString::fromUtf8(stage)).arg(int(h->sectionResizeMode(0)))));
+        QVERIFY2(h->sectionResizeMode(1) == QHeaderView::Fixed,
+                 qPrintable(QStringLiteral("%1：类型列不是 Fixed（mode=%2）")
+                                .arg(QString::fromUtf8(stage)).arg(int(h->sectionResizeMode(1)))));
+        QVERIFY2(h->sectionSize(1) == 96,
+                 qPrintable(QStringLiteral("%1：类型列宽度=%2（期望 96）")
+                                .arg(QString::fromUtf8(stage)).arg(h->sectionSize(1))));
+    };
+
+    dock->updateTree(root.get());
+    QTest::qWait(120);
+    verifyLayout("首次加载");
+
+    // 清空后重新载入（以及切换语言）都会重建模型，列宽布局必须仍然生效
+    dock->clearTree();
+    QTest::qWait(60);
+    dock->updateTree(root.get());
+    QTest::qWait(120);
+    verifyLayout("重建后");
+
+    // Dock 变窄后 Stretch 列跟随视口收缩，仍不出现空白
+    win.resize(420, 480);
+    QTest::qWait(150);
+    verifyLayout("变窄后");
+
+    dock->setParent(nullptr);
+    delete dock;
 }
 
 // A6：变换等比缩放/重置，以及场景页的光照与背景控制是否接线到渲染控件。

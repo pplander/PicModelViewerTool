@@ -52,6 +52,18 @@
 namespace {
 std::map<osg::StateSet*, int> countSceneStateSetShares(osg::Node* sceneRoot);
 bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b);
+
+// 材质预设：Apply Preset 下拉框与「当前材质等于哪个预设」的判定共用一张表
+struct MaterialPreset
+{
+    osg::Vec4 ambient, diffuse, specular, emission;
+    float shininess;
+    float alpha;
+    int blendMode;
+};
+const QHash<QString, MaterialPreset>& materialPresets();
+// 材质当前取值命中的预设名；未命中返回空串
+QString presetNameFor(const osg::Material* mat);
 }
 
 // ============================================================================
@@ -407,7 +419,13 @@ void NodeEditorDock::updateMaterialUI()
     osg::Material* mat = dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL));
 
     m_materialEnabled->setChecked(mat != nullptr);
-    m_presetCombo->setCurrentIndex(0); // Reset preset to None
+
+    // 预设下拉框反映“当前材质取值命中哪个预设”，不能无条件回到 None：
+    // applyPreset() 末尾的 commitMaterialEdit() 会回调本函数，若在此重置索引，
+    // 刚选中的预设文字会立刻被改回 None（用户看到的就是“选了没反应”）。
+    const QString presetName = presetNameFor(mat);
+    const int presetIdx = presetName.isEmpty() ? 0 : m_presetCombo->findData(presetName);
+    m_presetCombo->setCurrentIndex(presetIdx >= 0 ? presetIdx : 0);
 
     if (mat)
     {
@@ -654,6 +672,58 @@ void NodeEditorDock::onMaterialColorClicked(int component)
 }
 
 namespace {
+const QHash<QString, MaterialPreset>& materialPresets()
+{
+    // Classic material presets: Ambient, Diffuse, Specular, Emission, Shininess, Alpha, BlendMode(0=Off,1=Alpha,2=Additive)
+    static const QHash<QString, MaterialPreset> presets = {
+        {"Gold",       {{0.33,0.22,0.03,1}, {0.78,0.57,0.04,1}, {0.99,0.91,0.61,1}, {0,0,0,1}, 27.8f, 1.0f, 0}},
+        {"Silver",     {{0.27,0.27,0.27,1}, {0.78,0.78,0.78,1}, {0.97,0.97,0.97,1}, {0,0,0,1}, 51.2f, 1.0f, 0}},
+        {"Copper",     {{0.33,0.18,0.08,1}, {0.78,0.46,0.18,1}, {0.99,0.81,0.61,1}, {0,0,0,1}, 27.8f, 1.0f, 0}},
+        {"Bronze",     {{0.33,0.22,0.07,1}, {0.71,0.46,0.16,1}, {0.39,0.27,0.17,1}, {0,0,0,1}, 12.8f, 1.0f, 0}},
+        {"Chrome",     {{0.37,0.37,0.37,1}, {0.78,0.78,0.78,1}, {0.97,0.97,0.97,1}, {0,0,0,1}, 76.8f, 1.0f, 0}},
+        {"Ruby",       {{0.35,0.05,0.05,1}, {0.75,0.12,0.12,1}, {0.95,0.55,0.55,1}, {0,0,0,1}, 38.4f, 0.85f, 1}},
+        {"Emerald",    {{0.05,0.35,0.07,1}, {0.12,0.75,0.15,1}, {0.55,0.95,0.55,1}, {0,0,0,1}, 38.4f, 0.85f, 1}},
+        {"Jade",       {{0.06,0.22,0.09,1}, {0.14,0.55,0.19,1}, {0.33,0.72,0.38,1}, {0.04,0.06,0.04,1}, 12.8f, 0.92f, 1}},
+        {"Glass",      {{0.05,0.05,0.08,1}, {0.15,0.18,0.25,1}, {0.75,0.78,0.85,1}, {0.03,0.03,0.05,1}, 76.8f, 0.35f, 1}},
+        {"PlasticRed", {{0.20,0.02,0.02,1}, {0.80,0.05,0.05,1}, {0.60,0.40,0.40,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
+        {"PlasticGreen",{{0.02,0.20,0.02,1}, {0.05,0.80,0.05,1}, {0.40,0.60,0.40,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
+        {"PlasticBlue", {{0.02,0.02,0.20,1}, {0.05,0.05,0.80,1}, {0.40,0.40,0.60,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
+        {"PlasticWhite",{{0.40,0.40,0.40,1}, {0.85,0.85,0.85,1}, {0.90,0.90,0.90,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
+        {"RubberBlack",{{0.02,0.02,0.02,1}, {0.14,0.14,0.14,1}, {0.10,0.10,0.10,1}, {0,0,0,1}, 6.0f, 1.0f, 0}},
+        {"RubberRed",  {{0.05,0.01,0.01,1}, {0.50,0.04,0.04,1}, {0.20,0.06,0.06,1}, {0,0,0,1}, 6.0f, 1.0f, 0}},
+        {"Ceramic",    {{0.20,0.20,0.22,1}, {0.88,0.88,0.90,1}, {0.95,0.95,0.95,1}, {0.05,0.05,0.05,1}, 64.0f, 1.0f, 0}},
+    };
+    return presets;
+}
+
+namespace {
+bool vec4Near(const osg::Vec4& a, const osg::Vec4& b)
+{
+    // 颜色经 QColor 8bit 量化后写回材质，比较时需留出量化误差
+    return std::abs(a.r() - b.r()) < 0.01f && std::abs(a.g() - b.g()) < 0.01f
+        && std::abs(a.b() - b.b()) < 0.01f && std::abs(a.a() - b.a()) < 0.01f;
+}
+} // namespace
+
+QString presetNameFor(const osg::Material* mat)
+{
+    if (!mat) return QString();
+
+    const osg::Vec4 diffuse = mat->getDiffuse(osg::Material::FRONT);
+    for (auto it = materialPresets().cbegin(); it != materialPresets().cend(); ++it)
+    {
+        const MaterialPreset& p = it.value();
+        if (!vec4Near(mat->getAmbient(osg::Material::FRONT), p.ambient)) continue;
+        if (!vec4Near(diffuse, p.diffuse)) continue;
+        if (!vec4Near(mat->getSpecular(osg::Material::FRONT), p.specular)) continue;
+        if (!vec4Near(mat->getEmission(osg::Material::FRONT), p.emission)) continue;
+        if (std::abs(mat->getShininess(osg::Material::FRONT) - p.shininess) > 0.05f) continue;
+        if (std::abs(diffuse.a() - p.alpha) > 0.01f) continue;
+        return it.key();
+    }
+    return QString();
+}
+
 // 统计整棵场景中每个 StateSet 被多少个节点引用：
 // 编辑目标与其他节点共享同一 StateSet 时需写时复制，避免“改一个牵连一片”
 std::map<osg::StateSet*, int> countSceneStateSetShares(osg::Node* sceneRoot)
@@ -1069,37 +1139,12 @@ void NodeEditorDock::commitMaterialEdit()
 
 void NodeEditorDock::applyPreset(const QString& presetName)
 {
-    // Classic material presets: Ambient, Diffuse, Specular, Emission, Shininess, Alpha, BlendMode(0=Off,1=Alpha,2=Additive)
-    struct Preset {
-        osg::Vec4 ambient, diffuse, specular, emission;
-        float shininess;
-        float alpha;
-        int blendMode;
-    };
-
-    static const QHash<QString, Preset> presets = {
-        {"Gold",       {{0.33,0.22,0.03,1}, {0.78,0.57,0.04,1}, {0.99,0.91,0.61,1}, {0,0,0,1}, 27.8f, 1.0f, 0}},
-        {"Silver",     {{0.27,0.27,0.27,1}, {0.78,0.78,0.78,1}, {0.97,0.97,0.97,1}, {0,0,0,1}, 51.2f, 1.0f, 0}},
-        {"Copper",     {{0.33,0.18,0.08,1}, {0.78,0.46,0.18,1}, {0.99,0.81,0.61,1}, {0,0,0,1}, 27.8f, 1.0f, 0}},
-        {"Bronze",     {{0.33,0.22,0.07,1}, {0.71,0.46,0.16,1}, {0.39,0.27,0.17,1}, {0,0,0,1}, 12.8f, 1.0f, 0}},
-        {"Chrome",     {{0.37,0.37,0.37,1}, {0.78,0.78,0.78,1}, {0.97,0.97,0.97,1}, {0,0,0,1}, 76.8f, 1.0f, 0}},
-        {"Ruby",       {{0.35,0.05,0.05,1}, {0.75,0.12,0.12,1}, {0.95,0.55,0.55,1}, {0,0,0,1}, 38.4f, 0.85f, 1}},
-        {"Emerald",    {{0.05,0.35,0.07,1}, {0.12,0.75,0.15,1}, {0.55,0.95,0.55,1}, {0,0,0,1}, 38.4f, 0.85f, 1}},
-        {"Jade",       {{0.06,0.22,0.09,1}, {0.14,0.55,0.19,1}, {0.33,0.72,0.38,1}, {0.04,0.06,0.04,1}, 12.8f, 0.92f, 1}},
-        {"Glass",      {{0.05,0.05,0.08,1}, {0.15,0.18,0.25,1}, {0.75,0.78,0.85,1}, {0.03,0.03,0.05,1}, 76.8f, 0.35f, 1}},
-        {"PlasticRed", {{0.20,0.02,0.02,1}, {0.80,0.05,0.05,1}, {0.60,0.40,0.40,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
-        {"PlasticGreen",{{0.02,0.20,0.02,1}, {0.05,0.80,0.05,1}, {0.40,0.60,0.40,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
-        {"PlasticBlue", {{0.02,0.02,0.20,1}, {0.05,0.05,0.80,1}, {0.40,0.40,0.60,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
-        {"PlasticWhite",{{0.40,0.40,0.40,1}, {0.85,0.85,0.85,1}, {0.90,0.90,0.90,1}, {0,0,0,1}, 32.0f, 1.0f, 0}},
-        {"RubberBlack",{{0.02,0.02,0.02,1}, {0.14,0.14,0.14,1}, {0.10,0.10,0.10,1}, {0,0,0,1}, 6.0f, 1.0f, 0}},
-        {"RubberRed",  {{0.05,0.01,0.01,1}, {0.50,0.04,0.04,1}, {0.20,0.06,0.06,1}, {0,0,0,1}, 6.0f, 1.0f, 0}},
-        {"Ceramic",    {{0.20,0.20,0.22,1}, {0.88,0.88,0.90,1}, {0.95,0.95,0.95,1}, {0.05,0.05,0.05,1}, 64.0f, 1.0f, 0}},
-    };
-
+    // 预设值集中定义在 materialPresets()：预设下拉框也靠它反推当前材质命中的预设
+    const auto& presets = materialPresets();
     auto it = presets.find(presetName);
     if (it == presets.end()) return;
 
-    const Preset& p = it.value();
+    const MaterialPreset& p = it.value();
 
     // 设置控件值（抑制信号），随后统一走实时预览 + 立即提交
     m_updatingMaterial = true;

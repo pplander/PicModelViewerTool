@@ -156,6 +156,13 @@ TextureCommand::TextureCommand(osg::Node* node, osg::Texture2D* oldTex, osg::Tex
     , m_newTexture(newTex)
 {
     setText(newTex ? QObject::tr("Change Texture") : QObject::tr("Remove Texture"));
+
+    // 记录 unit-0 纹理开关的原始状态（无记录时 getTextureMode 返回 INHERIT）
+    if (m_node.valid())
+    {
+        if (osg::StateSet* ss = m_node->getStateSet())
+            m_oldMode = ss->getTextureMode(0, GL_TEXTURE_2D);
+    }
 }
 
 void TextureCommand::undo()
@@ -173,11 +180,44 @@ void TextureCommand::applyTexture(osg::Texture2D* tex)
     if (!m_node.valid())
         return;
 
-    osg::StateSet* ss = m_node->getOrCreateStateSet();
+    // 只读路径：移除操作不应凭空创建 StateSet
+    osg::StateSet* ss = m_node->getStateSet();
+    if (!ss)
+    {
+        if (!tex) return;
+        ss = m_node->getOrCreateStateSet();
+    }
+
     if (tex)
-        ss->setTextureAttributeAndModes(0, tex, osg::StateAttribute::ON);
+    {
+        if (tex == m_oldTexture.get())
+        {
+            // 撤销回原贴图：按快照还原开关，不把 OVERRIDE 留给场景
+            ss->setTextureAttribute(0, tex);
+            if (m_oldMode == osg::StateAttribute::INHERIT)
+                ss->removeTextureMode(0, GL_TEXTURE_2D);
+            else
+                ss->setTextureMode(0, GL_TEXTURE_2D, m_oldMode);
+        }
+        else
+        {
+            // 必须带 OVERRIDE：模型子节点/几何体普遍自带 Texture2D，普通 ON
+            // 会被子级属性遮蔽，表现为“面板里选了贴图，模型却毫无变化”。
+            // 带 OVERRIDE 后该贴图会覆盖整棵子树（子节点显式 PROTECTED 除外）。
+            ss->setTextureAttributeAndModes(
+                0, tex, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+        }
+    }
     else
+    {
         ss->removeTextureAttribute(0, osg::StateAttribute::TEXTURE);
+        // 同时清理/还原 unit-0 纹理开关，否则残留的 ON/OVERRIDE 会让子节点
+        // 继续采样已经移除的贴图
+        if (m_oldMode == osg::StateAttribute::INHERIT)
+            ss->removeTextureMode(0, GL_TEXTURE_2D);
+        else
+            ss->setTextureMode(0, GL_TEXTURE_2D, m_oldMode);
+    }
 }
 
 // ============================================================================

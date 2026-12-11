@@ -1826,55 +1826,55 @@
         <translation>Edit Transform</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="133"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="145"/>
         <source>Enable Material</source>
         <translation>Enable Material</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="147"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="152"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="157"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="162"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="159"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="164"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="169"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="174"/>
         <source>Click to Pick</source>
         <translation>Click to Pick</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="142"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="150"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="154"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="162"/>
         <source>Ambient</source>
         <translation>Ambient</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="143"/>
         <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="155"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="167"/>
         <source>Diffuse</source>
         <translation>Diffuse</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="144"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="160"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="156"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="172"/>
         <source>Specular</source>
         <translation>Specular</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="141"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="165"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="153"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="177"/>
         <source>Emission</source>
         <translation>Emission</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="172"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="184"/>
         <source>Shininess</source>
         <translation>Shininess</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="186"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="198"/>
         <source>Alpha</source>
         <translation>Alpha</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="140"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="199"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="152"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="211"/>
         <source>Off</source>
         <translation>Off</translation>
     </message>
@@ -1884,258 +1884,258 @@
         <translation>Mesh</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="86"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="98"/>
         <source>Material Presets</source>
         <translation>Material Presets</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="92"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="104"/>
         <source>None</source>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="93"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="105"/>
         <source>Gold</source>
         <translation>Gold</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="94"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="106"/>
         <source>Silver</source>
         <translation>Silver</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="95"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="107"/>
         <source>Copper</source>
         <translation>Copper</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="96"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="108"/>
         <source>Bronze</source>
         <translation>Bronze</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="97"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="109"/>
         <source>Chrome</source>
         <translation>Chrome</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="98"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="110"/>
         <source>Ruby</source>
         <translation>Ruby</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="99"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="111"/>
         <source>Emerald</source>
         <translation>Emerald</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="100"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="112"/>
         <source>Jade</source>
         <translation>Jade</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="101"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="113"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="102"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="114"/>
         <source>Plastic Red</source>
         <translation>Plastic Red</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="103"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="115"/>
         <source>Plastic Green</source>
         <translation>Plastic Green</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="104"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="116"/>
         <source>Plastic Blue</source>
         <translation>Plastic Blue</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="105"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="117"/>
         <source>Plastic White</source>
         <translation>Plastic White</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="106"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="118"/>
         <source>Rubber Black</source>
         <translation>Rubber Black</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="107"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="119"/>
         <source>Rubber Red</source>
         <translation>Rubber Red</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="108"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="120"/>
         <source>Ceramic</source>
         <translation>Ceramic</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="109"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="121"/>
         <source>Preset</source>
         <translation>Preset</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="116"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="128"/>
         <source>Scope</source>
         <translation>Scope</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="121"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="133"/>
         <source>This Node Only</source>
         <translation>This Node Only</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="122"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="134"/>
         <source>Entire Subtree</source>
         <translation>Entire Subtree</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="123"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="135"/>
         <source>Apply To</source>
         <translation>Apply To</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="129"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="141"/>
         <source>Material Properties</source>
         <translation>Material Properties</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="139"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="151"/>
         <source>Ambient and Diffuse</source>
         <translation>Ambient and Diffuse</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="145"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="157"/>
         <source>Color Mode</source>
         <translation>Color Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="193"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="205"/>
         <source>Transparency</source>
         <translation>Transparency</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="200"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="212"/>
         <source>Standard Alpha</source>
         <translation>Standard Alpha</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="201"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="213"/>
         <source>Additive</source>
         <translation>Additive</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="202"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="214"/>
         <source>Blend Mode</source>
         <translation>Blend Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="204"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="216"/>
         <source>Depth Write</source>
         <translation>Depth Write</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="214"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="226"/>
         <source>Rendering Options</source>
         <translation>Rendering Options</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="220"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="232"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="221"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="233"/>
         <source>Off (Two-Sided)</source>
         <translation>Off (Two-Sided)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="222"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="234"/>
         <source>Front</source>
         <translation>Front</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="223"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="235"/>
         <source>Front and Back</source>
         <translation>Front and Back</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="224"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="236"/>
         <source>Cull Face</source>
         <translation>Cull Face</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="228"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="240"/>
         <source>Smooth</source>
         <translation>Smooth</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="229"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="241"/>
         <source>Flat</source>
         <translation>Flat</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="230"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="242"/>
         <source>Shade Model</source>
         <translation>Shade Model</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="234"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="246"/>
         <source>Fill</source>
         <translation>Fill</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="235"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="247"/>
         <source>Wireframe</source>
         <translation>Wireframe</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="236"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="248"/>
         <source>Point</source>
         <translation>Point</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="237"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="249"/>
         <source>Polygon Mode</source>
         <translation>Polygon Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="245"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="257"/>
         <source>Line Width</source>
         <translation>Line Width</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="253"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="265"/>
         <source>Point Size</source>
         <translation>Point Size</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="268"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="280"/>
         <source>F:</source>
         <translation>F:</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="270"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="282"/>
         <source>U:</source>
         <translation>U:</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="272"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="284"/>
         <source>Polygon Offset</source>
         <translation>Polygon Offset</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="610"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="628"/>
         <source>Select Color</source>
         <translation>Select Color</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1053"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1059"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1123"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1129"/>
         <source>Change Material</source>
         <translation>Change Material</translation>
     </message>
@@ -2255,6 +2255,7 @@
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDockTexture.cpp" line="464"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="861"/>
         <source>Model has no native UV on %1 geometry; planar UVs were auto-generated. Scaling may look stretched on non-planar shapes.</source>
         <translation>Model has no native UV on %1 geometry; planar UVs were auto-generated. Scaling may look stretched on non-planar shapes.</translation>
     </message>
@@ -2269,24 +2270,29 @@
         <translation>No Preview</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="699"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="792"/>
         <source>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</source>
         <translation>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="700"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="793"/>
         <source>Select Texture</source>
         <translation>Select Texture</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="725"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="818"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="725"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="818"/>
         <source>Failed to load texture: %1</source>
         <translation>Failed to load texture: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="848"/>
+        <source>Change Texture</source>
+        <translation type="unfinished">Change Texture</translation>
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="63"/>
@@ -3298,42 +3304,42 @@ Triangles: %2</translation>
         <translation>Remove Texture</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="193"/>
+        <location filename="../src/commands/EditCommand.cpp" line="233"/>
         <source>Show Node</source>
         <translation>Show Node</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="193"/>
+        <location filename="../src/commands/EditCommand.cpp" line="233"/>
         <source>Hide Node</source>
         <translation>Hide Node</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="233"/>
+        <location filename="../src/commands/EditCommand.cpp" line="273"/>
         <source>Wrap with Transform</source>
         <translation>Wrap with Transform</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="279"/>
+        <location filename="../src/commands/EditCommand.cpp" line="319"/>
         <source>Delete Node</source>
         <translation>Delete Node</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="303"/>
+        <location filename="../src/commands/EditCommand.cpp" line="343"/>
         <source>Duplicate Node</source>
         <translation>Duplicate Node</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="390"/>
+        <location filename="../src/commands/EditCommand.cpp" line="430"/>
         <source>Change Texture Wrap/Filter</source>
         <translation>Change Texture Wrap/Filter</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="421"/>
+        <location filename="../src/commands/EditCommand.cpp" line="461"/>
         <source>Change UV Scale/Offset</source>
         <translation>Change UV Scale/Offset</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="456"/>
+        <location filename="../src/commands/EditCommand.cpp" line="496"/>
         <source>Simplify Mesh (%1%)</source>
         <translation>Simplify Mesh (%1%)</translation>
     </message>
@@ -3479,26 +3485,24 @@ Triangles: %2</translation>
     <name>SceneTreeDock</name>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="21"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="132"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="148"/>
         <source>Scene Tree</source>
         <translation>Scene Tree</translation>
     </message>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="30"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="83"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="125"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="79"/>
         <source>Node</source>
         <translation>Node</translation>
     </message>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="30"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="83"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="125"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="80"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="199"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="215"/>
         <source>(unnamed)</source>
         <translation>(unnamed)</translation>
     </message>

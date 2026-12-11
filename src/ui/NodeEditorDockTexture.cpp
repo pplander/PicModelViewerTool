@@ -691,6 +691,99 @@ void NodeEditorDock::updateTextureUI()
     m_updatingTexture = false;
 }
 
+namespace {
+// 为目标子树中缺少 UV 的 Geometry 规划平面 UV（局部 XY 包围盒归一化）。
+// 只收集可撤销快照、不直接改写几何：由 UVTransformCommand::redo 统一应用，
+// 保证一次撤销就能连贴图带 UV 一起回滚。
+struct PlanarUVPlan
+{
+    std::vector<UVTransformCommand::GeometryUVSnapshot> snapshots;
+    int generated = 0; // 真正新生成（而非借用其他纹理单元）的几何体数量
+};
+
+PlanarUVPlan planPlanarTexCoords(osg::Node* node)
+{
+    PlanarUVPlan plan;
+    if (!node) return plan;
+
+    struct Collector : public osg::NodeVisitor
+    {
+        Collector() : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+        {
+            // 隐藏子树也要处理，否则贴图切到可见状态后仍然看不到
+            setNodeMaskOverride(0xFFFFFFFFu);
+        }
+
+        void handle(osg::Geometry* geom)
+        {
+            if (!geom) return;
+            if (osg::Array* tc = geom->getTexCoordArray(0))
+            {
+                if (tc->getNumElements() > 0) return; // 已有 UV，保持原样
+            }
+
+            osg::ref_ptr<osg::Array> generated;
+
+            // 其他纹理单元上的 UV 借用为 unit 0（与 UV 缩放逻辑一致）
+            for (unsigned u = 1; u < 8 && !generated.valid(); ++u)
+            {
+                if (osg::Array* alt = geom->getTexCoordArray(u))
+                {
+                    if (alt->getNumElements() > 0) generated = alt;
+                }
+            }
+
+            if (!generated.valid())
+            {
+                auto* pos = dynamic_cast<osg::Vec3Array*>(geom->getVertexArray());
+                if (!pos || pos->empty()) return;
+                osg::BoundingBox bb;
+                for (const auto& p : *pos) bb.expandBy(p);
+                const float dx = std::max(bb.xMax() - bb.xMin(), 1e-6f);
+                const float dy = std::max(bb.yMax() - bb.yMin(), 1e-6f);
+                osg::ref_ptr<osg::Vec2Array> gen = new osg::Vec2Array;
+                gen->reserve(pos->size());
+                for (const auto& p : *pos)
+                {
+                    gen->push_back(osg::Vec2((p.x() - bb.xMin()) / dx,
+                                             (p.y() - bb.yMin()) / dy));
+                }
+                generated = gen.get();
+                ++generatedCount;
+            }
+
+            UVTransformCommand::GeometryUVSnapshot snap;
+            snap.geometry = geom;
+            snap.before = nullptr; // 修改前无 unit-0 UV
+            snap.after = generated;
+            snapshots.push_back(std::move(snap));
+        }
+
+        void apply(osg::Geode& g) override
+        {
+            for (unsigned i = 0; i < g.getNumDrawables(); ++i)
+                handle(dynamic_cast<osg::Geometry*>(g.getDrawable(i)));
+            // 不 traverse：避免裸 Geometry 分支重复处理同一个几何体
+        }
+        void apply(osg::Node& n) override
+        {
+            if (auto* geom = dynamic_cast<osg::Geometry*>(&n))
+                handle(geom);
+            traverse(n);
+        }
+
+        std::vector<UVTransformCommand::GeometryUVSnapshot> snapshots;
+        int generatedCount = 0;
+    };
+
+    Collector collector;
+    node->accept(collector);
+    plan.snapshots = std::move(collector.snapshots);
+    plan.generated = collector.generatedCount;
+    return plan;
+}
+} // namespace
+
 void NodeEditorDock::browseTexture()
 {
     osg::Node* node = effectiveNode();
@@ -752,7 +845,25 @@ void NodeEditorDock::browseTexture()
         newTex->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
     }
 
+    m_undoStack->beginMacro(tr("Change Texture"));
     m_undoStack->push(new TextureCommand(node, oldTex, newTex.get()));
+
+    // 模型若完全没有 UV，贴图采样恒为 (0,0)，换成什么图都“看不出变化”。
+    // 这里为缺少 UV 的几何体自动生成平面 UV，与贴图放进同一个宏，撤销一次全回滚。
+    const PlanarUVPlan uvPlan = planPlanarTexCoords(node);
+    if (!uvPlan.snapshots.empty())
+        m_undoStack->push(new UVTransformCommand(uvPlan.snapshots));
+    m_undoStack->endMacro();
+
+    if (uvPlan.generated > 0 && m_uvScaleHint)
+    {
+        m_uvScaleHint->setText(
+            tr("Model has no native UV on %1 geometry; planar UVs were "
+               "auto-generated. Scaling may look stretched on non-planar shapes.")
+                .arg(uvPlan.generated));
+        m_uvScaleHint->show();
+    }
+
     m_textureEnabled->setChecked(true);
     updateTextureUI();
 }

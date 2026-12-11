@@ -1761,7 +1761,7 @@
         <location filename="../src/ui/NodeEditorDock.cpp" line="55"/>
         <location filename="../src/ui/NodeEditorDock.cpp" line="147"/>
         <source>Node Editor</source>
-        <translation>节点</translation>
+        <translation>模型编辑</translation>
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDock.cpp" line="131"/>
@@ -1834,55 +1834,55 @@
         <translation>编辑变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="133"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="145"/>
         <source>Enable Material</source>
         <translation>启用材质</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="147"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="152"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="157"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="162"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="159"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="164"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="169"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="174"/>
         <source>Click to Pick</source>
         <translation>点击选择</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="142"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="150"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="154"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="162"/>
         <source>Ambient</source>
         <translation>环境光</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="143"/>
         <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="155"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="167"/>
         <source>Diffuse</source>
         <translation>漫反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="144"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="160"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="156"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="172"/>
         <source>Specular</source>
         <translation>镜面反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="141"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="165"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="153"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="177"/>
         <source>Emission</source>
         <translation>自发光</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="172"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="184"/>
         <source>Shininess</source>
         <translation>光泽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="186"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="198"/>
         <source>Alpha</source>
         <translation>透明度</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="140"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="199"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="152"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="211"/>
         <source>Off</source>
         <translation>关</translation>
     </message>
@@ -1892,258 +1892,258 @@
         <translation>网格</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="86"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="98"/>
         <source>Material Presets</source>
         <translation>材质预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="92"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="104"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="93"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="105"/>
         <source>Gold</source>
         <translation>金色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="94"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="106"/>
         <source>Silver</source>
         <translation>银色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="95"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="107"/>
         <source>Copper</source>
         <translation>铜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="96"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="108"/>
         <source>Bronze</source>
         <translation>青铜</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="97"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="109"/>
         <source>Chrome</source>
         <translation>铬色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="98"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="110"/>
         <source>Ruby</source>
         <translation>红宝石</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="99"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="111"/>
         <source>Emerald</source>
         <translation>祖母绿</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="100"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="112"/>
         <source>Jade</source>
         <translation>翡翠</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="101"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="113"/>
         <source>Glass</source>
         <translation>玻璃</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="102"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="114"/>
         <source>Plastic Red</source>
         <translation>塑料红</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="103"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="115"/>
         <source>Plastic Green</source>
         <translation>塑料绿</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="104"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="116"/>
         <source>Plastic Blue</source>
         <translation>塑料蓝</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="105"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="117"/>
         <source>Plastic White</source>
         <translation>塑料白</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="106"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="118"/>
         <source>Rubber Black</source>
         <translation>橡胶黑</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="107"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="119"/>
         <source>Rubber Red</source>
         <translation>橡胶红</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="108"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="120"/>
         <source>Ceramic</source>
         <translation>陶瓷</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="109"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="121"/>
         <source>Preset</source>
         <translation>预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="116"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="128"/>
         <source>Scope</source>
         <translation>范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="121"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="133"/>
         <source>This Node Only</source>
         <translation>仅此节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="122"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="134"/>
         <source>Entire Subtree</source>
         <translation>整个子树</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="123"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="135"/>
         <source>Apply To</source>
         <translation>应用范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="129"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="141"/>
         <source>Material Properties</source>
         <translation>材质属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="139"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="151"/>
         <source>Ambient and Diffuse</source>
         <translation>环境光与漫反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="145"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="157"/>
         <source>Color Mode</source>
         <translation>颜色模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="193"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="205"/>
         <source>Transparency</source>
         <translation>透明</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="200"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="212"/>
         <source>Standard Alpha</source>
         <translation>标准透明</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="201"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="213"/>
         <source>Additive</source>
         <translation>叠加</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="202"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="214"/>
         <source>Blend Mode</source>
         <translation>混合模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="204"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="216"/>
         <source>Depth Write</source>
         <translation>深度写入</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="214"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="226"/>
         <source>Rendering Options</source>
         <translation>渲染选项</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="220"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="232"/>
         <source>Back</source>
         <translation>背面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="221"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="233"/>
         <source>Off (Two-Sided)</source>
         <translation>关闭（双面）</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="222"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="234"/>
         <source>Front</source>
         <translation>正面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="223"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="235"/>
         <source>Front and Back</source>
         <translation>正面和背面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="224"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="236"/>
         <source>Cull Face</source>
         <translation>裁剪面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="228"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="240"/>
         <source>Smooth</source>
         <translation>平滑</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="229"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="241"/>
         <source>Flat</source>
         <translation>平面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="230"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="242"/>
         <source>Shade Model</source>
         <translation>着色模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="234"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="246"/>
         <source>Fill</source>
         <translation>填充</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="235"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="247"/>
         <source>Wireframe</source>
         <translation>线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="236"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="248"/>
         <source>Point</source>
         <translation>点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="237"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="249"/>
         <source>Polygon Mode</source>
         <translation>多边形模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="245"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="257"/>
         <source>Line Width</source>
         <translation>线宽</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="253"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="265"/>
         <source>Point Size</source>
         <translation>点大小</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="268"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="280"/>
         <source>F:</source>
         <translation>F:</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="270"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="282"/>
         <source>U:</source>
         <translation>U:</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="272"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="284"/>
         <source>Polygon Offset</source>
         <translation>多边形偏移</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="610"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="628"/>
         <source>Select Color</source>
         <translation>选择颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1053"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1059"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1123"/>
+        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1129"/>
         <source>Change Material</source>
         <translation>修改材质</translation>
     </message>
@@ -2263,6 +2263,7 @@
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDockTexture.cpp" line="464"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="861"/>
         <source>Model has no native UV on %1 geometry; planar UVs were auto-generated. Scaling may look stretched on non-planar shapes.</source>
         <translation>模型在 %1 个几何体上没有原生 UV，已自动生成平面 UV。非平面形状上可能出现拉伸。</translation>
     </message>
@@ -2277,24 +2278,29 @@
         <translation>无预览</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="699"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="792"/>
         <source>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</source>
         <translation>图片文件 (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="700"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="793"/>
         <source>Select Texture</source>
         <translation>选择纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="725"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="818"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="725"/>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="818"/>
         <source>Failed to load texture: %1</source>
         <translation>纹理加载失败：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="848"/>
+        <source>Change Texture</source>
+        <translation type="unfinished">修改纹理</translation>
     </message>
     <message>
         <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="63"/>
@@ -3306,42 +3312,42 @@ Triangles: %2</source>
         <translation>移除纹理</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="193"/>
+        <location filename="../src/commands/EditCommand.cpp" line="233"/>
         <source>Show Node</source>
         <translation>显示节点</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="193"/>
+        <location filename="../src/commands/EditCommand.cpp" line="233"/>
         <source>Hide Node</source>
         <translation>隐藏节点</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="233"/>
+        <location filename="../src/commands/EditCommand.cpp" line="273"/>
         <source>Wrap with Transform</source>
         <translation>包装为变换节点</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="279"/>
+        <location filename="../src/commands/EditCommand.cpp" line="319"/>
         <source>Delete Node</source>
         <translation>删除节点</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="303"/>
+        <location filename="../src/commands/EditCommand.cpp" line="343"/>
         <source>Duplicate Node</source>
         <translation>复制节点</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="390"/>
+        <location filename="../src/commands/EditCommand.cpp" line="430"/>
         <source>Change Texture Wrap/Filter</source>
         <translation>修改纹理包裹/过滤</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="421"/>
+        <location filename="../src/commands/EditCommand.cpp" line="461"/>
         <source>Change UV Scale/Offset</source>
         <translation>更改 UV 缩放/偏移</translation>
     </message>
     <message>
-        <location filename="../src/commands/EditCommand.cpp" line="456"/>
+        <location filename="../src/commands/EditCommand.cpp" line="496"/>
         <source>Simplify Mesh (%1%)</source>
         <translation>简化网格 (%1%)</translation>
     </message>
@@ -3487,26 +3493,24 @@ Triangles: %2</source>
     <name>SceneTreeDock</name>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="21"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="132"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="148"/>
         <source>Scene Tree</source>
         <translation>场景树</translation>
     </message>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="30"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="83"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="125"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="79"/>
         <source>Node</source>
         <translation>节点</translation>
     </message>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="30"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="83"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="125"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="80"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="199"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="215"/>
         <source>(unnamed)</source>
         <translation>(未命名)</translation>
     </message>

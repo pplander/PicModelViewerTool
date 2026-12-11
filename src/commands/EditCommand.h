@@ -108,6 +108,9 @@ private:
     osg::observer_ptr<osg::Node> m_node;
     osg::ref_ptr<osg::Texture2D> m_oldTexture;
     osg::ref_ptr<osg::Texture2D> m_newTexture;
+    // unit-0 GL_TEXTURE_2D 的原始开关状态（无记录时为 INHERIT），
+    // 撤销时需要精确还原，避免残留 ON/OVERRIDE 改变整棵子树的贴图行为
+    osg::StateAttribute::GLModeValue m_oldMode = osg::StateAttribute::INHERIT;
 };
 
 // ---------------------------------------------------------------------------

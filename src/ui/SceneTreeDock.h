@@ -27,6 +27,11 @@ protected:
 
 private:
     void setupUI();
+    // 列宽布局：名称列 Stretch 占满、类型列固定宽度。模型列数变化会把
+    // 逐列模式重置为 Interactive，所以每次重建表头后都要重新应用
+    void applyHeaderLayout();
+    // 清空行并刷新表头文本（保留列，避免 QHeaderView 重建分区表）
+    void resetModel();
     void buildTree(const osg::Node* node, QStandardItem* parentItem);
     void onItemClicked(const QModelIndex& index);
     QModelIndex findIndexForNode(osg::Node* node, const QModelIndex& parent = QModelIndex()) const;
