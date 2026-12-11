@@ -125,9 +125,10 @@ jobs:
           cmake --build build --config Release --parallel
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # Features 用例需要真实 OpenGL 上下文，托管 runner 无 GPU，单独在本地跑
+      # 功能用例（Loader/Render/Viewers/NodeEditor/MainWindow）需要真实
+      # OpenGL 上下文，托管 runner 无 GPU，单独在本地跑
       - name: Run tests (headless suites)
         shell: pwsh
         run: |
-          ctest --test-dir build -C Release --output-on-failure -E Features
+          ctest --test-dir build -C Release --output-on-failure -E "^(Loader|Render|Viewers|NodeEditor|MainWindow)$"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

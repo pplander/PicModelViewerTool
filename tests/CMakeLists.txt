@@ -48,6 +48,8 @@ foreach(_pair IN LISTS _mv_feature_tests)
         FeatureTestBase.h
         FeatureTestSupport.h
         ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+    # 翻译资源取自构建产物 .qm（与主程序一致），不再依赖源码目录
+    modelviewer_embed_translations(${_target})
     target_link_libraries(${_target} PRIVATE modelviewer_ui Qt6::Test)
     # 用例内直接用 GDAL C++ API 造一张 GeoTIFF（栅格异步加载）
     target_include_directories(${_target} PRIVATE ${GDAL_INCLUDE_DIR}

@@ -362,29 +362,37 @@ if(WIN32)
     list(APPEND APP_SOURCES "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
 endif()
 
-qt_add_executable(PicModelViewerTool ${APP_SOURCES} ${QM_FILES})
+qt_add_executable(PicModelViewerTool ${APP_SOURCES})
 
-# 翻译资源嵌入的是源码目录 translations/*.qm（见 resources.qrc）。构建时
-# 由 qt_create_translation 生成到 build/ 目录，过去必须手动 lrelease 才能
-# 让界面文字更新。这里在编译资源之前把新生成的 .qm 同步回源码目录，
-# 使“改 .ts → 直接构建”即可生效。
-if(Qt6LinguistTools_FOUND AND QM_FILES)
-    set(MODELVIEWER_SYNCED_QM "")
-    foreach(_qm ${QM_FILES})
+# 翻译资源：直接把 qt_create_translation 生成到构建目录的 .qm 编进目标，
+# 运行时仍按 :/translations/ModelViewer_xx.qm 取用。这样既不需要手动
+# lrelease，也不会在构建过程中回写受版本管理的 translations/ 目录。
+# 若环境里没有 Qt Linguist（qt_create_translation 不可用），退回到源码
+# 目录里已提交的 .qm，保证界面翻译不至于完全失效。
+function(modelviewer_embed_translations _target)
+    set(_qm_files ${QM_FILES})
+    if(NOT _qm_files)
+        file(GLOB _qm_files "${CMAKE_SOURCE_DIR}/translations/*.qm")
+    endif()
+    if(NOT _qm_files)
+        message(WARNING "没有可嵌入的 .qm 翻译文件：${_target} 的多语言功能将不可用")
+        return()
+    endif()
+
+    # .qm 生成在构建目录，不在目标源目录下，必须显式给资源别名，
+    # 才能以 :/translations/ModelViewer_xx.qm 访问
+    foreach(_qm ${_qm_files})
         get_filename_component(_qm_name "${_qm}" NAME)
-        set(_qm_dest "${CMAKE_CURRENT_SOURCE_DIR}/translations/${_qm_name}")
-        add_custom_command(
-            OUTPUT "${_qm_dest}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_qm}" "${_qm_dest}"
-            DEPENDS "${_qm}"
-            COMMENT "Syncing ${_qm_name} into source translations/"
-            VERBATIM
-        )
-        list(APPEND MODELVIEWER_SYNCED_QM "${_qm_dest}")
+        set_source_files_properties("${_qm}" PROPERTIES QT_RESOURCE_ALIAS "${_qm_name}")
     endforeach()
-    add_custom_target(sync_translations DEPENDS ${MODELVIEWER_SYNCED_QM})
-    add_dependencies(PicModelViewerTool sync_translations)
-endif()
+
+    qt_add_resources(${_target} "translations"
+        PREFIX "/translations"
+        FILES ${_qm_files}
+    )
+endfunction()
+
+modelviewer_embed_translations(PicModelViewerTool)
 
 target_link_libraries(PicModelViewerTool PRIVATE modelviewer_ui)
 

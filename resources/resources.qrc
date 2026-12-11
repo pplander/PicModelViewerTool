@@ -1,7 +1,5 @@
 <RCC>
     <qresource prefix="/">
-        <file alias="translations/ModelViewer_zh_CN.qm">../translations/ModelViewer_zh_CN.qm</file>
-        <file alias="translations/ModelViewer_en.qm">../translations/ModelViewer_en.qm</file>
         <file alias="style/dark.qss">style/dark.qss</file>
         <file alias="style/light.qss">style/light.qss</file>
         <file alias="style/nord.qss">style/nord.qss</file>

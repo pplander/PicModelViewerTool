@@ -61,7 +61,7 @@ PicModelViewerTool/
 ├── README.md
 ├── .github/workflows/         # CI（编译 + 单测 + 格式检查）
 ├── resources/                 # 图标 / QSS / qrc
-├── translations/              # ts / qm 翻译资源（.qm 由构建同步生成）
+├── translations/              # ts 翻译源（.qm 由构建生成并直接嵌入，见下）
 ├── tests/                     # QTest 自动化测试
 └── src/
     ├── main.cpp
@@ -97,9 +97,13 @@ cmake --build build --config Release
 构建产物：`build/bin/Release/PicModelViewerTool.exe`
 
 构建过程会自动：
-- 调用 `lupdate` / `lrelease` 生成 `.qm` 翻译文件；
-- 把 `.qm` 同步回源码目录 `translations/`，使 `resources.qrc` 嵌入的始终是最新翻译；
+- 调用 `lupdate` / `lrelease` 把 `.ts` 生成到构建目录，并把构建出来的 `.qm`
+  直接编译进可执行文件（运行时从 `:/translations/` 取用，**不再回写源码目录**，
+  改完 `.ts` 直接构建即可生效）；
 - 复制 OSG dll、`osgPlugins-3.6.5` 插件目录、Assimp dll 到输出目录。
+
+> 若本机 Qt 未附带 Linguist 工具（无 `qt_create_translation`），构建会退回
+> 嵌入 `translations/` 下已提交的 `.qm`，此时才需要手动跑 `lrelease`。
 
 ### 运行
 直接运行 `build/bin/Release/PicModelViewerTool.exe`，可通过命令行参数或拖拽打开模型文件。
@@ -108,16 +112,21 @@ cmake --build build --config Release
 单元测试开关 `MODELVIEWER_BUILD_TESTS` 默认开启，可用 `-DMODELVIEWER_BUILD_TESTS=OFF` 关闭。
 
 ```powershell
-# 构建测试目标
+# 构建测试目标（基础用例）
 cmake --build build --config Release --target tst_formatregistry tst_pathutils `
-    tst_settingsservice tst_pipeline tst_features
+    tst_settingsservice tst_logger tst_pipeline
 
-# 运行全部测试（含真实 OpenGL 上下文的 Features 用例约需数分钟）
+# 构建需要真实 OpenGL 上下文的功能用例
+cmake --build build --config Release --target tst_loader tst_render `
+    tst_viewers tst_nodeeditor tst_mainwindow
+
+# 运行全部测试（10 个用例，含 GL 用例约需 40 秒）
 ctest --test-dir build -C Release --output-on-failure
 
-# 只跑某个测试或某个用例
+# 只跑某个用例（ctest 名：FormatRegistry / PathUtils / SettingsService /
+# Logger / Pipeline / Loader / Render / Viewers / NodeEditor / MainWindow）
 ctest --test-dir build -C Release -R SettingsService --output-on-failure
-build/tests/Release/tst_features.exe widgetSelection
+build/tests/Release/tst_mainwindow.exe preferencesDialogRoundTrip
 ```
 
 `ctest` 已通过 `ENVIRONMENT` / `ENVIRONMENT_MODIFICATION` 自动注入 Qt、OSG、Assimp、GDAL 的 DLL 与数据目录，直接命令行运行测试程序时需自行把这些目录加入 `PATH`。
