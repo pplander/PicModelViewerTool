@@ -1,4 +1,6 @@
 ﻿#include "render/OSGWidget.h"
+#include "render/HighlightBuilder.h"
+#include "render/PickService.h"
 #include "render/PreProcessManager.h"
 #include "render/PostProcessManager.h"
 
@@ -1336,61 +1338,11 @@ void OSGWidget::sendOSGKeyEvent(int key)
 osg::ref_ptr<osgUtil::LineSegmentIntersector>
 OSGWidget::intersectSceneAt(int x, int y) const
 {
-    if (!m_viewer || !m_sceneContent.valid()) return nullptr;
-    osg::Camera* camera = m_viewer->getCamera();
-    if (!camera || !camera->getViewport()) return nullptr;
-
-    // 手工把窗口坐标（像素，原点左下）反投影成世界射线，再直接从内容根
-    // 遍历。这条路径不依赖进入相机：后处理开启时内容挂在 RTT 相机下，
-    // 从相机进入的嵌套转换实测会得到空求交。
-    const qreal dpr = devicePixelRatioF();
-    const double px = x * dpr;
-    const double py = height() * dpr - y * dpr; // flip Y for OpenGL
-
-    // 与 OSG 内部 clone 的矩阵堆叠顺序保持一致：window → projection → view
-    osg::Matrixd matrix;
-    matrix.preMult(camera->getViewport()->computeWindowMatrix());
-    matrix.preMult(camera->getProjectionMatrix());
-    matrix.preMult(camera->getViewMatrix());
-    osg::Matrixd inverse;
-    inverse.invert(matrix);
-
-    // 不要直接用窗口 z=1（远平面）反投影：远平面点在齐次除法后会出现
-    // “除零”，端点方向可能翻向反面，因此用 z=0（近平面）与 z=0.5 两个
-    // 有限深度点确定射线方向。
-    const osg::Vec3d nearPoint = osg::Vec3d(px, py, 0.0) * inverse;
-    const osg::Vec3d midPoint  = osg::Vec3d(px, py, 0.5) * inverse;
-    osg::Vec3d direction = midPoint - nearPoint;
-    const double dirLength = direction.length();
-    if (dirLength < 1e-12) return nullptr;
-    direction *= 1.0 / dirLength;
-
-    // 起点取相机眼点而不是近平面：自动近远平面会把 near 收紧到模型表面，
-    // 从近平面出发时进入面的交点比率恰好为 0 而被丢弃，最终会把“背面”
-    // 当成首次命中（坐标显示错误）。透视投影下眼点→近平面点即视线方向。
-    osg::Vec3d rayOrigin = nearPoint;
-    {
-        double fovy = 0.0, aspect = 1.0, zNear = 0.0, zFar = 0.0;
-        if (camera->getProjectionMatrixAsPerspective(fovy, aspect, zNear, zFar))
-        {
-            osg::Vec3d eye, lookCenter, lookUp;
-            camera->getViewMatrix().getLookAt(eye, lookCenter, lookUp, 1.0);
-            rayOrigin = eye;
-        }
-    }
-
-    const osg::BoundingSphere sceneBound = m_sceneContent->getBound();
-    const double farDistance = std::max(1000.0, static_cast<double>(sceneBound.radius()) * 100.0)
-                               + (rayOrigin - sceneBound.center()).length();
-    const osg::Vec3d farPoint = rayOrigin + direction * farDistance;
-
-    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector =
-        new osgUtil::LineSegmentIntersector(rayOrigin, farPoint);
-    osgUtil::IntersectionVisitor iv(intersector.get());
-    iv.setTraversalMask(~(HIGHLIGHT_NODE_MASK | kPostFxMask));
-    m_sceneContent->accept(iv);
-
-    return intersector;
+    // 反投影与逐节点求交都在 PickService，OSGWidget 只提供当前相机、
+    // 内容根、视口尺寸与排除掩码。
+    return PickService::intersect(m_viewer.get(), m_sceneContent.get(), size(),
+                                  devicePixelRatioF(), x, y,
+                                  ~(HIGHLIGHT_NODE_MASK | kPostFxMask));
 }
 
 void OSGWidget::reportCursorPosition(int x, int y)
@@ -1406,8 +1358,9 @@ void OSGWidget::reportCursorPosition(int x, int y)
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = intersectSceneAt(x, y);
     if (!intersector) return;
 
-    if (intersector->containsIntersections())
-        emit cursorWorldPosition(intersector->getFirstIntersection().getWorldIntersectPoint(), true);
+    osg::Vec3d point;
+    if (PickService::firstWorldPoint(*intersector, &point))
+        emit cursorWorldPosition(osg::Vec3(point), true);
     else
         emit cursorWorldPosition(osg::Vec3(), false);
 }
@@ -1419,30 +1372,12 @@ void OSGWidget::pickNode(int x, int y)
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = intersectSceneAt(x, y);
     if (!intersector) return;
 
-    if (intersector->containsIntersections())
+    if (osg::Node* node = PickService::selectableNode(*intersector, m_sceneContent.get(),
+                                                      HIGHLIGHT_NODE_MASK))
     {
-        osgUtil::LineSegmentIntersector::Intersections& intersections = intersector->getIntersections();
-        for (auto& hit : intersections)
-        {
-            const osg::NodePath& nodePath = hit.nodePath;
-            // Walk from leaf to root, find the most specific selectable node
-            // Prefer Geode or leaf nodes over intermediate Group nodes
-            // so that editing material only affects the clicked sub-object
-            for (int i = static_cast<int>(nodePath.size()) - 1; i >= 0; --i)
-            {
-                osg::Node* node = nodePath[i];
-                // Skip the scene root, overlay group, highlight nodes and cameras
-                if (node && node != m_sceneContent.get() &&
-                    !node->asCamera() &&
-                    node->getName() != "_highlight_overlay" &&
-                    (node->getNodeMask() & ~HIGHLIGHT_NODE_MASK) != 0)
-                {
-                    selectNode(node);
-                    emit nodeClicked(node);
-                    return;
-                }
-            }
-        }
+        selectNode(node);
+        emit nodeClicked(node);
+        return;
     }
 
     // Clicked on empty space - clear selection
@@ -1481,56 +1416,18 @@ void OSGWidget::highlightNode(osg::Node* node)
 {
     if (!node || !m_overlayGroup) return;
 
-    // Compute bounding box in the node's OWN local coordinate system.
-    // For Group/Transform nodes: traverse children directly (skip the node's
-    // own transform so the BB is in local space, not parent space).
-    // For leaf nodes (Geode etc.): accept the node directly.
-    osg::ComputeBoundsVisitor cbv;
-    cbv.setTraversalMask(~HIGHLIGHT_NODE_MASK);
-
-    osg::Group* group = node->asGroup();
-    if (group)
-    {
-        for (unsigned int i = 0; i < group->getNumChildren(); ++i)
-        {
-            osg::Node* child = group->getChild(i);
-            if ((child->getNodeMask() & ~HIGHLIGHT_NODE_MASK) != 0)
-                child->accept(cbv);
-        }
-    }
-    else
-    {
-        node->accept(cbv);
-    }
-
-    osg::BoundingBox localBB = cbv.getBoundingBox();
+    // 包围盒在节点自身的局部坐标系求解（Group 不套自身变换），
+    // 再换算到场景覆盖层坐标（遇到内容根即停，排除相机视图矩阵）。
+    const osg::BoundingBox localBB = HighlightBuilder::localBounds(node);
     if (!localBB.valid()) return;
 
-    // Build the world matrix from the node's local space to the scene root
-    // (explicitly exclude the camera's view matrix by stopping at scene root).
-    osg::Matrix worldMat;
-    worldMat.makeIdentity();
-    {
-        osg::Node* root = m_sceneContent.get();
-        std::vector<osg::Transform*> transforms;
-        for (osg::Node* cur = node; cur && cur != root; )
-        {
-            osg::Transform* xform = dynamic_cast<osg::Transform*>(cur);
-            if (xform)
-                transforms.push_back(xform);
-            cur = (cur->getNumParents() > 0) ? cur->getParent(0) : nullptr;
-        }
-        // Apply root-to-node order (reverse of the collected path)
-        for (auto it = transforms.rbegin(); it != transforms.rend(); ++it)
-            (*it)->computeLocalToWorldMatrix(worldMat, nullptr);
-    }
+    const osg::Matrix worldMat = HighlightBuilder::localToScene(node, m_sceneContent.get());
 
-    // Transform local bounds to world space (overlay group coordinates)
     osg::BoundingBox worldBB;
     for (unsigned int i = 0; i < 8; ++i)
         worldBB.expandBy(localBB.corner(i) * worldMat);
 
-    m_highlightGeode = createBoundingBoxGeode(worldBB);
+    m_highlightGeode = HighlightBuilder::buildBoundingBoxGeode(worldBB);
     m_overlayGroup->addChild(m_highlightGeode);
 }
 
@@ -1543,52 +1440,3 @@ void OSGWidget::unhighlightNode(osg::Node* node)
     m_highlightGeode = nullptr;
 }
 
-osg::Geode* OSGWidget::createBoundingBoxGeode(const osg::BoundingBox& bb)
-{
-    osg::Geode* geode = new osg::Geode;
-    geode->setNodeMask(HIGHLIGHT_NODE_MASK);
-
-    float xmin = bb.xMin(), xmax = bb.xMax();
-    float ymin = bb.yMin(), ymax = bb.yMax();
-    float zmin = bb.zMin(), zmax = bb.zMax();
-
-    // 12 edges of a box (24 vertices for GL_LINES)
-    osg::ref_ptr<osg::Vec3Array> verts = new osg::Vec3Array;
-    // Bottom face
-    verts->push_back(osg::Vec3(xmin,ymin,zmin)); verts->push_back(osg::Vec3(xmax,ymin,zmin));
-    verts->push_back(osg::Vec3(xmax,ymin,zmin)); verts->push_back(osg::Vec3(xmax,ymax,zmin));
-    verts->push_back(osg::Vec3(xmax,ymax,zmin)); verts->push_back(osg::Vec3(xmin,ymax,zmin));
-    verts->push_back(osg::Vec3(xmin,ymax,zmin)); verts->push_back(osg::Vec3(xmin,ymin,zmin));
-    // Top face
-    verts->push_back(osg::Vec3(xmin,ymin,zmax)); verts->push_back(osg::Vec3(xmax,ymin,zmax));
-    verts->push_back(osg::Vec3(xmax,ymin,zmax)); verts->push_back(osg::Vec3(xmax,ymax,zmax));
-    verts->push_back(osg::Vec3(xmax,ymax,zmax)); verts->push_back(osg::Vec3(xmin,ymax,zmax));
-    verts->push_back(osg::Vec3(xmin,ymax,zmax)); verts->push_back(osg::Vec3(xmin,ymin,zmax));
-    // Vertical edges
-    verts->push_back(osg::Vec3(xmin,ymin,zmin)); verts->push_back(osg::Vec3(xmin,ymin,zmax));
-    verts->push_back(osg::Vec3(xmax,ymin,zmin)); verts->push_back(osg::Vec3(xmax,ymin,zmax));
-    verts->push_back(osg::Vec3(xmax,ymax,zmin)); verts->push_back(osg::Vec3(xmax,ymax,zmax));
-    verts->push_back(osg::Vec3(xmin,ymax,zmin)); verts->push_back(osg::Vec3(xmin,ymax,zmax));
-
-    osg::ref_ptr<osg::Vec4Array> colors = new osg::Vec4Array;
-    colors->push_back(osg::Vec4(0.3f, 0.6f, 1.0f, 1.0f));  // Blue highlight color
-
-    osg::ref_ptr<osg::Geometry> geom = new osg::Geometry;
-    geom->setVertexArray(verts);
-    geom->setColorArray(colors, osg::Array::BIND_OVERALL);
-    geom->addPrimitiveSet(new osg::DrawArrays(osg::PrimitiveSet::LINES, 0, 24));
-    geom->setUseDisplayList(false);
-
-    geode->addDrawable(geom);
-
-    // StateSet: unlit blue lines, render on top
-    osg::StateSet* ss = geode->getOrCreateStateSet();
-    ss->setMode(GL_LIGHTING, osg::StateAttribute::OFF);
-    ss->setAttributeAndModes(new osg::LineWidth(2.0f), osg::StateAttribute::ON);
-    ss->setMode(GL_DEPTH_TEST, osg::StateAttribute::ON);
-    osg::PolygonOffset* po = new osg::PolygonOffset(-1.0f, -1.0f);
-    ss->setAttributeAndModes(po, osg::StateAttribute::ON);
-    ss->setRenderBinDetails(11, "RenderBin");
-
-    return geode;
-}

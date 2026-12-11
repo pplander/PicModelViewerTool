@@ -190,7 +190,6 @@ private:
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersectSceneAt(int x, int y) const;
     void highlightNode(osg::Node* node);
     void unhighlightNode(osg::Node* node);
-    osg::Geode* createBoundingBoxGeode(const osg::BoundingBox& bb);
 
     osg::ref_ptr<osgViewer::Viewer> m_viewer;
     osg::ref_ptr<osgViewer::GraphicsWindowEmbedded> m_graphicsWindow;
