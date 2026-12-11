@@ -310,6 +310,17 @@ void sendMouseClick(QWidget* w, const QPoint& pos)
     QApplication::sendEvent(w, &release);
 }
 
+// 直接投递一次完整按键（按下 + 释放）。显式给出 text 才能精确模拟大小写与
+// 符号键：QTest::keyClick 对 '>'、'S' 等不保证 text 字段，而 OSG 的 handler
+// 正是靠 text（大小写）区分功能的。
+void sendKey(QWidget* w, int key, const QString& text, Qt::KeyboardModifiers mods = Qt::NoModifier)
+{
+    QKeyEvent press(QEvent::KeyPress, key, mods, text);
+    QApplication::sendEvent(w, &press);
+    QKeyEvent release(QEvent::KeyRelease, key, mods, text);
+    QApplication::sendEvent(w, &release);
+}
+
 // 自动关闭模态对话框：网格操作成功后会弹提示框，测试里必须自动确认，
 // 否则 QTest 会永久阻塞在嵌套事件循环里。
 class ModalCloser : public QObject
@@ -430,6 +441,12 @@ private slots:
     void mainWindowDockLayoutRestore();
     void languageSwitchRetranslatesUi();
     void welcomePageDropOpensFile();
+    void viewerKeyboardShortcuts();
+    void mainWindowKeyboardMenuSync();
+    void openMultipleModels();
+    void importModelsAppends();
+    void openMultipleVectorsMerges();
+    void openImagesKeepsFirst();
 
 private:
     QTemporaryDir m_tmp;
@@ -2527,6 +2544,509 @@ void FeatureTest::languageSwitchRetranslatesUi()
         QVERIFY(infoTree);
         QCOMPARE(infoTree->headerItem()->text(0), QString::fromUtf8("属性"));
     }
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 3D 视图键盘：应用级开关（w/l/t/b/e/1-4/f/</>/Esc/Space）必须真的生效，
+// osgViewer 内置 handler 只负责无界面状态的按键（s/S/h/c/m/z/Z/*//）。
+// 回归点：Qt->OSG 键码必须靠 text() 保留大小写，否则 'S' 被折叠成 's'，
+// StatsHandler 的控制台输出与 RecordCameraPathHandler 的回放永远不可达。
+void FeatureTest::viewerKeyboardShortcuts()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    root->addChild(cube.get());
+    h.widget.setSceneData(root.get());
+    h.widget.fitToView();
+    QTest::qWait(200);
+
+    // ---- 六个内置 handler 都必须注册在 viewer 上 ----
+    osgViewer::StatsHandler* statsHandler = nullptr;
+    osgViewer::HelpHandler* helpHandler = nullptr;
+    int recordPathCount = 0;
+    int lodScaleCount = 0;
+    int threadingCount = 0;
+    int screenCaptureCount = 0;
+    for (const auto& handler : h.widget.getViewer()->getEventHandlers())
+    {
+        if (auto* p = dynamic_cast<osgViewer::StatsHandler*>(handler.get())) statsHandler = p;
+        else if (auto* p = dynamic_cast<osgViewer::HelpHandler*>(handler.get())) helpHandler = p;
+        else if (dynamic_cast<osgViewer::RecordCameraPathHandler*>(handler.get())) ++recordPathCount;
+        else if (dynamic_cast<osgViewer::LODScaleHandler*>(handler.get())) ++lodScaleCount;
+        else if (dynamic_cast<osgViewer::ThreadingHandler*>(handler.get())) ++threadingCount;
+        else if (dynamic_cast<osgViewer::ScreenCaptureHandler*>(handler.get())) ++screenCaptureCount;
+    }
+    QVERIFY2(statsHandler != nullptr, "StatsHandler 未注册");
+    QVERIFY2(helpHandler != nullptr, "HelpHandler 未注册");
+    QCOMPARE(recordPathCount, 1);
+    QCOMPARE(lodScaleCount, 1);
+    QCOMPARE(threadingCount, 1);
+    QCOMPARE(screenCaptureCount, 1);
+
+    // ---- W：实体 → 线框 → 点 → 实体 ----
+    QCOMPARE(h.widget.displayMode(), OSGWidget::Solid);
+    sendKey(&h.widget, Qt::Key_W, QStringLiteral("w"));
+    QCOMPARE(h.widget.displayMode(), OSGWidget::Wireframe);
+    sendKey(&h.widget, Qt::Key_W, QStringLiteral("w"));
+    QCOMPARE(h.widget.displayMode(), OSGWidget::Points);
+    sendKey(&h.widget, Qt::Key_W, QStringLiteral("w"));
+    QCOMPARE(h.widget.displayMode(), OSGWidget::Solid);
+
+    // ---- L：光照开关，且每次切换都发出信号 ----
+    QSignalSpy lightSpy(&h.widget, &OSGWidget::lightEnabledChanged);
+    sendKey(&h.widget, Qt::Key_L, QStringLiteral("l"));
+    QVERIFY(!h.widget.isLightEnabled());
+    sendKey(&h.widget, Qt::Key_L, QStringLiteral("l"));
+    QVERIFY(h.widget.isLightEnabled());
+    QCOMPARE(lightSpy.count(), 2);
+
+    // ---- T：关闭纹理 → 内容根写入 GL_TEXTURE_2D=OFF 的覆盖 ----
+    sendKey(&h.widget, Qt::Key_T, QStringLiteral("t"));
+    QVERIFY(!h.widget.isTextureEnabled());
+    {
+        osg::StateSet* ss = h.widget.getSceneData()->getStateSet();
+        QVERIFY2(ss != nullptr, "关闭纹理后内容根没有 StateSet");
+        int offUnits = 0;
+        for (const auto& unitModes : ss->getTextureModeList())
+            for (const auto& entry : unitModes)
+                if (entry.first == GL_TEXTURE_2D && !(entry.second & osg::StateAttribute::ON))
+                    ++offUnits;
+        QVERIFY2(offUnits > 0, "关闭纹理后未在内容根写入 GL_TEXTURE_2D=OFF");
+    }
+    sendKey(&h.widget, Qt::Key_T, QStringLiteral("t"));
+    QVERIFY(h.widget.isTextureEnabled());
+
+    // ---- B：关闭背面绘制 = 开启背面剔除 ----
+    sendKey(&h.widget, Qt::Key_B, QStringLiteral("b"));
+    QVERIFY(!h.widget.isBackfaceDrawingEnabled());
+    {
+        osg::StateSet* ss = h.widget.getSceneData()->getStateSet();
+        QVERIFY2(ss != nullptr, "关闭背面绘制后内容根没有 StateSet");
+        QVERIFY2((ss->getMode(GL_CULL_FACE) & osg::StateAttribute::ON) != 0,
+                 "关闭背面绘制后 GL_CULL_FACE 未开启");
+        auto* cf = dynamic_cast<osg::CullFace*>(ss->getAttribute(osg::StateAttribute::CULLFACE));
+        QVERIFY2(cf != nullptr, "背面剔除没有 CullFace 属性");
+        QCOMPARE(cf->getMode(), osg::CullFace::BACK);
+    }
+    sendKey(&h.widget, Qt::Key_B, QStringLiteral("b"));
+    QVERIFY(h.widget.isBackfaceDrawingEnabled());
+    QVERIFY(!((h.widget.getSceneData()->getStateSet()->getMode(GL_CULL_FACE)
+               & osg::StateAttribute::ON) != 0));
+
+    // ---- E：帧缓冲模式，离屏 RTT 相机应随开关建立/拆除 ----
+    auto* wrapper = dynamic_cast<osg::Group*>(h.widget.getViewer()->getSceneData());
+    QVERIFY(wrapper != nullptr);
+    QVERIFY2(findCameraByName(wrapper, "PostProcessRTT") == nullptr,
+             "默认不应存在离屏 RTT 相机");
+    sendKey(&h.widget, Qt::Key_E, QStringLiteral("e"));
+    QVERIFY(h.widget.isOffscreenFramebufferEnabled());
+    QVERIFY2(findCameraByName(wrapper, "PostProcessRTT") != nullptr,
+             "开启离屏帧缓冲后未建立 RTT 相机");
+    sendKey(&h.widget, Qt::Key_E, QStringLiteral("e"));
+    QVERIFY(!h.widget.isOffscreenFramebufferEnabled());
+    QVERIFY2(findCameraByName(wrapper, "PostProcessRTT") == nullptr,
+             "关闭离屏帧缓冲后 RTT 相机未拆除");
+
+    // ---- 1-4：相机操纵器切换 ----
+    const struct
+    {
+        int key;
+        char ch;
+        OSGWidget::ManipulatorType type;
+    } manipulators[] = {
+        { Qt::Key_2, '2', OSGWidget::Flight },
+        { Qt::Key_3, '3', OSGWidget::Drive },
+        { Qt::Key_4, '4', OSGWidget::Terrain },
+        { Qt::Key_1, '1', OSGWidget::Trackball },
+    };
+    QCOMPARE(h.widget.manipulatorType(), OSGWidget::Trackball);
+    for (const auto& item : manipulators)
+    {
+        sendKey(&h.widget, item.key, QString(QChar(item.ch)));
+        QCOMPARE(h.widget.manipulatorType(), item.type);
+    }
+
+    // ---- Space：Trackball / Drive 下 home 都不崩溃 ----
+    for (OSGWidget::ManipulatorType type : { OSGWidget::Trackball, OSGWidget::Drive })
+    {
+        h.widget.setManipulatorType(type);
+        sendKey(&h.widget, Qt::Key_Space, QStringLiteral(" "));
+        QTest::qWait(120);
+        QVERIFY2(!h.widget.grabFramebuffer().isNull(), "Space 重置视图后无法渲染");
+    }
+    h.widget.setManipulatorType(OSGWidget::Trackball);
+
+    // ---- Esc / f / < / >：窗口级动作通过信号交回主窗口 ----
+    QSignalSpy exitSpy(&h.widget, &OSGWidget::exitRequested);
+    QSignalSpy fullScreenSpy(&h.widget, &OSGWidget::fullScreenToggleRequested);
+    QSignalSpy sizeSpy(&h.widget, &OSGWidget::windowSizeScaleRequested);
+    sendKey(&h.widget, Qt::Key_Escape, QString(QChar(0x1b)));
+    QCOMPARE(exitSpy.count(), 1);
+    sendKey(&h.widget, Qt::Key_F, QStringLiteral("f"));
+    QCOMPARE(fullScreenSpy.count(), 1);
+    sendKey(&h.widget, Qt::Key_Greater, QStringLiteral(">"));
+    sendKey(&h.widget, Qt::Key_Less, QStringLiteral("<"));
+    QCOMPARE(sizeSpy.count(), 2);
+    QCOMPARE(sizeSpy.at(0).at(0).toBool(), true);
+    QCOMPARE(sizeSpy.at(1).at(0).toBool(), false);
+
+    // ---- h / s：按键必须真正到达 HelpHandler / StatsHandler ----
+    // 两者的 HUD 相机在第一次处理按键时创建，可作为“事件已派发”的证据。
+    sendKey(&h.widget, Qt::Key_H, QStringLiteral("h"));
+    QTest::qWait(200);
+    QVERIFY2(helpHandler->getCamera() != nullptr, "h 键未触发 HelpHandler");
+    sendKey(&h.widget, Qt::Key_S, QStringLiteral("s"));
+    QTest::qWait(200);
+    QVERIFY2(statsHandler->getCamera() != nullptr, "s 键未触发 StatsHandler");
+
+    // ---- 其余 handler 按键：LOD / 线程 / 相机路径录制 ----
+    // 它们的效果依赖场景内容或文件系统（LODScale 需要 LOD 节点、Z 回放需要
+    // 已录制的路径文件），这里只验证按键能派发且不破坏渲染。
+    sendKey(&h.widget, Qt::Key_Asterisk, QStringLiteral("*"));
+    sendKey(&h.widget, Qt::Key_Slash, QStringLiteral("/"));
+    sendKey(&h.widget, Qt::Key_M, QStringLiteral("m"));
+    sendKey(&h.widget, Qt::Key_Z, QStringLiteral("z")); // 开始录制
+    QTest::qWait(250);
+    sendKey(&h.widget, Qt::Key_Z, QStringLiteral("z")); // 结束录制
+    QTest::qWait(150);
+    QVERIFY2(!h.widget.grabFramebuffer().isNull(), "handler 按键后视图无法渲染");
+}
+
+// 主窗口：3D 视图里的键盘操作必须与 View 菜单勾选双向同步，节点编辑器的
+// Scene 页签也共用同一份光照开关（菜单/键盘/面板三处不能出现分歧）。
+void FeatureTest::mainWindowKeyboardMenuSync()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* widget = w.findChild<OSGWidget*>();
+    auto* dock = w.findChild<NodeEditorDock*>();
+    QVERIFY(widget && dock);
+
+    auto actionOf = [&w](const char* name) {
+        return w.findChild<QAction*>(QLatin1String(name));
+    };
+    QAction* lighting = actionOf("actLighting");
+    QAction* textures = actionOf("actTextures");
+    QAction* backface = actionOf("actBackfaceDrawing");
+    QAction* offscreen = actionOf("actOffscreenFramebuffer");
+    QAction* solid = actionOf("actSolidDisplay");
+    QAction* wireframe = actionOf("actWireframeDisplay");
+    QAction* points = actionOf("actPointsDisplay");
+    QAction* cycle = actionOf("actCycleDisplayMode");
+    QAction* trackball = actionOf("actTrackballManipulator");
+    QAction* flight = actionOf("actFlightManipulator");
+    QAction* terrain = actionOf("actTerrainManipulator");
+    QVERIFY(lighting && textures && backface && offscreen);
+    QVERIFY(solid && wireframe && points && cycle);
+    QVERIFY(trackball && flight && terrain);
+
+    auto* lightChk = dock->findChild<QCheckBox*>(QStringLiteral("chkLightEnabled"));
+    QVERIFY(lightChk);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    root->addChild(cube.get());
+    widget->setSceneData(root.get());
+    QTest::qWait(200);
+
+    // ---- L：键盘关闭光照 → 菜单勾选与 Scene 页签复选框同步取消 ----
+    sendKey(widget, Qt::Key_L, QStringLiteral("l"));
+    QVERIFY(!widget->isLightEnabled());
+    QVERIFY2(!lighting->isChecked(), "键盘关闭光照后菜单勾选未同步");
+    QVERIFY2(!lightChk->isChecked(), "键盘关闭光照后 Scene 页签复选框未同步");
+    // 菜单点击重新打开 → 渲染控件与页面复选框跟随
+    lighting->trigger();
+    QVERIFY(lighting->isChecked());
+    QVERIFY(widget->isLightEnabled());
+    QVERIFY(lightChk->isChecked());
+
+    // ---- T / B / E：键盘与菜单双向切换 ----
+    sendKey(widget, Qt::Key_T, QStringLiteral("t"));
+    QVERIFY(!widget->isTextureEnabled());
+    QVERIFY(!textures->isChecked());
+    textures->trigger();
+    QVERIFY(widget->isTextureEnabled());
+    QVERIFY(textures->isChecked());
+
+    sendKey(widget, Qt::Key_B, QStringLiteral("b"));
+    QVERIFY(!widget->isBackfaceDrawingEnabled());
+    QVERIFY(!backface->isChecked());
+    backface->trigger();
+    QVERIFY(widget->isBackfaceDrawingEnabled());
+    QVERIFY(backface->isChecked());
+
+    sendKey(widget, Qt::Key_E, QStringLiteral("e"));
+    QVERIFY(widget->isOffscreenFramebufferEnabled());
+    QVERIFY(offscreen->isChecked());
+    offscreen->trigger();
+    QVERIFY(!widget->isOffscreenFramebufferEnabled());
+    QVERIFY(!offscreen->isChecked());
+
+    // ---- W 键与 Cycle Display Mode 菜单共用循环逻辑 ----
+    QCOMPARE(widget->displayMode(), OSGWidget::Solid);
+    sendKey(widget, Qt::Key_W, QStringLiteral("w"));
+    QCOMPARE(widget->displayMode(), OSGWidget::Wireframe);
+    QVERIFY2(wireframe->isChecked(), "W 键切到线框后菜单勾选未同步");
+    cycle->trigger(); // 线框 → 点
+    QCOMPARE(widget->displayMode(), OSGWidget::Points);
+    QVERIFY(points->isChecked());
+    cycle->trigger(); // 点 → 实体
+    QCOMPARE(widget->displayMode(), OSGWidget::Solid);
+    QVERIFY(solid->isChecked());
+
+    // ---- 1-4 键与 Camera Manipulator 菜单共用切换逻辑 ----
+    QVERIFY(trackball->isChecked());
+    sendKey(widget, Qt::Key_2, QStringLiteral("2"));
+    QCOMPARE(widget->manipulatorType(), OSGWidget::Flight);
+    QVERIFY2(flight->isChecked(), "2 键切到飞行操纵器后菜单勾选未同步");
+    QVERIFY(!trackball->isChecked());
+    sendKey(widget, Qt::Key_4, QStringLiteral("4"));
+    QCOMPARE(widget->manipulatorType(), OSGWidget::Terrain);
+    QVERIFY(terrain->isChecked());
+    trackball->trigger();
+    QCOMPARE(widget->manipulatorType(), OSGWidget::Trackball);
+    QVERIFY(trackball->isChecked());
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// ---------------------------------------------------------------------------
+// 打开 / 导入数据
+//
+// 打开 = 替换（可多选）：模型可多个且同时留在场景中，矢量合并为一个数据集，
+// 图片/栅格只取第一张。导入 = 追加：模型叠加到当前三维场景（矢量页则
+// 追加矢量），图片没有导入语义。
+// ---------------------------------------------------------------------------
+
+static bool anyLabelContains(const QWidget& root, const QString& needle)
+{
+    const QList<QLabel*> labels = root.findChildren<QLabel*>();
+    for (QLabel* label : labels)
+    {
+        if (label->text().contains(needle))
+            return true;
+    }
+    return false;
+}
+
+void FeatureTest::openMultipleModels()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    // 第二个模型整体右移：两个模型共存时取景包围盒的跨度才会明显变大
+    const QString shifted = QDir(m_tmp.path()).filePath(QStringLiteral("feature_cube_x4.osgb"));
+    {
+        osg::ref_ptr<osg::Group> root = new osg::Group;
+        osg::ref_ptr<osg::MatrixTransform> mt =
+            new osg::MatrixTransform(osg::Matrix::translate(4.0, 0.0, 0.0));
+        mt->addChild(makeCubeGeode(false));
+        root->addChild(mt.get());
+        QVERIFY(osgDB::writeNodeFile(*root, shifted.toStdString()));
+    }
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* viewer = w.findChild<OSGWidget*>();
+    auto* stack  = w.findChild<QStackedWidget*>();
+    QVERIFY(viewer && stack);
+    QVERIFY(viewer->getSceneData() == nullptr);
+
+    auto sceneWidth = [viewer]() -> double {
+        osg::Node* node = viewer->getSceneData();
+        if (!node)
+            return 0.0;
+        osg::ComputeBoundsVisitor bounds;
+        bounds.setTraversalMask(~OSGWidget::HIGHLIGHT_NODE_MASK);
+        node->accept(bounds);
+        const osg::BoundingBox& bb = bounds.getBoundingBox();
+        return bb.valid() ? bb.xMax() - bb.xMin() : 0.0;
+    };
+
+    w.openFiles(QStringList{ m_cubeFile, shifted });
+
+    // 单个立方体跨度 2；两个叠加后应明显超过 3
+    QTRY_VERIFY_WITH_TIMEOUT(sceneWidth() > 3.0, 20000);
+    QVERIFY2(stack->currentIndex() == int(MainWindow::PageModel),
+             "打开多个模型后未切到模型页");
+    // 多模型共存后不再有唯一的用户根，导出回退到内容根
+    QVERIFY(viewer->getModelRoot() == nullptr);
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+void FeatureTest::importModelsAppends()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    const QString shifted = QDir(m_tmp.path()).filePath(QStringLiteral("feature_cube_x4.osgb"));
+    {
+        osg::ref_ptr<osg::Group> root = new osg::Group;
+        osg::ref_ptr<osg::MatrixTransform> mt =
+            new osg::MatrixTransform(osg::Matrix::translate(4.0, 0.0, 0.0));
+        mt->addChild(makeCubeGeode(false));
+        root->addChild(mt.get());
+        QVERIFY(osgDB::writeNodeFile(*root, shifted.toStdString()));
+    }
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* viewer = w.findChild<OSGWidget*>();
+    auto* stack  = w.findChild<QStackedWidget*>();
+    QVERIFY(viewer && stack);
+
+    auto childCount = [viewer]() -> int {
+        osg::Node* node = viewer->getSceneData();
+        auto* group = node ? node->asGroup() : nullptr;
+        return group ? static_cast<int>(group->getNumChildren()) : -1;
+    };
+
+    w.loadModel(m_cubeFile);
+    QTRY_VERIFY_WITH_TIMEOUT(childCount() >= 1, 20000);
+    const int before = childCount();
+
+    // 导入：追加而不是替换
+    w.importFiles(QStringList{ shifted });
+    QTRY_COMPARE_WITH_TIMEOUT(childCount(), before + 1, 20000);
+    QCOMPARE(stack->currentIndex(), int(MainWindow::PageModel));
+
+    // 图片没有导入语义：场景与当前页面都不应变化
+    QImage img(8, 4, QImage::Format_RGB32);
+    img.fill(Qt::blue);
+    const QString png = QDir(settingsDir.path()).filePath(QStringLiteral("import_denied.png"));
+    QVERIFY(img.save(png));
+
+    w.importFiles(QStringList{ png });
+    QTest::qWait(200);
+    QCOMPARE(childCount(), before + 1);
+    QCOMPARE(stack->currentIndex(), int(MainWindow::PageModel));
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+void FeatureTest::openMultipleVectorsMerges()
+{
+    const auto savedLanguage = I18nManager::instance().currentLanguage();
+
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    QTemporaryDir dataDir;
+    QVERIFY(dataDir.isValid());
+
+    const auto writePoints = [](const QString& path, int offset) -> bool {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+            return false;
+
+        QString json = QStringLiteral("{\"type\":\"FeatureCollection\",\"features\":[");
+        for (int i = 0; i < 2; ++i)
+        {
+            if (i > 0)
+                json += QLatin1Char(',');
+            json += QStringLiteral("{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\","
+                                   "\"coordinates\":[%1,%2]},\"properties\":{\"id\":%3}}")
+                        .arg(offset + i).arg(offset + i).arg(i);
+        }
+        json += QStringLiteral("]}");
+        file.write(json.toUtf8());
+        return true;
+    };
+
+    const QString firstFile  = dataDir.filePath(QStringLiteral("points_a.geojson"));
+    const QString secondFile = dataDir.filePath(QStringLiteral("points_b.geojson"));
+    QVERIFY(writePoints(firstFile, 0));
+    QVERIFY(writePoints(secondFile, 10));
+
+    {
+        MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+        // MainWindow 构造时会把语言重置为系统语言，必须在窗口创建后再切
+        I18nManager::instance().setLanguage(I18nManager::English);
+
+        auto* stack = w.findChild<QStackedWidget*>();
+        QVERIFY(stack);
+
+        w.openFiles(QStringList{ firstFile, secondFile });
+
+        QCOMPARE(stack->currentIndex(), int(MainWindow::PageVector));
+        // 两个文件各 2 个点，合并后要素数应为 4
+        QStringList labelTexts;
+        for (QLabel* label : w.findChildren<QLabel*>())
+            labelTexts << label->text();
+        QVERIFY2(anyLabelContains(w, QStringLiteral("Features: 4")),
+                 qPrintable(QStringLiteral("labels: %1").arg(labelTexts.join(" | "))));
+        QVERIFY(w.windowTitle().contains(QStringLiteral("points_a.geojson")));
+    }
+
+    QSettings::setDefaultFormat(savedFormat);
+    I18nManager::instance().setLanguage(savedLanguage);
+}
+
+void FeatureTest::openImagesKeepsFirst()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    const QString firstPath  = QDir(settingsDir.path()).filePath(QStringLiteral("first_10x6.png"));
+    const QString secondPath = QDir(settingsDir.path()).filePath(QStringLiteral("second_40x30.png"));
+    {
+        QImage first(10, 6, QImage::Format_RGB32);
+        first.fill(Qt::red);
+        QVERIFY(first.save(firstPath));
+
+        QImage second(40, 30, QImage::Format_RGB32);
+        second.fill(Qt::blue);
+        QVERIFY(second.save(secondPath));
+    }
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* viewer = w.findChild<ImageViewerWidget*>();
+    auto* stack  = w.findChild<QStackedWidget*>();
+    QVERIFY(viewer && stack);
+
+    w.openFiles(QStringList{ firstPath, secondPath });
+
+    // 只打开第一张，后面的直接忽略
+    QCOMPARE(stack->currentIndex(), int(MainWindow::PageImage));
+    QCOMPARE(viewer->imageWidth(), 10);
+    QCOMPARE(viewer->imageHeight(), 6);
+    QVERIFY(w.windowTitle().contains(QStringLiteral("first_10x6.png")));
 
     QSettings::setDefaultFormat(savedFormat);
 }

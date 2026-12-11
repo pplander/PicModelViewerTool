@@ -40,6 +40,9 @@ public:
     osg::Node* getCurrentNode() const { return m_currentNode.get(); }
 
     void syncFromNode();
+    // 只刷新 Scene 页签的场景级开关（光照等）：键盘快捷键改了渲染状态后
+    // 用它回写勾选，而不像 syncFromNode 那样连节点级页签一起重置
+    void syncSceneOptions();
 
 signals:
     void nodeEdited(osg::Node* node);

@@ -44,6 +44,7 @@
 #include <QTimer>
 #include <QFileInfo>
 #include <QSet>
+#include <QSignalBlocker>
 #include <cstring>
 
 #include <osgDB/ReadFile>
@@ -56,6 +57,7 @@ void MainWindow::setupConnections()
 {
     // File
     connect(m_openAction, &QAction::triggered, this, &MainWindow::openFile);
+    connect(m_importAction, &QAction::triggered, this, &MainWindow::importData);
     connect(m_closeAction, &QAction::triggered, this, &MainWindow::closeModel);
     connect(m_exitAction, &QAction::triggered, this, &QMainWindow::close);
     connect(m_clearRecentAction, &QAction::triggered, this, &MainWindow::clearRecentFiles);
@@ -92,27 +94,121 @@ void MainWindow::setupConnections()
     // Batch convert
     connect(m_batchConvertAction, &QAction::triggered, this, &MainWindow::batchConvert);
 
-    // OSG Handlers - send correct ASCII key codes directly to OSG event queue
+    // OSG Handlers - send correct ASCII key codes directly to OSG event queue.
+    // 按键本身由 OSGWidget 转发（见 OSGWidget::keyPressEvent），这里只是给
+    // 菜单点击提供同一个入口，两者不会再重复响应同一次敲键。
     connect(m_toggleStatsAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('s');  // StatsHandler default key
+        m_osgWidget->sendOSGKeyEvent('s');  // StatsHandler: 开关统计面板
     });
     connect(m_toggleHelpAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('h');  // HelpHandler default key
+        m_osgWidget->sendOSGKeyEvent('h');  // HelpHandler
     });
     connect(m_captureScreenAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('c');  // ScreenCaptureHandler default key
+        m_osgWidget->sendOSGKeyEvent('c');  // ScreenCaptureHandler
     });
     connect(m_cycleThreadingAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('m');  // ThreadingHandler default key
+        m_osgWidget->sendOSGKeyEvent('m');  // ThreadingHandler
     });
     connect(m_increaseLODAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('*');  // LODScaleHandler increase key
+        m_osgWidget->sendOSGKeyEvent('*');  // LODScaleHandler 增大
     });
     connect(m_decreaseLODAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('/');  // LODScaleHandler decrease key
+        m_osgWidget->sendOSGKeyEvent('/');  // LODScaleHandler 减小
     });
-    connect(m_toggleFullscreenAction, &QAction::triggered, [this]() {
-        m_osgWidget->sendOSGKeyEvent('f');  // WindowSizeHandler fullscreen key
+    connect(m_recordCameraPathAction, &QAction::triggered, [this]() {
+        m_osgWidget->sendOSGKeyEvent('z');  // RecordCameraPathHandler 录制
+    });
+    connect(m_playCameraPathAction, &QAction::triggered, [this]() {
+        m_osgWidget->sendOSGKeyEvent('Z');  // RecordCameraPathHandler 回放
+    });
+
+    // 3D 视图内的键盘操作：窗口级动作交回主窗口执行
+    connect(m_osgWidget, &OSGWidget::exitRequested, this, &QMainWindow::close);
+    connect(m_osgWidget, &OSGWidget::fullScreenToggleRequested, this, &MainWindow::toggleFullScreen);
+    connect(m_osgWidget, &OSGWidget::windowSizeScaleRequested, this, &MainWindow::scaleWindowSize);
+
+    // 显示模式：键盘 W 循环与菜单共用同一状态，用信号回写勾选
+    connect(m_osgWidget, &OSGWidget::displayModeChanged, this,
+            [this](OSGWidget::DisplayMode mode) {
+        QAction* action = nullptr;
+        switch (mode)
+        {
+        case OSGWidget::Wireframe:       action = m_wireframeAction;      break;
+        case OSGWidget::Points:          action = m_pointsAction;         break;
+        case OSGWidget::SolidAndWireframe: action = m_solidWireframeAction; break;
+        case OSGWidget::Solid:
+        default:                         action = m_solidAction;          break;
+        }
+        if (!action) return;
+        // 注意：不能只对目标 action 用 QSignalBlocker —— QActionGroup 的排他性
+        // 靠各个 action 的 toggled 信号维护，被阻断后会出现两项同时勾选。
+        // 这里显式遍历整组，只勾选目标项。
+        for (QAction* candidate : m_displayModeGroup->actions())
+        {
+            const QSignalBlocker blocker(candidate);
+            candidate->setChecked(candidate == action);
+        }
+    });
+
+    connect(m_cycleDisplayModeAction, &QAction::triggered, m_osgWidget, &OSGWidget::cycleDisplayMode);
+
+    // 相机操纵器：菜单与数字键 1-4 共用同一套切换逻辑
+    connect(m_trackballManipulatorAction, &QAction::triggered, [this]() {
+        m_osgWidget->setManipulatorType(OSGWidget::Trackball); });
+    connect(m_flightManipulatorAction, &QAction::triggered, [this]() {
+        m_osgWidget->setManipulatorType(OSGWidget::Flight); });
+    connect(m_driveManipulatorAction, &QAction::triggered, [this]() {
+        m_osgWidget->setManipulatorType(OSGWidget::Drive); });
+    connect(m_terrainManipulatorAction, &QAction::triggered, [this]() {
+        m_osgWidget->setManipulatorType(OSGWidget::Terrain); });
+
+    connect(m_osgWidget, &OSGWidget::manipulatorChanged, this,
+            [this](OSGWidget::ManipulatorType type) {
+        QAction* action = nullptr;
+        switch (type)
+        {
+        case OSGWidget::Flight:  action = m_flightManipulatorAction;  break;
+        case OSGWidget::Drive:   action = m_driveManipulatorAction;   break;
+        case OSGWidget::Terrain: action = m_terrainManipulatorAction; break;
+        case OSGWidget::Trackball:
+        default:                 action = m_trackballManipulatorAction; break;
+        }
+        if (!action) return;
+        // 同 displayModeChanged：QActionGroup 的排他性依赖 toggled 信号，
+        // 必须显式取消其余项，否则会出现两个操纵器同时勾选。
+        for (QAction* candidate : m_manipulatorGroup->actions())
+        {
+            const QSignalBlocker blocker(candidate);
+            candidate->setChecked(candidate == action);
+        }
+    });
+
+    // 渲染开关：菜单勾选与键盘 l/t/b/e 双向同步
+    connect(m_lightingAction, &QAction::toggled, m_osgWidget, &OSGWidget::setLightEnabled);
+    connect(m_osgWidget, &OSGWidget::lightEnabledChanged, this, [this](bool enabled) {
+        QSignalBlocker blocker(m_lightingAction);
+        m_lightingAction->setChecked(enabled);
+        // 节点编辑器的 Scene 页签里也有同一个开关，需要跟着改
+        m_nodeEditorDock->syncSceneOptions();
+    });
+
+    connect(m_texturesAction, &QAction::toggled, m_osgWidget, &OSGWidget::setTextureEnabled);
+    connect(m_osgWidget, &OSGWidget::textureEnabledChanged, this, [this](bool enabled) {
+        QSignalBlocker blocker(m_texturesAction);
+        m_texturesAction->setChecked(enabled);
+    });
+
+    connect(m_backfaceAction, &QAction::toggled, m_osgWidget, &OSGWidget::setBackfaceDrawingEnabled);
+    connect(m_osgWidget, &OSGWidget::backfaceDrawingEnabledChanged, this, [this](bool enabled) {
+        QSignalBlocker blocker(m_backfaceAction);
+        m_backfaceAction->setChecked(enabled);
+    });
+
+    connect(m_offscreenFramebufferAction, &QAction::toggled,
+            m_osgWidget, &OSGWidget::setOffscreenFramebufferEnabled);
+    connect(m_osgWidget, &OSGWidget::offscreenFramebufferChanged, this, [this](bool enabled) {
+        QSignalBlocker blocker(m_offscreenFramebufferAction);
+        m_offscreenFramebufferAction->setChecked(enabled);
     });
 
     // Language
@@ -156,6 +252,7 @@ void MainWindow::setupConnections()
     connect(m_asyncLoader, &AsyncModelLoader::loadCancelled, this, [this]() {
         m_loading = false;
         m_pendingFilePath.clear();
+        resetLoadBatch();   // 取消后批次结果不会再到达，必须清掉计数
         updateFileNavState();
     });
 
@@ -342,6 +439,31 @@ void MainWindow::toggleFullScreen()
         showFullScreen();
         m_fullScreenAction->setChecked(true);
     }
+}
+
+void MainWindow::scaleWindowSize(bool enlarge)
+{
+    // 3D 视图里的 '>' / '<'：嵌入式 GL 窗口无法自己改尺寸，osgViewer 自带的
+    // WindowSizeHandler 在这里是空实现，因此改由主窗口按 10% 步长缩放，
+    // 并围绕当前中心位置伸缩（避免窗口跳走）。
+    if (isFullScreen())
+        return;
+
+    const double factor = enlarge ? 1.1 : 1.0 / 1.1;
+    QSize next(qRound(width() * factor), qRound(height() * factor));
+    next = next.expandedTo(QSize(880, 560));   // 不低于主窗口最小尺寸
+
+    const QRect frame = frameGeometry();
+    QPoint topLeft = frame.center() - QPoint(next.width() / 2, next.height() / 2);
+    if (const QScreen* current = screen())
+    {
+        const QRect avail = current->availableGeometry();
+        const int maxX = qMax(avail.left(), avail.right() - next.width() + 1);
+        const int maxY = qMax(avail.top(), avail.bottom() - next.height() + 1);
+        topLeft.setX(qBound(avail.left(), topLeft.x(), maxX));
+        topLeft.setY(qBound(avail.top(), topLeft.y(), maxY));
+    }
+    setGeometry(QRect(topLeft, next));
 }
 
 void MainWindow::scanDirectoryFiles(const QString& filePath)

@@ -58,11 +58,17 @@ void MainWindow::setupMenuBar()
     // File menu
     m_fileMenu = menuBar()->addMenu(tr("&File"));
 
-    m_openAction = new QAction(tr("&Open..."), this);
+    m_openAction = new QAction(tr("&Open Data..."), this);
     m_openAction->setIcon(QIcon(":/icons/open.svg"));
     m_openAction->setShortcut(QKeySequence::Open);
-    m_openAction->setStatusTip(tr("Open a model file"));
+    m_openAction->setStatusTip(tr("Open one or more data files (models, vectors or images)"));
     m_fileMenu->addAction(m_openAction);
+
+    m_importAction = new QAction(tr("&Import Data..."), this);
+    m_importAction->setIcon(QIcon(":/icons/import.svg"));
+    m_importAction->setShortcut(QKeySequence("Ctrl+I"));
+    m_importAction->setStatusTip(tr("Append models or vectors to the current view (images cannot be imported)"));
+    m_fileMenu->addAction(m_importAction);
 
     m_recentFilesMenu = m_fileMenu->addMenu(tr("&Recent Files"));
     m_recentFilesMenu->setIcon(QIcon(":/icons/recent.svg"));
@@ -164,30 +170,99 @@ void MainWindow::setupMenuBar()
     m_displayModeGroup = new QActionGroup(this);
     m_displayModeGroup->setExclusive(true);
 
+    // 数字键 1-4 已分配给相机操纵器，显示模式不再占用快捷键：实体/线框/点
+    // 由 3D 视图里的 W 键循环切换（见 m_cycleDisplayModeAction）
     m_solidAction = new QAction(tr("Solid"), m_displayModeGroup);
+    m_solidAction->setObjectName(QStringLiteral("actSolidDisplay"));
     m_solidAction->setIcon(QIcon(":/icons/solid.svg"));
     m_solidAction->setCheckable(true);
     m_solidAction->setChecked(true);
-    m_solidAction->setShortcut(QKeySequence("1"));
+    m_solidAction->setStatusTip(tr("Render models as filled surfaces"));
     m_displayModeMenu->addAction(m_solidAction);
 
     m_wireframeAction = new QAction(tr("Wireframe"), m_displayModeGroup);
+    m_wireframeAction->setObjectName(QStringLiteral("actWireframeDisplay"));
     m_wireframeAction->setIcon(QIcon(":/icons/wireframe.svg"));
     m_wireframeAction->setCheckable(true);
-    m_wireframeAction->setShortcut(QKeySequence("2"));
+    m_wireframeAction->setStatusTip(tr("Render models as wireframe"));
     m_displayModeMenu->addAction(m_wireframeAction);
 
     m_pointsAction = new QAction(tr("Points"), m_displayModeGroup);
+    m_pointsAction->setObjectName(QStringLiteral("actPointsDisplay"));
     m_pointsAction->setIcon(QIcon(":/icons/points.svg"));
     m_pointsAction->setCheckable(true);
-    m_pointsAction->setShortcut(QKeySequence("3"));
+    m_pointsAction->setStatusTip(tr("Render models as points"));
     m_displayModeMenu->addAction(m_pointsAction);
 
     m_solidWireframeAction = new QAction(tr("Solid + Wireframe"), m_displayModeGroup);
+    m_solidWireframeAction->setObjectName(QStringLiteral("actSolidWireframeDisplay"));
     m_solidWireframeAction->setIcon(QIcon(":/icons/solidwireframe.svg"));
     m_solidWireframeAction->setCheckable(true);
-    m_solidWireframeAction->setShortcut(QKeySequence("4"));
+    m_solidWireframeAction->setStatusTip(tr("Render models solid with a wireframe overlay"));
     m_displayModeMenu->addAction(m_solidWireframeAction);
+
+    m_displayModeMenu->addSeparator();
+
+    m_cycleDisplayModeAction = new QAction(tr("Cycle Display Mode (W)"), this);
+    m_cycleDisplayModeAction->setObjectName(QStringLiteral("actCycleDisplayMode"));
+    m_cycleDisplayModeAction->setStatusTip(tr("Cycle Solid / Wireframe / Points with the W key in the 3D view"));
+    m_displayModeMenu->addAction(m_cycleDisplayModeAction);
+
+    // 相机操纵器：数字键 1-4 与 osgViewer 示例一致。快捷键挂在 OSG 控件上
+    // （Qt::WidgetShortcut），因此只在 3D 视图获得焦点时生效。
+    m_cameraManipulatorMenu = m_viewMenu->addMenu(tr("Camera Manipulator"));
+    m_manipulatorGroup = new QActionGroup(this);
+    m_manipulatorGroup->setExclusive(true);
+
+    auto addManipulatorAction = [this](const QString& objectName, const QString& text,
+                                       const QString& key, OSGWidget::ManipulatorType type) {
+        QAction* action = new QAction(text, m_manipulatorGroup);
+        action->setObjectName(objectName);
+        action->setCheckable(true);
+        action->setChecked(type == OSGWidget::Trackball);
+        action->setShortcut(QKeySequence(key));
+        action->setShortcutContext(Qt::WidgetShortcut);
+        action->setData(static_cast<int>(type));
+        m_cameraManipulatorMenu->addAction(action);
+        m_osgWidget->addAction(action);
+        return action;
+    };
+    m_trackballManipulatorAction = addManipulatorAction(QStringLiteral("actTrackballManipulator"), tr("Trackball"), QStringLiteral("1"), OSGWidget::Trackball);
+    m_flightManipulatorAction    = addManipulatorAction(QStringLiteral("actFlightManipulator"),    tr("Flight"),    QStringLiteral("2"), OSGWidget::Flight);
+    m_driveManipulatorAction     = addManipulatorAction(QStringLiteral("actDriveManipulator"),     tr("Drive"),     QStringLiteral("3"), OSGWidget::Drive);
+    m_terrainManipulatorAction   = addManipulatorAction(QStringLiteral("actTerrainManipulator"),   tr("Terrain"),   QStringLiteral("4"), OSGWidget::Terrain);
+
+    // 渲染开关：与键盘 l/t/b/e 共用同一份状态（OSGWidget 发出信号后同步勾选）
+    m_renderOptionsMenu = m_viewMenu->addMenu(tr("Render Options"));
+
+    m_lightingAction = new QAction(tr("Lighting (L)"), this);
+    m_lightingAction->setObjectName(QStringLiteral("actLighting"));
+    m_lightingAction->setCheckable(true);
+    m_lightingAction->setChecked(true);
+    m_lightingAction->setStatusTip(tr("Toggle scene lighting"));
+    m_renderOptionsMenu->addAction(m_lightingAction);
+
+    m_texturesAction = new QAction(tr("Textures (T)"), this);
+    m_texturesAction->setObjectName(QStringLiteral("actTextures"));
+    m_texturesAction->setCheckable(true);
+    m_texturesAction->setChecked(true);
+    m_texturesAction->setStatusTip(tr("Toggle model textures"));
+    m_renderOptionsMenu->addAction(m_texturesAction);
+
+    m_backfaceAction = new QAction(tr("Backface Drawing (B)"), this);
+    m_backfaceAction->setObjectName(QStringLiteral("actBackfaceDrawing"));
+    m_backfaceAction->setCheckable(true);
+    m_backfaceAction->setChecked(true);
+    m_backfaceAction->setStatusTip(tr("Draw both sides of surfaces (off = cull back faces)"));
+    m_renderOptionsMenu->addAction(m_backfaceAction);
+
+    m_renderOptionsMenu->addSeparator();
+
+    m_offscreenFramebufferAction = new QAction(tr("Offscreen Framebuffer (E)"), this);
+    m_offscreenFramebufferAction->setObjectName(QStringLiteral("actOffscreenFramebuffer"));
+    m_offscreenFramebufferAction->setCheckable(true);
+    m_offscreenFramebufferAction->setStatusTip(tr("Render through the offscreen RTT framebuffer instead of drawing directly"));
+    m_renderOptionsMenu->addAction(m_offscreenFramebufferAction);
 
     m_viewMenu->addSeparator();
 
@@ -219,63 +294,48 @@ void MainWindow::setupMenuBar()
     m_batchConvertAction->setStatusTip(tr("Convert models, images, vectors and rasters between different formats"));
     m_toolsMenu->addAction(m_batchConvertAction);
 
-    // OSG Handler menu under Tools
+    // OSG Handler menu under Tools。
+    // 这些菜单项不再声明 Qt 快捷键：按键统一由 OSGWidget::keyPressEvent 转发
+    // 给 osgViewer 内置 handler，QAction 若也抢同一个键，会先把事件吃掉，
+    // 导致 'S'/'Z'/'<'/'>' 等大小写或符号键永远到不了 handler。
     m_handlerMenu = m_toolsMenu->addMenu(tr("OSG &Handlers"));
 
     m_toggleStatsAction = new QAction(tr("Toggle Stats (S)"), this);
-    m_toggleStatsAction->setShortcut(QKeySequence("S"));
-    m_toggleStatsAction->setShortcutContext(Qt::WidgetShortcut);
-    m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display"));
+    m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display (S), Shift+S prints to console"));
     m_handlerMenu->addAction(m_toggleStatsAction);
-    m_osgWidget->addAction(m_toggleStatsAction);
 
     m_toggleHelpAction = new QAction(tr("Toggle Help (H)"), this);
-    m_toggleHelpAction->setShortcut(QKeySequence("H"));
-    m_toggleHelpAction->setShortcutContext(Qt::WidgetShortcut);
     m_toggleHelpAction->setStatusTip(tr("Toggle on-screen help display"));
     m_handlerMenu->addAction(m_toggleHelpAction);
-    m_osgWidget->addAction(m_toggleHelpAction);
 
     m_captureScreenAction = new QAction(tr("Screen Capture (C)"), this);
-    m_captureScreenAction->setShortcut(QKeySequence("C"));
-    m_captureScreenAction->setShortcutContext(Qt::WidgetShortcut);
     m_captureScreenAction->setStatusTip(tr("Capture screenshot via OSG handler"));
     m_handlerMenu->addAction(m_captureScreenAction);
-    m_osgWidget->addAction(m_captureScreenAction);
 
     m_handlerMenu->addSeparator();
 
     m_cycleThreadingAction = new QAction(tr("Cycle Threading Model (M)"), this);
-    m_cycleThreadingAction->setShortcut(QKeySequence("M"));
-    m_cycleThreadingAction->setShortcutContext(Qt::WidgetShortcut);
     m_cycleThreadingAction->setStatusTip(tr("Change OSG threading model"));
     m_handlerMenu->addAction(m_cycleThreadingAction);
-    m_osgWidget->addAction(m_cycleThreadingAction);
 
-    m_handlerMenu->addSeparator();
-
-    m_increaseLODAction = new QAction(tr("Increase LOD Scale (+)"), this);
-    m_increaseLODAction->setShortcut(QKeySequence("+"));
-    m_increaseLODAction->setShortcutContext(Qt::WidgetShortcut);
-    m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale"));
+    m_increaseLODAction = new QAction(tr("Increase LOD Scale (*)"), this);
+    m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale (* or +)"));
     m_handlerMenu->addAction(m_increaseLODAction);
-    m_osgWidget->addAction(m_increaseLODAction);
 
-    m_decreaseLODAction = new QAction(tr("Decrease LOD Scale (-)"), this);
-    m_decreaseLODAction->setShortcut(QKeySequence("-"));
-    m_decreaseLODAction->setShortcutContext(Qt::WidgetShortcut);
-    m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale"));
+    m_decreaseLODAction = new QAction(tr("Decrease LOD Scale (/)"), this);
+    m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale (/ or -)"));
     m_handlerMenu->addAction(m_decreaseLODAction);
-    m_osgWidget->addAction(m_decreaseLODAction);
 
     m_handlerMenu->addSeparator();
 
-    m_toggleFullscreenAction = new QAction(tr("Toggle Fullscreen (F)"), this);
-    m_toggleFullscreenAction->setShortcut(QKeySequence("F"));
-    m_toggleFullscreenAction->setShortcutContext(Qt::WidgetShortcut);
-    m_toggleFullscreenAction->setStatusTip(tr("Toggle fullscreen via OSG handler"));
-    m_handlerMenu->addAction(m_toggleFullscreenAction);
-    m_osgWidget->addAction(m_toggleFullscreenAction);
+    // 相机路径动画：Z 开始/结束录制，Shift+Z 回放（录到临时目录里的 .path）
+    m_recordCameraPathAction = new QAction(tr("Record Camera Path (Z)"), this);
+    m_recordCameraPathAction->setStatusTip(tr("Start / stop recording the camera path (saved to the temp folder)"));
+    m_handlerMenu->addAction(m_recordCameraPathAction);
+
+    m_playCameraPathAction = new QAction(tr("Play Camera Path (Shift+Z)"), this);
+    m_playCameraPathAction->setStatusTip(tr("Play back the last recorded camera path"));
+    m_handlerMenu->addAction(m_playCameraPathAction);
 
     // Language menu (under Help)
     m_languageMenu = new QMenu(tr("&Language"), this);
@@ -346,6 +406,7 @@ void MainWindow::setupToolBar()
 
     // 按任务分组：文件 → 浏览 → 视图 → 编辑 → 显示模式 → 工具
     toolBar->addAction(m_openAction);
+    toolBar->addAction(m_importAction);
     toolBar->addSeparator();
     toolBar->addAction(m_prevFileAction);
     toolBar->addAction(m_nextFileAction);
@@ -372,6 +433,7 @@ void MainWindow::updateToolBarTexts()
 {
     // 工具栏用短标题，避免按钮过宽；菜单项保持原有完整文本
     m_openAction->setIconText(tr("Open"));
+    m_importAction->setIconText(tr("Import"));
     m_prevFileAction->setIconText(tr("Previous"));
     m_nextFileAction->setIconText(tr("Next"));
     m_resetViewAction->setIconText(tr("Reset View"));
@@ -415,8 +477,10 @@ void MainWindow::changeEvent(QEvent* event)
         m_helpMenu->setTitle(tr("&Help"));
         m_themeMenu->setTitle(tr("&Theme"));
 
-        m_openAction->setText(tr("&Open..."));
-        m_openAction->setStatusTip(tr("Open a model file"));
+        m_openAction->setText(tr("&Open Data..."));
+        m_openAction->setStatusTip(tr("Open one or more data files (models, vectors or images)"));
+        m_importAction->setText(tr("&Import Data..."));
+        m_importAction->setStatusTip(tr("Append models or vectors to the current view (images cannot be imported)"));
         m_prevFileAction->setText(tr("Previous File"));
         m_prevFileAction->setStatusTip(tr("Open previous model file in directory"));
         m_nextFileAction->setText(tr("Next File"));
@@ -462,19 +526,38 @@ void MainWindow::changeEvent(QEvent* event)
 
         // OSG Handlers 子菜单
         m_toggleStatsAction->setText(tr("Toggle Stats (S)"));
-        m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display"));
+        m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display (S), Shift+S prints to console"));
         m_toggleHelpAction->setText(tr("Toggle Help (H)"));
         m_toggleHelpAction->setStatusTip(tr("Toggle on-screen help display"));
         m_captureScreenAction->setText(tr("Screen Capture (C)"));
         m_captureScreenAction->setStatusTip(tr("Capture screenshot via OSG handler"));
         m_cycleThreadingAction->setText(tr("Cycle Threading Model (M)"));
         m_cycleThreadingAction->setStatusTip(tr("Change OSG threading model"));
-        m_increaseLODAction->setText(tr("Increase LOD Scale (+)"));
-        m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale"));
-        m_decreaseLODAction->setText(tr("Decrease LOD Scale (-)"));
-        m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale"));
-        m_toggleFullscreenAction->setText(tr("Toggle Fullscreen (F)"));
-        m_toggleFullscreenAction->setStatusTip(tr("Toggle fullscreen via OSG handler"));
+        m_increaseLODAction->setText(tr("Increase LOD Scale (*)"));
+        m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale (* or +)"));
+        m_decreaseLODAction->setText(tr("Decrease LOD Scale (/)"));
+        m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale (/ or -)"));
+        m_recordCameraPathAction->setText(tr("Record Camera Path (Z)"));
+        m_recordCameraPathAction->setStatusTip(tr("Start / stop recording the camera path (saved to the temp folder)"));
+        m_playCameraPathAction->setText(tr("Play Camera Path (Shift+Z)"));
+        m_playCameraPathAction->setStatusTip(tr("Play back the last recorded camera path"));
+
+        // 相机操纵器 / 渲染开关子菜单
+        m_cameraManipulatorMenu->setTitle(tr("Camera Manipulator"));
+        m_trackballManipulatorAction->setText(tr("Trackball"));
+        m_flightManipulatorAction->setText(tr("Flight"));
+        m_driveManipulatorAction->setText(tr("Drive"));
+        m_terrainManipulatorAction->setText(tr("Terrain"));
+
+        m_renderOptionsMenu->setTitle(tr("Render Options"));
+        m_lightingAction->setText(tr("Lighting (L)"));
+        m_lightingAction->setStatusTip(tr("Toggle scene lighting"));
+        m_texturesAction->setText(tr("Textures (T)"));
+        m_texturesAction->setStatusTip(tr("Toggle model textures"));
+        m_backfaceAction->setText(tr("Backface Drawing (B)"));
+        m_backfaceAction->setStatusTip(tr("Draw both sides of surfaces (off = cull back faces)"));
+        m_offscreenFramebufferAction->setText(tr("Offscreen Framebuffer (E)"));
+        m_offscreenFramebufferAction->setStatusTip(tr("Render through the offscreen RTT framebuffer instead of drawing directly"));
 
         m_recentFilesMenu->setTitle(tr("&Recent Files"));
         m_clearRecentAction->setText(tr("Clear Recent"));
@@ -484,6 +567,8 @@ void MainWindow::changeEvent(QEvent* event)
         m_wireframeAction->setText(tr("Wireframe"));
         m_pointsAction->setText(tr("Points"));
         m_solidWireframeAction->setText(tr("Solid + Wireframe"));
+        m_cycleDisplayModeAction->setText(tr("Cycle Display Mode (W)"));
+        m_cycleDisplayModeAction->setStatusTip(tr("Cycle Solid / Wireframe / Points with the W key in the 3D view"));
 
         // 工具栏短标题跟随语言切换
         updateToolBarTexts();

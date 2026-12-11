@@ -14,6 +14,7 @@ private slots:
     void exportFormats();
     void loaderSplit();
     void supportedFilterCoversAllExtensions();
+    void importableFilterCoversModelsAndVectors();
 };
 
 void FormatRegistryTest::categoryResolution()
@@ -137,6 +138,29 @@ void FormatRegistryTest::supportedFilterCoversAllExtensions()
         QVERIFY2(filter.contains(pattern), qPrintable(pattern));
     }
 
+    QVERIFY(filter.contains(QStringLiteral(";;")));
+}
+
+void FormatRegistryTest::importableFilterCoversModelsAndVectors()
+{
+    // 导入 = 追加到现有视图：只有模型与矢量有这种语义，图片/栅格必须排除
+    const QString filter = FormatRegistry::importableFilter();
+    QVERIFY(!filter.isEmpty());
+    QVERIFY(filter.startsWith(QStringLiteral("Importable Files")));
+
+    for (const FileCategory category : { FileCategory::Model, FileCategory::Vector })
+    {
+        const QStringList exts = FormatRegistry::importExtensions(category);
+        QVERIFY(!exts.isEmpty());
+        for (const QString& ext : exts)
+        {
+            const QString pattern = QStringLiteral("*.") + ext;
+            QVERIFY2(filter.contains(pattern), qPrintable(pattern));
+        }
+    }
+
+    QVERIFY(!filter.contains(QStringLiteral("*.png")));
+    QVERIFY(!filter.contains(QStringLiteral("*.tif")));
     QVERIFY(filter.contains(QStringLiteral(";;")));
 }
 

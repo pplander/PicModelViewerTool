@@ -54,6 +54,8 @@ public:
     // 打开对话框完整过滤器：
     // "All Supported Files (*.a *.b ...);;3D Models (...);;Images (...);;...;;All Files (*)"
     static QString allSupportedFilter();
+    // 导入对话框过滤器：只含可导入的模型与矢量（图片/栅格没有追加语义）
+    static QString importableFilter();
     // 批量转换输出格式（图片）
     static QStringList imageExportFormats();
     // 批量转换输出格式（模型）：OSG 写盘能力与 Assimp 导出能力

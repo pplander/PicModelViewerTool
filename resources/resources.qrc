@@ -7,6 +7,7 @@
         <file alias="style/nord.qss">style/nord.qss</file>
         <file alias="style/solarized.qss">style/solarized.qss</file>
         <file alias="icons/open.svg">icons/open.svg</file>
+        <file alias="icons/import.svg">icons/import.svg</file>
         <file alias="icons/home.svg">icons/home.svg</file>
         <file alias="icons/solid.svg">icons/solid.svg</file>
         <file alias="icons/wireframe.svg">icons/wireframe.svg</file>

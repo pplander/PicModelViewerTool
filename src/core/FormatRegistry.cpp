@@ -239,6 +239,30 @@ QString FormatRegistry::allSupportedFilter()
     return filters.join(QStringLiteral(";;"));
 }
 
+QString FormatRegistry::importableFilter()
+{
+    // 导入 = 追加到现有视图，只有模型与矢量有这种语义；图片/栅格只能打开
+    const FileCategory order[] = { FileCategory::Model, FileCategory::Vector };
+
+    QStringList globs;
+    QStringList filters;
+    for (FileCategory category : order)
+    {
+        const QStringList patterns = globPatterns(category);
+        globs << patterns;
+        const QString group = groupFilter(category);
+        if (!group.isEmpty())
+            filters << group;
+    }
+
+    QStringList out;
+    out << QCoreApplication::translate("FormatRegistry", "Importable Files (%1)")
+               .arg(globs.join(QLatin1Char(' ')));
+    out << filters;
+    out << QCoreApplication::translate("FormatRegistry", "All Files (*)");
+    return out.join(QStringLiteral(";;"));
+}
+
 QStringList FormatRegistry::imageExportFormats()
 {
     // QImageWriter 能力在此显式收敛，运行时再按实际插件二次筛选

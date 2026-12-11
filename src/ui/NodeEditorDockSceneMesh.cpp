@@ -214,6 +214,11 @@ void NodeEditorDock::syncSceneUI()
     m_updatingScene = false;
 }
 
+void NodeEditorDock::syncSceneOptions()
+{
+    syncSceneUI();
+}
+
 void NodeEditorDock::setLightColorButton(QPushButton* btn, const QColor& color)
 {
     // Widget-level stylesheet takes priority over application-level QSS theme

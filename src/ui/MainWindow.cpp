@@ -378,6 +378,11 @@ void MainWindow::showPage(PageIndex page)
 {
     m_stackWidget->setCurrentIndex(static_cast<int>(page));
     clearOtherViewers(page);
+
+    // 三维视图的键盘操作（Esc/Home/1-4/w/l/t/b/z/Z/...）要求控件持有焦点；
+    // 加载完成切到模型页后主动把焦点交给它，用户不必先点一下 3D 区域。
+    if (page == PageModel && m_osgWidget)
+        m_osgWidget->setFocus(Qt::OtherFocusReason);
 }
 
 void MainWindow::clearOtherViewers(PageIndex keep)

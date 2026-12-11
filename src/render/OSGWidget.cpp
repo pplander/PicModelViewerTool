@@ -6,16 +6,22 @@
 #include <QWheelEvent>
 #include <QKeyEvent>
 #include <QElapsedTimer>
+#include <QDir>
 
 #include <osg/DisplaySettings>
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/PolygonMode>
 #include <osg/PolygonOffset>
+#include <osg/CullFace>
 #include <osg/Material>
 #include <osg/LineWidth>
 #include <osg/CopyOp>
 #include <osgGA/TrackballManipulator>
+#include <osgGA/FlightManipulator>
+#include <osgGA/DriveManipulator>
+#include <osgGA/TerrainManipulator>
+#include <osgGA/GUIEventAdapter>
 #include <osgUtil/Optimizer>
 #include <osgUtil/IntersectionVisitor>
 #include <osg/ComputeBoundsVisitor>
@@ -26,6 +32,30 @@ namespace {
 // 求交/拾取时必须排除它，否则 quad 会拦截所有射线。注意不能排除 RTT 相机
 // （0x2）——开启滤镜后模型内容被挂到 RTT 相机下，排除它会连模型一起跳过。
 constexpr unsigned int kPostFxMask    = 0x4u;
+
+// 保守优化：不使用会改写顶点缓冲 / 图元类型的激进选项。MERGE_GEOMETRY /
+// MAKE_FAST_GEOMETRY / INDEX_MESH 会破坏 DataVariance=DYNAMIC 且
+// useDisplayList=FALSE 的 Geometry（例如 OpenSceneGraph-Data/glider.osg），
+// 导致交互漫游几帧后间歇性崩溃。
+void optimizeSceneGraph(osg::Node* node)
+{
+    if (!node) return;
+
+    const unsigned int safeOptFlags =
+        osgUtil::Optimizer::SHARE_DUPLICATE_STATE
+        | osgUtil::Optimizer::CHECK_GEOMETRY
+        | osgUtil::Optimizer::OPTIMIZE_TEXTURE_SETTINGS
+        | osgUtil::Optimizer::REMOVE_REDUNDANT_NODES
+        | osgUtil::Optimizer::REMOVE_LOADED_PROXY_NODES
+        | osgUtil::Optimizer::COMBINE_ADJACENT_LODS
+        | osgUtil::Optimizer::FLATTEN_STATIC_TRANSFORMS;
+    try {
+        osgUtil::Optimizer optimizer;
+        optimizer.optimize(node, safeOptFlags);
+    } catch (...) {
+        // Optimizer 绝不能把应用带崩；退回到未优化的节点，渲染总是安全的。
+    }
+}
 
 // Custom clamp callback: forces a very small minimum zNear independent of
 // nearFarRatio, so models close to the camera (or camera inside the model)
@@ -59,6 +89,50 @@ struct TightNearClamp : public osg::CullSettings::ClampProjectionMatrixCallback
     bool clampProjectionMatrixImplementation(osg::Matrixd& projection, double& znear, double& zfar) const override
     { adjust(projection, znear, zfar); return true; }
 };
+
+// Qt 按键 → OSG 键码。
+// osgViewer 的 handler 靠大小写区分功能：StatsHandler 用 's' 开关面板、'S'
+// 打印统计到控制台，RecordCameraPathHandler 用 'z' 录制、'Z' 回放，因此
+// 必须用 event->text() 而不是 event->key()（后者对 's'/'S' 都是 Qt::Key_S）。
+// 特殊键的 text() 是控制字符或为空，按 OSG 的 KeySymbol 显式映射。
+int osgKeyFromEvent(const QKeyEvent* event)
+{
+    const QString text = event->text();
+    if (text.size() == 1)
+    {
+        const ushort ch = text.at(0).unicode();
+        // 只直接传可打印 ASCII（保留大小写）；控制字符（Esc/Enter/Backspace
+        // 等）的取值与 OSG 的 KEY_* 不同，交给下面的 key() 映射。
+        if (ch >= 0x20 && ch < 0x7f)
+            return static_cast<int>(ch);
+    }
+
+    switch (event->key())
+    {
+    case Qt::Key_Escape:    return osgGA::GUIEventAdapter::KEY_Escape;
+    case Qt::Key_Space:     return osgGA::GUIEventAdapter::KEY_Space;
+    case Qt::Key_Backspace: return osgGA::GUIEventAdapter::KEY_BackSpace;
+    case Qt::Key_Tab:       return osgGA::GUIEventAdapter::KEY_Tab;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:     return osgGA::GUIEventAdapter::KEY_Return;
+    case Qt::Key_Left:      return osgGA::GUIEventAdapter::KEY_Left;
+    case Qt::Key_Right:     return osgGA::GUIEventAdapter::KEY_Right;
+    case Qt::Key_Up:        return osgGA::GUIEventAdapter::KEY_Up;
+    case Qt::Key_Down:      return osgGA::GUIEventAdapter::KEY_Down;
+    case Qt::Key_PageUp:    return osgGA::GUIEventAdapter::KEY_Page_Up;
+    case Qt::Key_PageDown:  return osgGA::GUIEventAdapter::KEY_Page_Down;
+    case Qt::Key_Home:      return osgGA::GUIEventAdapter::KEY_Home;
+    case Qt::Key_End:       return osgGA::GUIEventAdapter::KEY_End;
+    case Qt::Key_Insert:    return osgGA::GUIEventAdapter::KEY_Insert;
+    case Qt::Key_Delete:    return osgGA::GUIEventAdapter::KEY_Delete;
+    default: break;
+    }
+
+    if (event->key() >= Qt::Key_F1 && event->key() <= Qt::Key_F12)
+        return osgGA::GUIEventAdapter::KEY_F1 + (event->key() - Qt::Key_F1);
+
+    return 0;
+}
 } // namespace
 
 #include <OpenThreads/Thread>
@@ -163,13 +237,20 @@ void OSGWidget::initViewer()
     // Display state set for wireframe/points modes
     m_displayStateSet = new osg::StateSet;
 
-    // Register OSG built-in event handlers
+    // Register OSG built-in event handlers。键位与 osgViewer 示例保持一致：
+    //   s 统计面板 / S 统计打印到控制台 / h 帮助 / c 截图 / m 线程模式
+    //   * 增大 LOD Scale / '/' 减小 LOD Scale / z 录制相机路径 / Z 回放
+    // 'w'/'l'/'t'/'b' 不交给 osgGA::StateSetManipulator：它直接改 StateSet，
+    // 会绕过 m_displayMode / m_lightEnabled，导致菜单勾选状态与渲染不一致。
+    // 'f'/'<'/'>' 也不交给 osgViewer::WindowSizeHandler：嵌入式 GraphicsWindow
+    // 的 setWindowRectangle 是空实现，全屏与窗口缩放统一由主窗口执行。
     m_viewer->addEventHandler(new osgViewer::StatsHandler);
     m_viewer->addEventHandler(new osgViewer::ThreadingHandler);
     m_viewer->addEventHandler(new osgViewer::ScreenCaptureHandler);
     m_viewer->addEventHandler(new osgViewer::HelpHandler);
     m_viewer->addEventHandler(new osgViewer::LODScaleHandler);
-    m_viewer->addEventHandler(new osgViewer::WindowSizeHandler);
+    m_viewer->addEventHandler(new osgViewer::RecordCameraPathHandler(
+        (QDir::tempPath() + QStringLiteral("/picmodelviewer_camera.path")).toStdString(), 25.0f));
 }
 
 void OSGWidget::setupLight()
@@ -230,27 +311,7 @@ void OSGWidget::setSceneData(osg::Node* node)
 
     if (node)
     {
-        // Use a conservative optimization set that does NOT mutate vertex
-        // buffers or primitive types. Aggressive flags like MERGE_GEOMETRY /
-        // MAKE_FAST_GEOMETRY / INDEX_MESH break models whose Geometry is
-        // marked DataVariance=DYNAMIC with useDisplayList=FALSE (e.g.
-        // OpenSceneGraph-Data/glider.osg), causing intermittent crashes
-        // during interactive roaming a few frames after load.
-        const unsigned int safeOptFlags =
-            osgUtil::Optimizer::SHARE_DUPLICATE_STATE
-            | osgUtil::Optimizer::CHECK_GEOMETRY
-            | osgUtil::Optimizer::OPTIMIZE_TEXTURE_SETTINGS
-            | osgUtil::Optimizer::REMOVE_REDUNDANT_NODES
-            | osgUtil::Optimizer::REMOVE_LOADED_PROXY_NODES
-            | osgUtil::Optimizer::COMBINE_ADJACENT_LODS
-            | osgUtil::Optimizer::FLATTEN_STATIC_TRANSFORMS;
-        try {
-            osgUtil::Optimizer optimizer;
-            optimizer.optimize(node, safeOptFlags);
-        } catch (...) {
-            // Optimizer must never take down the app; fall through with the
-            // un-optimized node which is always safe to render.
-        }
+        optimizeSceneGraph(node);
 
         // Set new scene data BEFORE detaching old root,
         // so the viewer always holds a valid scene graph.
@@ -299,6 +360,10 @@ void OSGWidget::setSceneData(osg::Node* node)
 
     updateDisplayMode();
 
+    // 新场景的内容根是新的 StateSet，纹理/背面绘制开关需要重新应用
+    applyTextureMode();
+    applyBackfaceMode();
+
     // Restart rendering
     m_timer.start(16);
 
@@ -309,8 +374,9 @@ void OSGWidget::setSceneData(osg::Node* node)
         }
     }
 
-    // 后处理滤镜仍处于开启状态时，为新场景重建 RTT 链
-    if (m_postProcess && m_postProcess->hasEnabledEffects() && m_sceneContent.valid())
+    // 后处理滤镜或离屏帧缓冲开启时，为新场景重建 RTT 链
+    if (m_postProcess && (m_postProcess->hasEnabledEffects() || m_offscreenFramebuffer)
+        && m_sceneContent.valid())
         ensurePostProcessInitialized();
 
     emit sceneChanged();
@@ -321,11 +387,90 @@ osg::Node* OSGWidget::getSceneData() const
     return m_sceneContent.get();
 }
 
+void OSGWidget::appendSceneData(osg::Node* node)
+{
+    if (!m_viewer || !node) return;
+
+    // 还没有任何模型时，追加等价于首次打开
+    auto* content = m_sceneContent.valid() ? m_sceneContent->asGroup() : nullptr;
+    if (!content)
+    {
+        setSceneData(node);
+        return;
+    }
+
+    optimizeSceneGraph(node);
+
+    // 追加到内容根，与高亮覆盖层同级。内容根的 StateSet 已经带着当前的
+    // 显示模式 / 纹理 / 背面绘制设置，新节点自然继承；RTT 链挂在场景包装
+    // 层上、结构不变，无需重建。取景统一由调用方在批次结束后做。
+    content->addChild(node);
+
+    // 多模型共存后不再有唯一的“用户根”：导出回退到内容根
+    m_modelRoot = nullptr;
+
+    // Solid+Wireframe 的第二遍线框是内容快照，必须重建才能覆盖新模型
+    if (m_displayMode == SolidAndWireframe)
+    {
+        if (m_wireframeOverlay)
+        {
+            for (unsigned i = m_wireframeOverlay->getNumParents(); i > 0; --i)
+                m_wireframeOverlay->getParent(i - 1)->removeChild(m_wireframeOverlay);
+            m_wireframeOverlay->removeChildren(0, m_wireframeOverlay->getNumChildren());
+            m_wireframeOverlay = nullptr;
+        }
+        updateDisplayMode();
+    }
+
+    m_timer.start(16);
+    emit sceneChanged();
+}
+
 void OSGWidget::setDisplayMode(DisplayMode mode)
 {
     m_displayMode = mode;
     updateDisplayMode();
     update();
+    emit displayModeChanged(mode);
+}
+
+void OSGWidget::cycleDisplayMode()
+{
+    // 与 osgGA::StateSetManipulator 的 W 键一致：面 → 线框 → 点 → 面。
+    // SolidAndWireframe 是额外模式，从它进入循环时回到实体。
+    switch (m_displayMode)
+    {
+    case Solid:     setDisplayMode(Wireframe); break;
+    case Wireframe: setDisplayMode(Points);    break;
+    case Points:
+    case SolidAndWireframe:
+    default:        setDisplayMode(Solid);     break;
+    }
+}
+
+osg::ref_ptr<osg::Group> OSGWidget::wireframeSource() const
+{
+    // 单模型：克隆用户根最干净（不含高亮 / 线框覆盖层）。
+    // 多模型（m_modelRoot 已被清空）：退化为内容根里除覆盖层以外的子节点。
+    osg::ref_ptr<osg::Group> source = new osg::Group;
+    if (m_modelRoot.valid())
+    {
+        source->addChild(m_modelRoot.get());
+        return source;
+    }
+
+    auto* content = m_sceneContent.valid() ? m_sceneContent->asGroup() : nullptr;
+    if (!content)
+        return source;
+
+    for (unsigned i = 0; i < content->getNumChildren(); ++i)
+    {
+        osg::Node* child = content->getChild(i);
+        if (child == m_overlayGroup.get() || child == m_wireframeOverlay.get())
+            continue;
+        source->addChild(child);
+    }
+    return source;
 }
 
 void OSGWidget::updateDisplayMode()
@@ -382,7 +527,7 @@ void OSGWidget::updateDisplayMode()
         // sibling node that re-renders the same model with PolygonMode=LINE
         // + bright emissive material. This stays attached only while this
         // mode is selected; it is torn down below for any other mode.
-        if (!m_wireframeOverlay && m_modelRoot.valid())
+        if (!m_wireframeOverlay)
         {
             m_wireframeOverlay = new osg::Group;
             m_wireframeOverlay->setName("_wireframe_overlay");
@@ -416,8 +561,9 @@ void OSGWidget::updateDisplayMode()
             // Deep-copy node hierarchy only; drawables / state are shared,
             // so we never multi-parent the original model node (which can
             // crash OSG visitors that walk a node's parent chain).
+            osg::ref_ptr<osg::Group> source = wireframeSource();
             osg::ref_ptr<osg::Object> objClone =
-                m_modelRoot->clone(osg::CopyOp(osg::CopyOp::DEEP_COPY_NODES));
+                source->clone(osg::CopyOp(osg::CopyOp::DEEP_COPY_NODES));
             osg::ref_ptr<osg::Node> wfClone =
                 dynamic_cast<osg::Node*>(objClone.get());
             if (wfClone.valid())
@@ -459,10 +605,42 @@ osg::Vec4 OSGWidget::backgroundColor() const
 
 void OSGWidget::resetCamera()
 {
-    if (m_viewer && m_viewer->getCameraManipulator())
+    if (!m_viewer) return;
+    osgGA::CameraManipulator* manipulator = m_viewer->getCameraManipulator();
+    if (!manipulator) return;
+
+    // 统一走 home(ea, aa)：DriveManipulator 只实现了这个重载（没有
+    // home(double)），用事件版才能让四种操纵器的 Space/Home 行为一致。
+    osg::ref_ptr<osgGA::GUIEventAdapter> event = new osgGA::GUIEventAdapter;
+    event->setEventType(osgGA::GUIEventAdapter::FRAME);
+    event->setWindowWidth(std::max(1, width()));
+    event->setWindowHeight(std::max(1, height()));
+    manipulator->home(*event, *m_viewer);
+    update();
+}
+
+void OSGWidget::setManipulatorType(ManipulatorType type)
+{
+    if (!m_viewer) return;
+
+    osgGA::CameraManipulator* manipulator = nullptr;
+    switch (type)
     {
-        m_viewer->getCameraManipulator()->home(0.0);
+    case Flight:  manipulator = new osgGA::FlightManipulator;  break;
+    case Drive:   manipulator = new osgGA::DriveManipulator;   break;
+    case Terrain: manipulator = new osgGA::TerrainManipulator; break;
+    case Trackball:
+    default:      manipulator = new osgGA::TrackballManipulator; break;
     }
+
+    // 新操纵器需要先拿到场景节点才能算出合适的 home 视点；resetPosition=true
+    // 让它立即 home 到包围球外侧，否则切换后相机会停在上一操纵器的位置。
+    manipulator->setNode(m_viewer->getSceneData());
+    m_viewer->setCameraManipulator(manipulator, true);
+
+    m_manipulatorType = type;
+    update();
+    emit manipulatorChanged(type);
 }
 
 void OSGWidget::fitToView()
@@ -470,14 +648,19 @@ void OSGWidget::fitToView()
     if (!m_viewer || !m_viewer->getSceneData())
         return;
 
-    // 只对模型本体取景（排除高亮/线框叠加层），否则包围球会被覆盖层撑大
-    osg::Node* target = m_modelRoot.valid() ? m_modelRoot.get() : m_viewer->getSceneData();
+    // 只对模型本体取景（排除高亮/线框叠加层），否则包围球会被覆盖层撑大。
+    // 多模型时 m_modelRoot 为空，退回内容根（而不是含 RTT 相机的包装层）。
+    osg::Node* target = m_modelRoot.valid() ? m_modelRoot.get()
+                      : (m_sceneContent.valid() ? m_sceneContent.get()
+                                                : m_viewer->getSceneData());
     osg::ComputeBoundsVisitor boundsVisitor;
     boundsVisitor.setTraversalMask(~HIGHLIGHT_NODE_MASK);
     target->accept(boundsVisitor);
     const osg::BoundingBox& bb = boundsVisitor.getBoundingBox();
 
     osg::Camera* camera = m_viewer->getCamera();
+    // 只有轨迹球支持 setCenter/setDistance；Flight/Drive/Terrain 没有同样的
+    // 取景接口，回退到操纵器自己的 home 视点（仍比停在旧位置安全）。
     auto* manipulator =
         dynamic_cast<osgGA::TrackballManipulator*>(m_viewer->getCameraManipulator());
 
@@ -527,6 +710,76 @@ void OSGWidget::setLightEnabled(bool enabled)
         ss->setMode(GL_LIGHTING, enabled ? osg::StateAttribute::ON : osg::StateAttribute::OFF);
         ss->setMode(GL_LIGHT0, enabled ? osg::StateAttribute::ON : osg::StateAttribute::OFF);
     }
+    update();
+    emit lightEnabledChanged(enabled);
+}
+
+void OSGWidget::setTextureEnabled(bool enabled)
+{
+    m_textureEnabled = enabled;
+    applyTextureMode();
+    update();
+    emit textureEnabledChanged(enabled);
+}
+
+void OSGWidget::applyTextureMode()
+{
+    if (!m_sceneContent.valid()) return;
+
+    // 与 osgGA::StateSetManipulator::setTextureEnabled 相同的做法：在模型内容
+    // 根上关掉前 8 个纹理单元的 GL_TEXTURE_2D。开启时移除该模式，让模型自带的
+    // Texture2D 属性重新生效。
+    osg::StateSet* rootSS = m_sceneContent->getOrCreateStateSet();
+    for (unsigned int unit = 0; unit < 8; ++unit)
+    {
+        if (m_textureEnabled)
+            rootSS->removeTextureMode(unit, GL_TEXTURE_2D);
+        else
+            rootSS->setTextureMode(unit, GL_TEXTURE_2D, osg::StateAttribute::OFF);
+    }
+}
+
+void OSGWidget::setBackfaceDrawingEnabled(bool enabled)
+{
+    m_backfaceDrawingEnabled = enabled;
+    applyBackfaceMode();
+    update();
+    emit backfaceDrawingEnabledChanged(enabled);
+}
+
+void OSGWidget::applyBackfaceMode()
+{
+    if (!m_sceneContent.valid()) return;
+
+    // 开启背面绘制 = 不做背面剔除（正反两面都画，OSG 的默认观感）；
+    // 关闭背面绘制 = 只画正面（cull back）。
+    osg::StateSet* rootSS = m_sceneContent->getOrCreateStateSet();
+    if (m_backfaceDrawingEnabled)
+    {
+        rootSS->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+    }
+    else
+    {
+        rootSS->setAttributeAndModes(new osg::CullFace(osg::CullFace::BACK),
+                                     osg::StateAttribute::ON);
+    }
+}
+
+void OSGWidget::setOffscreenFramebufferEnabled(bool enabled)
+{
+    if (m_offscreenFramebuffer == enabled) return;
+    m_offscreenFramebuffer = enabled;
+
+    if (m_postProcess && m_sceneWrapper.valid() && m_sceneContent.valid())
+    {
+        if (enabled)
+            ensurePostProcessInitialized();   // 零特效时也跑一趟 RTT
+        else if (!m_postProcess->hasEnabledEffects())
+            m_postProcess->detach(m_sceneWrapper.get());
+    }
+
+    update();
+    emit offscreenFramebufferChanged(enabled);
 }
 
 void OSGWidget::setLightPosition(const osg::Vec4& pos)
@@ -781,34 +1034,71 @@ void OSGWidget::mouseDoubleClickEvent(QMouseEvent* event)
 
 void OSGWidget::keyPressEvent(QKeyEvent* event)
 {
-    if (m_graphicsWindow)
-    {
-        // Convert Qt key code to OSG-compatible key code
-        int key = event->key();
+    const int key = osgKeyFromEvent(event);
 
-        // Letter keys: Qt uses uppercase codes (A=65, Z=90)
-        // OSG handlers check against lowercase ASCII ('a'=97, 'z'=122)
-        if (key >= Qt::Key_A && key <= Qt::Key_Z)
-        {
-            key = key + 32; // Convert to lowercase ASCII
-        }
-        m_graphicsWindow->getEventQueue()->keyPress(
-            static_cast<osgGA::GUIEventAdapter::KeySymbol>(key));
+    // 以下按键由控件自己处理：它们要么没有对应的 OSG handler（Esc/Space），
+    // 要么必须改写本控件的状态（显示模式/光照/纹理/背面/帧缓冲/操纵器），
+    // 交给 osgGA::StateSetManipulator 会让菜单勾选与实际渲染脱节。
+    switch (key)
+    {
+    case osgGA::GUIEventAdapter::KEY_Escape:
+        emit exitRequested();
+        return;
+
+    case osgGA::GUIEventAdapter::KEY_Space:
+        resetCamera();
+        return;
+
+    case 'w': cycleDisplayMode(); return;
+    case 'l': setLightEnabled(!m_lightEnabled); return;
+    case 't': setTextureEnabled(!m_textureEnabled); return;
+    case 'b': setBackfaceDrawingEnabled(!m_backfaceDrawingEnabled); return;
+    case 'e': setOffscreenFramebufferEnabled(!m_offscreenFramebuffer); return;
+
+    case '1': setManipulatorType(Trackball); return;
+    case '2': setManipulatorType(Flight);    return;
+    case '3': setManipulatorType(Drive);     return;
+    case '4': setManipulatorType(Terrain);   return;
+
+    // 嵌入式 GL 窗口无法自行改尺寸：全屏/分辨率缩放交回主窗口
+    case 'f': emit fullScreenToggleRequested(); return;
+    case '<': emit windowSizeScaleRequested(false); return;
+    case '>': emit windowSizeScaleRequested(true);  return;
+
+    default:
+        break;
     }
+
+    int osgKey = key;
+    // LODScaleHandler 用 '*'/'/'；主键盘的 '+'/'-' 是同一个意图，做成别名，
+    // 这样菜单里标注的 (+)/(-) 也真的可用
+    if (osgKey == '+') osgKey = '*';
+    else if (osgKey == '-') osgKey = '/';
+
+    if (osgKey != 0 && m_graphicsWindow)
+    {
+        m_graphicsWindow->getEventQueue()->keyPress(
+            static_cast<osgGA::GUIEventAdapter::KeySymbol>(osgKey));
+        return;
+    }
+
+    QOpenGLWidget::keyPressEvent(event);
 }
 
 void OSGWidget::keyReleaseEvent(QKeyEvent* event)
 {
-    if (m_graphicsWindow)
+    // keyRelease 只用于对称释放 OSG 侧的按键状态；本地处理的按键不需要配对。
+    int key = osgKeyFromEvent(event);
+    if (key == '+' || key == '-') key = (key == '+') ? '*' : '/';
+
+    if (key != 0 && m_graphicsWindow)
     {
-        int key = event->key();
-        if (key >= Qt::Key_A && key <= Qt::Key_Z)
-        {
-            key = key + 32;
-        }
         m_graphicsWindow->getEventQueue()->keyRelease(
             static_cast<osgGA::GUIEventAdapter::KeySymbol>(key));
+        return;
     }
+
+    QOpenGLWidget::keyReleaseEvent(event);
 }
 
 void OSGWidget::ensurePreProcessInitialized()
@@ -840,7 +1130,7 @@ void OSGWidget::forcePostProcessRefresh()
 {
     if (!m_postProcess) return;
 
-    if (m_postProcess->hasEnabledEffects())
+    if (m_postProcess->hasEnabledEffects() || m_offscreenFramebuffer)
     {
         ensurePostProcessInitialized();
     }

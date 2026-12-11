@@ -31,6 +31,9 @@ public:
     ~OSGWidget() override;
 
     void setSceneData(osg::Node* node);
+    // 把模型追加到当前场景（打开/导入多个模型）：沿用现有的显示模式、
+    // 纹理/背面绘制设置，不重置相机；场景为空时等价于 setSceneData。
+    void appendSceneData(osg::Node* node);
     osg::Node* getSceneData() const;
     // 当前加载的模型原始根节点（不含高亮/线框覆盖层），导出时使用
     osg::Node* getModelRoot() const { return m_modelRoot.get(); }
@@ -47,6 +50,20 @@ public:
 
     void setDisplayMode(DisplayMode mode);
     DisplayMode displayMode() const { return m_displayMode; }
+    // 面 → 线框 → 点 循环（W 键与 Display Mode 菜单共用）
+    void cycleDisplayMode();
+
+    // 相机操纵器：数字键 1-4 与 View 菜单共用同一套切换逻辑
+    enum ManipulatorType
+    {
+        Trackball = 0,   // 默认轨迹球
+        Flight,
+        Drive,
+        Terrain
+    };
+
+    void setManipulatorType(ManipulatorType type);
+    ManipulatorType manipulatorType() const { return m_manipulatorType; }
 
     void setBackgroundColor(const osg::Vec4& color);
     osg::Vec4 backgroundColor() const;
@@ -56,6 +73,18 @@ public:
 
     void setLightEnabled(bool enabled);
     bool isLightEnabled() const { return m_lightEnabled; }
+
+    // 纹理 / 背面绘制开关。两者都作用在模型内容根节点上，因此后处理
+    // 开启（内容被挂到 RTT 相机下）时依然生效。
+    void setTextureEnabled(bool enabled);
+    bool isTextureEnabled() const { return m_textureEnabled; }
+
+    void setBackfaceDrawingEnabled(bool enabled);
+    bool isBackfaceDrawingEnabled() const { return m_backfaceDrawingEnabled; }
+
+    // 帧缓冲模式：直接渲染到窗口 ↔ 先渲染到离屏 RTT 再输出（后处理通道）
+    void setOffscreenFramebufferEnabled(bool enabled);
+    bool isOffscreenFramebufferEnabled() const { return m_offscreenFramebuffer; }
 
     void setLightPosition(const osg::Vec4& pos);
     osg::Vec4 lightPosition() const;
@@ -99,6 +128,19 @@ signals:
     // 光标射线命中场景表面时的世界坐标（valid=false 表示未命中）
     void cursorWorldPosition(const osg::Vec3& pos, bool valid);
 
+    // 键盘触发的窗口级操作：嵌入式 GL 窗口无法自己处理，交回主窗口执行
+    void exitRequested();
+    void fullScreenToggleRequested();
+    void windowSizeScaleRequested(bool enlarge);
+
+    // 视图状态变化（键盘与菜单都会触发），用于同步菜单勾选状态
+    void displayModeChanged(OSGWidget::DisplayMode mode);
+    void manipulatorChanged(OSGWidget::ManipulatorType type);
+    void lightEnabledChanged(bool enabled);
+    void textureEnabledChanged(bool enabled);
+    void backfaceDrawingEnabledChanged(bool enabled);
+    void offscreenFramebufferChanged(bool enabled);
+
 protected:
     void initializeGL() override;
     void resizeGL(int width, int height) override;
@@ -116,6 +158,11 @@ private:
     void initViewer();
     void setupLight();
     void updateDisplayMode();
+    // Solid+Wireframe 第二遍渲染的克隆源：单模型用用户根（不含覆盖层），
+    // 多模型（m_modelRoot 为空）退化为内容根里除覆盖层以外的子节点。
+    osg::ref_ptr<osg::Group> wireframeSource() const;
+    void applyTextureMode();
+    void applyBackfaceMode();
     void updateFPS();
     void pickNode(int x, int y);
     void reportCursorPosition(int x, int y);
@@ -147,8 +194,12 @@ private:
 
     QTimer m_timer;
     DisplayMode m_displayMode = Solid;
+    ManipulatorType m_manipulatorType = Trackball;
     bool m_lightEnabled = true;
     bool m_twoSidedLighting = true;
+    bool m_textureEnabled = true;
+    bool m_backfaceDrawingEnabled = true;
+    bool m_offscreenFramebuffer = false;
 
     // Custom handler state
     osg::ref_ptr<osg::StateSet> m_savedRootStateSet;

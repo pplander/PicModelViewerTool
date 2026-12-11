@@ -59,6 +59,13 @@ public:
 
     void loadModel(const QString& filePath);
 
+    // 打开数据：先清空现有视图再加载。可多选：模型 / 矢量可多个，
+    // 图片与栅格只取第一张（同一时刻只能显示一张）。
+    void openFiles(const QStringList& filePaths);
+    // 导入数据：把模型 / 矢量追加到当前视图，不提供图片导入。
+    // 当前在矢量页 → 追加矢量，否则追加模型；其余类别直接忽略。
+    void importFiles(const QStringList& filePaths);
+
 protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
@@ -75,6 +82,7 @@ private:
     void setupConnections();
 
     void openFile();
+    void importData();
     void closeModel();
 
     // File type dispatch helpers
@@ -86,13 +94,23 @@ private:
     static bool isVectorExt(const QString& ext);
     static bool isModelExt (const QString& ext);
 
-    // 拖放：从拖拽数据里取第一个受支持的本地文件（无则返回空 = 忽略本次拖放）
-    static QString firstDroppedFile(const QMimeData* mimeData);
+    // 拖放：从拖拽数据里收集全部受支持的本地文件（无则忽略本次拖放）
+    static QStringList droppedFiles(const QMimeData* mimeData);
+    // 去重并转为绝对路径；不过滤扩展名（“所有文件”过滤器的选择会尝试当模型打开）
+    static QStringList normalizeFiles(const QStringList& filePaths);
 
-    void doLoadModel (const QString& filePath);
     bool doLoadImage (const QString& filePath);
     bool doLoadRaster(const QString& filePath);
-    bool doLoadVector(const QString& filePath);
+
+    // 打开 / 导入的统一入口：按类别分组后交给对应的批次
+    void loadFiles(const QStringList& filePaths, bool append);
+    void loadModelBatch(const QStringList& paths, bool append);
+    void loadVectorBatch(const QStringList& paths, bool append);
+    // 最后一个模型结果到达后统一收尾（取景 / 切页 / 统计 / 导航）
+    void finishModelBatch();
+    void resetLoadBatch();
+    // 把“被忽略的文件数”附加到状态栏当前文本后
+    void appendSkippedNotice();
 
     // 一次加载结束后的公共收尾（重置状态、刷新导航与最近文件）
     void finishLoad(const QString& filePath);
@@ -107,6 +125,8 @@ private:
     void takeScreenshot();
     void exportScene();
     void toggleFullScreen();
+    // 以窗口中心为基准按 10% 步长缩放主窗口（< / > 键）
+    void scaleWindowSize(bool enlarge);
     void batchConvert();
     void switchLanguage();
     void showAbout();
@@ -168,12 +188,15 @@ private:
     QMenu* m_helpMenu = nullptr;
     QMenu* m_recentFilesMenu = nullptr;
     QMenu* m_displayModeMenu = nullptr;
+    QMenu* m_cameraManipulatorMenu = nullptr;
+    QMenu* m_renderOptionsMenu = nullptr;
     QMenu* m_panelsMenu = nullptr;
     QMenu* m_themeMenu = nullptr;
     QMenu* m_handlerMenu = nullptr;
 
     // Actions
     QAction* m_openAction = nullptr;
+    QAction* m_importAction = nullptr;
     QAction* m_closeAction = nullptr;
     QAction* m_exitAction = nullptr;
     QAction* m_undoAction = nullptr;
@@ -199,7 +222,22 @@ private:
     QAction* m_cycleThreadingAction = nullptr;
     QAction* m_increaseLODAction = nullptr;
     QAction* m_decreaseLODAction = nullptr;
-    QAction* m_toggleFullscreenAction = nullptr;
+    QAction* m_recordCameraPathAction = nullptr;
+    QAction* m_playCameraPathAction = nullptr;
+
+    // 渲染开关（键盘 w/l/t/b/e 与菜单共用同一套状态）
+    QAction* m_cycleDisplayModeAction = nullptr;
+    QAction* m_lightingAction = nullptr;
+    QAction* m_texturesAction = nullptr;
+    QAction* m_backfaceAction = nullptr;
+    QAction* m_offscreenFramebufferAction = nullptr;
+
+    // 相机操纵器（1 轨迹球 / 2 Flight / 3 Drive / 4 Terrain）
+    QActionGroup* m_manipulatorGroup = nullptr;
+    QAction* m_trackballManipulatorAction = nullptr;
+    QAction* m_flightManipulatorAction = nullptr;
+    QAction* m_driveManipulatorAction = nullptr;
+    QAction* m_terrainManipulatorAction = nullptr;
 
     QActionGroup* m_displayModeGroup = nullptr;
     QAction* m_solidAction = nullptr;
@@ -243,6 +281,29 @@ private:
     QStringList m_recentFiles;
     QString m_currentFilePath;
     static const int MAX_RECENT_FILES = 10;
+
+    // 批量加载状态：一次打开/导入的多个模型结果逐个到达，
+    // 最后一个结果（finished == total）才做界面收尾
+    struct LoadBatch
+    {
+        bool    active = false;
+        bool    append = false;      // 导入：追加到现有场景
+        bool    silent = false;      // 静默加载（prev/next，不弹窗）
+        bool    navigate = true;     // 是否更新目录导航与最近文件
+        bool    sceneReady = false;  // 已有结果写入过场景
+        int     total = 0;
+        int     finished = 0;
+        int     loaded = 0;
+        int     failed = 0;
+        int     skipped = 0;         // 类别不符 / 导入不支持而被忽略的文件数
+        int     vertexCount = 0;
+        int     faceCount = 0;
+        qint64  fileSize = 0;
+        QString primaryPath;         // 第一个成功加载的文件
+        QString firstError;
+        ModelInfo primaryInfo;
+    };
+    LoadBatch m_batch;
 
     // File navigation state
     QStringList m_dirFiles;       // model files in current directory
