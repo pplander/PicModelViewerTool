@@ -109,9 +109,11 @@ QWidget* NodeEditorDock::createTransformTab()
     form->addRow(tr("Scale"), scaleLayout);
 
     m_uniformScale = new QCheckBox(tr("Uniform Scale"));
+    m_uniformScale->setObjectName(QStringLiteral("chkUniformScale"));
     form->addRow(m_uniformScale);
 
     m_resetTransformBtn = new QPushButton(tr("Reset Transform"));
+    m_resetTransformBtn->setObjectName(QStringLiteral("btnResetTransform"));
     form->addRow(m_resetTransformBtn);
 
     form->addItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding));
@@ -411,13 +413,15 @@ void NodeEditorDock::commitTransformEdit()
 {
     if (!m_transformPreviewDirty || !m_transformUndoCaptured) return;
 
+    // 先清掉待提交标记再 push：push 同步触发的场景树刷新会经
+    // nodeSelected -> setNode() -> flushPendingEdits() 重入本函数，
+    // 标记未清会重复产生撤销命令直至栈溢出。
+    m_transformPreviewDirty = false;
+    m_transformUndoCaptured = false;
+
     osg::Node* node = effectiveNode();
     if (!node)
-    {
-        m_transformPreviewDirty = false;
-        m_transformUndoCaptured = false;
         return;
-    }
 
     osg::Vec3 pos, scale;
     osg::Quat rot;
@@ -459,11 +463,7 @@ void NodeEditorDock::commitTransformEdit()
     {
         // 自动包裹 + 应用变换合并为一条宏命令，一次撤销即可完整还原
         if (node->getNumParents() == 0)
-        {
-            m_transformPreviewDirty = false;
-            m_transformUndoCaptured = false;
             return;
-        }
 
         osg::Group* parent = node->getParent(0);
         const osg::Matrix newMatrix = osg::Matrix::scale(scale) *
@@ -483,8 +483,6 @@ void NodeEditorDock::commitTransformEdit()
         emit nodeEdited(wrapper);
     }
 
-    m_transformPreviewDirty = false;
-    m_transformUndoCaptured = false;
     updateTransformUI();
     if (m_osgWidget) m_osgWidget->update();
 }

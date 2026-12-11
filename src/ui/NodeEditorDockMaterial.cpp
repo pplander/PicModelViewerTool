@@ -131,9 +131,11 @@ QWidget* NodeEditorDock::createMaterialTab()
     propForm->setContentsMargins(4, 4, 4, 4);
 
     m_materialEnabled = new QCheckBox(tr("Enable Material"));
+    m_materialEnabled->setObjectName(QStringLiteral("chkMaterialEnabled"));
     propForm->addRow(m_materialEnabled);
 
     m_colorModeCombo = new QComboBox;
+    m_colorModeCombo->setObjectName(QStringLiteral("comboColorMode"));
     m_colorModeCombo->addItem(tr("Ambient and Diffuse"), static_cast<int>(osg::Material::AMBIENT_AND_DIFFUSE));
     m_colorModeCombo->addItem(tr("Off"), static_cast<int>(osg::Material::OFF));
     m_colorModeCombo->addItem(tr("Emission"), static_cast<int>(osg::Material::EMISSION));
@@ -143,18 +145,22 @@ QWidget* NodeEditorDock::createMaterialTab()
     propForm->addRow(tr("Color Mode"), m_colorModeCombo);
 
     m_ambientColorBtn = new QPushButton(tr("Click to Pick"));
+    m_ambientColorBtn->setObjectName(QStringLiteral("btnAmbientColor"));
     m_ambientColorBtn->setMinimumHeight(26);
     propForm->addRow(tr("Ambient"), m_ambientColorBtn);
 
     m_diffuseColorBtn = new QPushButton(tr("Click to Pick"));
+    m_diffuseColorBtn->setObjectName(QStringLiteral("btnDiffuseColor"));
     m_diffuseColorBtn->setMinimumHeight(26);
     propForm->addRow(tr("Diffuse"), m_diffuseColorBtn);
 
     m_specularColorBtn = new QPushButton(tr("Click to Pick"));
+    m_specularColorBtn->setObjectName(QStringLiteral("btnSpecularColor"));
     m_specularColorBtn->setMinimumHeight(26);
     propForm->addRow(tr("Specular"), m_specularColorBtn);
 
     m_emissionColorBtn = new QPushButton(tr("Click to Pick"));
+    m_emissionColorBtn->setObjectName(QStringLiteral("btnEmissionColor"));
     m_emissionColorBtn->setMinimumHeight(26);
     propForm->addRow(tr("Emission"), m_emissionColorBtn);
 
@@ -167,6 +173,7 @@ QWidget* NodeEditorDock::createMaterialTab()
 
     auto alphaLayout = new QHBoxLayout;
     m_alphaSlider = new QSlider(Qt::Horizontal);
+    m_alphaSlider->setObjectName(QStringLiteral("sliderAlpha"));
     m_alphaSlider->setRange(0, 100);
     m_alphaSpin = new QDoubleSpinBox;
     m_alphaSpin->setObjectName(QStringLiteral("spinAlpha"));
@@ -188,12 +195,14 @@ QWidget* NodeEditorDock::createMaterialTab()
     transForm->setContentsMargins(4, 4, 4, 4);
 
     m_blendModeCombo = new QComboBox;
+    m_blendModeCombo->setObjectName(QStringLiteral("comboBlendMode"));
     m_blendModeCombo->addItem(tr("Off"), 0);
     m_blendModeCombo->addItem(tr("Standard Alpha"), 1);
     m_blendModeCombo->addItem(tr("Additive"), 2);
     transForm->addRow(tr("Blend Mode"), m_blendModeCombo);
 
     m_depthWriteCheck = new QCheckBox(tr("Depth Write"));
+    m_depthWriteCheck->setObjectName(QStringLiteral("chkDepthWrite"));
     m_depthWriteCheck->setChecked(true);
     transForm->addRow(m_depthWriteCheck);
 
@@ -207,6 +216,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     renderForm->setContentsMargins(4, 4, 4, 4);
 
     m_cullFaceCombo = new QComboBox;
+    m_cullFaceCombo->setObjectName(QStringLiteral("comboCullFace"));
     m_cullFaceCombo->addItem(tr("Back"), static_cast<int>(osg::CullFace::BACK));
     m_cullFaceCombo->addItem(tr("Off (Two-Sided)"), -1);
     m_cullFaceCombo->addItem(tr("Front"), static_cast<int>(osg::CullFace::FRONT));
@@ -214,17 +224,20 @@ QWidget* NodeEditorDock::createMaterialTab()
     renderForm->addRow(tr("Cull Face"), m_cullFaceCombo);
 
     m_shadeModelCombo = new QComboBox;
+    m_shadeModelCombo->setObjectName(QStringLiteral("comboShadeModel"));
     m_shadeModelCombo->addItem(tr("Smooth"), static_cast<int>(osg::ShadeModel::SMOOTH));
     m_shadeModelCombo->addItem(tr("Flat"), static_cast<int>(osg::ShadeModel::FLAT));
     renderForm->addRow(tr("Shade Model"), m_shadeModelCombo);
 
     m_polygonModeCombo = new QComboBox;
+    m_polygonModeCombo->setObjectName(QStringLiteral("comboPolygonMode"));
     m_polygonModeCombo->addItem(tr("Fill"), static_cast<int>(osg::PolygonMode::FILL));
     m_polygonModeCombo->addItem(tr("Wireframe"), static_cast<int>(osg::PolygonMode::LINE));
     m_polygonModeCombo->addItem(tr("Point"), static_cast<int>(osg::PolygonMode::POINT));
     renderForm->addRow(tr("Polygon Mode"), m_polygonModeCombo);
 
     m_lineWidthSpin = new QDoubleSpinBox;
+    m_lineWidthSpin->setObjectName(QStringLiteral("spinLineWidth"));
     m_lineWidthSpin->setRange(1.0, 10.0);
     m_lineWidthSpin->setDecimals(1);
     m_lineWidthSpin->setSingleStep(0.5);
@@ -232,6 +245,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     renderForm->addRow(tr("Line Width"), m_lineWidthSpin);
 
     m_pointSizeSpin = new QDoubleSpinBox;
+    m_pointSizeSpin->setObjectName(QStringLiteral("spinPointSize"));
     m_pointSizeSpin->setRange(1.0, 20.0);
     m_pointSizeSpin->setDecimals(1);
     m_pointSizeSpin->setSingleStep(0.5);
@@ -240,11 +254,13 @@ QWidget* NodeEditorDock::createMaterialTab()
 
     auto polyOffLayout = new QHBoxLayout;
     m_polyOffsetFactor = new QDoubleSpinBox;
+    m_polyOffsetFactor->setObjectName(QStringLiteral("spinPolyOffsetFactor"));
     m_polyOffsetFactor->setRange(-100, 100);
     m_polyOffsetFactor->setDecimals(1);
     m_polyOffsetFactor->setSingleStep(1.0);
     m_polyOffsetFactor->setValue(0.0);
     m_polyOffsetUnits = new QDoubleSpinBox;
+    m_polyOffsetUnits->setObjectName(QStringLiteral("spinPolyOffsetUnits"));
     m_polyOffsetUnits->setRange(-100, 100);
     m_polyOffsetUnits->setDecimals(1);
     m_polyOffsetUnits->setSingleStep(1.0);
@@ -1003,9 +1019,17 @@ void NodeEditorDock::commitMaterialEdit()
 {
     if (!m_materialPreviewDirty || m_materialUndoEntries.empty()) return;
 
+    // 先把待提交状态取走再 push：push 会同步触发 indexChanged -> 场景树重建
+    // -> 恢复选中触发 currentChanged -> setNode() -> flushPendingEdits()
+    // 重入本函数。若此时快照仍在、dirty 仍为 true，重入又会 push 一条命令，
+    // 形成无限递归（实测栈溢出）。
+    std::vector<MaterialUndoEntry> entries = std::move(m_materialUndoEntries);
+    m_materialUndoEntries.clear();
+    m_materialPreviewDirty = false;
+
     // 任一目标发生变化才产生撤销条目；全部等价则就地恢复（no-op 抑制）
     bool anyChange = false;
-    for (auto& e : m_materialUndoEntries)
+    for (auto& e : entries)
     {
         osg::Node* n = e.node.get();
         if (!n) continue;
@@ -1018,7 +1042,7 @@ void NodeEditorDock::commitMaterialEdit()
 
     if (!anyChange)
     {
-        for (auto& e : m_materialUndoEntries)
+        for (auto& e : entries)
         {
             osg::Node* n = e.node.get();
             if (n) n->setStateSet(e.oldSS.get());
@@ -1027,7 +1051,7 @@ void NodeEditorDock::commitMaterialEdit()
     else
     {
         m_undoStack->beginMacro(tr("Change Material"));
-        for (auto& e : m_materialUndoEntries)
+        for (auto& e : entries)
         {
             osg::Node* n = e.node.get();
             if (!n) continue;
@@ -1040,8 +1064,6 @@ void NodeEditorDock::commitMaterialEdit()
         m_undoStack->endMacro();
     }
 
-    m_materialUndoEntries.clear();
-    m_materialPreviewDirty = false;
     updateMaterialUI();
 }
 

@@ -85,6 +85,7 @@ QWidget* NodeEditorDock::createSceneTab()
     QFormLayout* colorLayout = new QFormLayout();
 
     m_lightAmbientBtn = new QPushButton;
+    m_lightAmbientBtn->setObjectName(QStringLiteral("btnLightAmbient"));
     m_lightAmbientBtn->setMinimumHeight(26);
     connect(m_lightAmbientBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_osgWidget) return;
@@ -99,6 +100,7 @@ QWidget* NodeEditorDock::createSceneTab()
     colorLayout->addRow(tr("Ambient:"), m_lightAmbientBtn);
 
     m_lightDiffuseBtn = new QPushButton;
+    m_lightDiffuseBtn->setObjectName(QStringLiteral("btnLightDiffuse"));
     m_lightDiffuseBtn->setMinimumHeight(26);
     connect(m_lightDiffuseBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_osgWidget) return;
@@ -113,6 +115,7 @@ QWidget* NodeEditorDock::createSceneTab()
     colorLayout->addRow(tr("Diffuse:"), m_lightDiffuseBtn);
 
     m_lightSpecularBtn = new QPushButton;
+    m_lightSpecularBtn->setObjectName(QStringLiteral("btnLightSpecular"));
     m_lightSpecularBtn->setMinimumHeight(26);
     connect(m_lightSpecularBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_osgWidget) return;
@@ -133,10 +136,13 @@ QWidget* NodeEditorDock::createSceneTab()
     QFormLayout* posLayout = new QFormLayout(posGroup);
 
     m_lightPosX = new QDoubleSpinBox;
+    m_lightPosX->setObjectName(QStringLiteral("spinLightPosX"));
     m_lightPosX->setRange(-100, 100); m_lightPosX->setSingleStep(0.1); m_lightPosX->setValue(1.0);
     m_lightPosY = new QDoubleSpinBox;
+    m_lightPosY->setObjectName(QStringLiteral("spinLightPosY"));
     m_lightPosY->setRange(-100, 100); m_lightPosY->setSingleStep(0.1); m_lightPosY->setValue(1.0);
     m_lightPosZ = new QDoubleSpinBox;
+    m_lightPosZ->setObjectName(QStringLiteral("spinLightPosZ"));
     m_lightPosZ->setRange(-100, 100); m_lightPosZ->setSingleStep(0.1); m_lightPosZ->setValue(1.0);
 
     auto onLightPosChanged = [this]() {
@@ -159,6 +165,7 @@ QWidget* NodeEditorDock::createSceneTab()
     QGroupBox* bgGroup = new QGroupBox(tr("Background"));
     QHBoxLayout* bgLayout = new QHBoxLayout(bgGroup);
     m_bgColorBtn = new QPushButton;
+    m_bgColorBtn->setObjectName(QStringLiteral("btnBackgroundColor"));
     m_bgColorBtn->setMinimumHeight(26);
     connect(m_bgColorBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_osgWidget) return;

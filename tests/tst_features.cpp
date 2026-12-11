@@ -32,6 +32,16 @@
 #include <QTreeWidget>
 
 #include "commands/EditCommand.h"
+
+#include <osg/BlendFunc>
+#include <osg/CullFace>
+#include <osg/Depth>
+#include <osg/LineWidth>
+#include <osg/Material>
+#include <osg/Point>
+#include <osg/PolygonMode>
+#include <osg/PolygonOffset>
+#include <osg/ShadeModel>
 #include "core/FormatRegistry.h"
 #include "core/GdalInit.h"
 #include "core/I18nManager.h"
@@ -402,6 +412,12 @@ private slots:
     void nodeEditorSceneTreeStateRestore();
     void nodeEditorCreaseAngle();
     void editCommands();
+    void nodeEditorMaterialRenderOptions();
+    void nodeEditorTextureRemoveWrap();
+    void nodeEditorTransformAndSceneControls();
+    void viewerPickAndHover();
+    void materialToggleInMainWindow();
+    void materialToggleAfterTreeSelection();
     void exportSceneRoundTrip();
     void themesAndTranslations();
     void mainWindowDockLayoutRestore();
@@ -1706,6 +1722,487 @@ void FeatureTest::editCommands()
         cmd.undo();
         QCOMPARE(g->getDrawable(0), originalDrawable);
     }
+}
+
+// A4：材质面板的“渲染选项”全链路 —— 预设、混合模式、深度写入、背面剔除、
+// 着色模式、多边形模式、线宽、点大小、多边形偏移，每一项都必须真正写入
+// StateSet（而不是只在 UI 上变化），且可以整批撤销。
+void FeatureTest::nodeEditorMaterialRenderOptions()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
+    root->addChild(cube.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    // 组合框使用 activated 信号（程序化 setCurrentIndex 不会触发）
+    auto pick = [](QComboBox* combo, int index) {
+        combo->setCurrentIndex(index);
+        QMetaObject::invokeMethod(combo, "activated", Qt::DirectConnection,
+                                  Q_ARG(int, index));
+    };
+    auto flush = []() { QTest::qWait(420); }; // 300ms 实时预览提交定时器
+
+    auto* preset = dock.findChild<QComboBox*>(QStringLiteral("comboMaterialPreset"));
+    auto* blend = dock.findChild<QComboBox*>(QStringLiteral("comboBlendMode"));
+    auto* depthWrite = dock.findChild<QCheckBox*>(QStringLiteral("chkDepthWrite"));
+    auto* cull = dock.findChild<QComboBox*>(QStringLiteral("comboCullFace"));
+    auto* shade = dock.findChild<QComboBox*>(QStringLiteral("comboShadeModel"));
+    auto* polyMode = dock.findChild<QComboBox*>(QStringLiteral("comboPolygonMode"));
+    auto* lineWidth = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinLineWidth"));
+    auto* pointSize = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinPointSize"));
+    auto* polyFactor = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinPolyOffsetFactor"));
+    auto* polyUnits = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinPolyOffsetUnits"));
+    QVERIFY(preset && blend && depthWrite && cull && shade && polyMode);
+    QVERIFY(lineWidth && pointSize && polyFactor && polyUnits);
+
+    // --- 材质预设：Gold ---
+    QCOMPARE(stack.count(), 0);
+    pick(preset, 1); // 1 = Gold
+    flush();
+    QCOMPARE(stack.count(), 1);
+    {
+        osg::StateSet* ss = cube->getStateSet();
+        QVERIFY(ss != nullptr);
+        auto* mat = dynamic_cast<osg::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL));
+        QVERIFY2(mat != nullptr, "选择 Gold 预设后未生成材质");
+        const osg::Vec4 ambient = mat->getAmbient(osg::Material::FRONT);
+        // QColor 存储为 8 位/通道，0.33 会被量化到 84/255≈0.3294，容差放至 0.01
+        QVERIFY2(std::abs(ambient.r() - 0.33f) < 1e-2f &&
+                 std::abs(ambient.g() - 0.22f) < 1e-2f &&
+                 std::abs(ambient.b() - 0.03f) < 1e-2f,
+                 qPrintable(QStringLiteral("Gold ambient=(%1,%2,%3)")
+                                .arg(ambient.r()).arg(ambient.g()).arg(ambient.b())));
+        QVERIFY2(std::abs(mat->getShininess(osg::Material::FRONT) - 27.8f) < 1e-2f,
+                 "Gold 预设高光指数未生效");
+    }
+    stack.undo();
+    {
+        osg::StateSet* ss = cube->getStateSet();
+        QVERIFY2(ss == nullptr || ss->getAttribute(osg::StateAttribute::MATERIAL) == nullptr,
+                 "撤销预设后材质未移除");
+    }
+
+    // --- 混合模式：标准 Alpha ---
+    pick(blend, 1);
+    flush();
+    {
+        osg::StateSet* ss = cube->getStateSet();
+        QVERIFY(ss != nullptr);
+        auto* bf = dynamic_cast<osg::BlendFunc*>(ss->getAttribute(osg::StateAttribute::BLENDFUNC));
+        QVERIFY2(bf != nullptr, "混合模式未写入 BlendFunc");
+        QCOMPARE(bf->getDestination(), osg::BlendFunc::ONE_MINUS_SRC_ALPHA);
+        QCOMPARE(ss->getRenderingHint(), osg::StateSet::TRANSPARENT_BIN);
+    }
+
+    // --- 深度写入关闭 ---
+    depthWrite->setChecked(false);
+    flush();
+    {
+        auto* depth = dynamic_cast<osg::Depth*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::DEPTH));
+        QVERIFY2(depth != nullptr, "关闭深度写入后未生成 Depth 属性");
+        QVERIFY2(!depth->getWriteMask(), "Depth writeMask 仍为 true");
+    }
+
+    // --- 背面剔除：Front ---
+    pick(cull, 2); // 2 = Front
+    flush();
+    {
+        auto* cf = dynamic_cast<osg::CullFace*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::CULLFACE));
+        QVERIFY2(cf != nullptr, "剔除模式未写入 CullFace");
+        QCOMPARE(cf->getMode(), osg::CullFace::FRONT);
+    }
+
+    // --- 着色模式：Flat ---
+    pick(shade, 1); // 1 = Flat
+    flush();
+    {
+        auto* sm = dynamic_cast<osg::ShadeModel*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::SHADEMODEL));
+        QVERIFY2(sm != nullptr, "着色模式未写入 ShadeModel");
+        QCOMPARE(sm->getMode(), (osg::ShadeModel::Mode)GL_FLAT);
+    }
+
+    // --- 多边形模式：线框 ---
+    pick(polyMode, 1); // 1 = Wireframe (LINE)
+    flush();
+    {
+        auto* pm = dynamic_cast<osg::PolygonMode*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::POLYGONMODE));
+        QVERIFY2(pm != nullptr, "多边形模式未写入 PolygonMode");
+        QCOMPARE(pm->getMode(osg::PolygonMode::FRONT_AND_BACK), osg::PolygonMode::LINE);
+    }
+
+    // --- 线宽 ---
+    lineWidth->setValue(3.0);
+    flush();
+    {
+        auto* lw = dynamic_cast<osg::LineWidth*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::LINEWIDTH));
+        QVERIFY2(lw != nullptr, "线宽未写入 LineWidth");
+        QVERIFY2(std::abs(lw->getWidth() - 3.0f) < 1e-3f, "线宽值不正确");
+    }
+
+    // --- 点大小 ---
+    pointSize->setValue(5.0);
+    flush();
+    {
+        auto* ps = dynamic_cast<osg::Point*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::POINT));
+        QVERIFY2(ps != nullptr, "点大小未写入 Point");
+        QVERIFY2(std::abs(ps->getSize() - 5.0f) < 1e-3f, "点大小值不正确");
+    }
+
+    // --- 多边形偏移 ---
+    polyFactor->setValue(1.5);
+    polyUnits->setValue(2.5);
+    flush();
+    {
+        auto* po = dynamic_cast<osg::PolygonOffset*>(
+            cube->getStateSet()->getAttribute(osg::StateAttribute::POLYGONOFFSET));
+        QVERIFY2(po != nullptr, "多边形偏移未写入 PolygonOffset");
+        QVERIFY2(std::abs(po->getFactor() - 1.5f) < 1e-3f &&
+                 std::abs(po->getUnits() - 2.5f) < 1e-3f, "多边形偏移值不正确");
+    }
+
+    // --- 整批撤销：全部渲染选项与材质都回到初始状态 ---
+    while (stack.canUndo()) stack.undo();
+    {
+        osg::StateSet* ss = cube->getStateSet();
+        QVERIFY2(ss == nullptr ||
+                 (ss->getAttribute(osg::StateAttribute::MATERIAL) == nullptr &&
+                  ss->getAttribute(osg::StateAttribute::BLENDFUNC) == nullptr &&
+                  ss->getAttribute(osg::StateAttribute::CULLFACE) == nullptr &&
+                  ss->getAttribute(osg::StateAttribute::LINEWIDTH) == nullptr &&
+                  ss->getAttribute(osg::StateAttribute::POINT) == nullptr),
+                 "批量撤销后仍残留渲染 StateAttribute");
+    }
+
+    dock.setNode(nullptr);
+    QVERIFY(dock.getCurrentNode() == nullptr);
+}
+
+// A5：贴图面板的环绕/过滤模式与“移除贴图”，验证真实改写纹理属性并可撤销。
+void FeatureTest::nodeEditorTextureRemoveWrap()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false, true, true);
+    osg::ref_ptr<osg::Image> image = new osg::Image;
+    image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+    for (int i = 0; i < 4; ++i)
+    {
+        unsigned char* px = image->data() + i * 4;
+        px[0] = 200; px[1] = static_cast<unsigned char>(i * 50); px[2] = 0; px[3] = 255;
+    }
+    osg::ref_ptr<osg::Texture2D> tex = new osg::Texture2D(image.get());
+    cube->getOrCreateStateSet()->setTextureAttributeAndModes(0, tex.get());
+    root->addChild(cube.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get());
+
+    auto pick = [](QComboBox* combo, int index) {
+        combo->setCurrentIndex(index);
+        QMetaObject::invokeMethod(combo, "activated", Qt::DirectConnection,
+                                  Q_ARG(int, index));
+    };
+
+    auto* enabled = dock.findChild<QCheckBox*>(QStringLiteral("chkTextureEnabled"));
+    auto* wrapS = dock.findChild<QComboBox*>(QStringLiteral("comboWrapS"));
+    auto* wrapT = dock.findChild<QComboBox*>(QStringLiteral("comboWrapT"));
+    auto* filter = dock.findChild<QComboBox*>(QStringLiteral("comboFilter"));
+    auto* removeBtn = dock.findChild<QPushButton*>(QStringLiteral("btnRemoveTexture"));
+    QVERIFY(enabled && wrapS && wrapT && filter && removeBtn);
+    QVERIFY2(enabled->isChecked(), "节点带贴图但面板未显示为启用");
+
+    // 默认 Texture2D 的 wrap 是废弃枚举 CLAMP：面板必须显示为
+    // Clamp to Edge（index 1），而不是 Mirror Repeat（index 2）——
+    // 否则改任何一个环绕/过滤项都会把纹理静默改写成 MIRROR。
+    QCOMPARE(tex->getWrap(osg::Texture::WRAP_S), osg::Texture::CLAMP);
+    QCOMPARE(wrapS->currentIndex(), 1);
+    QCOMPARE(wrapT->currentIndex(), 1);
+
+    // 命令层自检：单独验证 TextureWrapFilterCommand 的 redo/undo 确实改写纹理
+    {
+        TextureWrapFilterCommand probe(
+            tex.get(),
+            osg::Texture::REPEAT, osg::Texture::REPEAT,
+            osg::Texture::LINEAR, osg::Texture::LINEAR,
+            osg::Texture::CLAMP_TO_EDGE, osg::Texture::MIRROR,
+            osg::Texture::NEAREST, osg::Texture::NEAREST);
+        probe.redo();
+        QCOMPARE(tex->getWrap(osg::Texture::WRAP_T), osg::Texture::MIRROR);
+        probe.undo();
+        QCOMPARE(tex->getWrap(osg::Texture::WRAP_T), osg::Texture::REPEAT);
+    }
+
+    // 将纹理恢复为平铺采样（重复）并让面板同步，以便后续断言确定
+    tex->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
+    tex->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
+    dock.syncFromNode();
+    QCOMPARE(wrapS->currentIndex(), 0);
+    QCOMPARE(wrapT->currentIndex(), 0);
+
+    // --- 环绕：Clamp to Edge ---
+    pick(wrapS, 1);
+    QCOMPARE(tex->getWrap(osg::Texture::WRAP_S), osg::Texture::CLAMP_TO_EDGE);
+    QCOMPARE(tex->getWrap(osg::Texture::WRAP_T), osg::Texture::REPEAT);
+    pick(wrapT, 2); // Mirror Repeat
+    QCOMPARE(tex->getWrap(osg::Texture::WRAP_T), osg::Texture::MIRROR);
+    QCOMPARE(stack.count(), 2);
+    const int wrapTBeforeUndo = static_cast<int>(tex->getWrap(osg::Texture::WRAP_T));
+    stack.undo();
+    QVERIFY2(stack.index() == 1 && stack.count() == 2,
+             qPrintable(QStringLiteral("undo 后 index=%1 count=%2 undoText=%3 redoText=%4")
+                            .arg(stack.index()).arg(stack.count())
+                            .arg(stack.undoText()).arg(stack.redoText())));
+    QVERIFY2(tex->getWrap(osg::Texture::WRAP_T) == osg::Texture::REPEAT,
+             qPrintable(QStringLiteral("撤销后 T=%1（撤销前 %2）")
+                            .arg(static_cast<int>(tex->getWrap(osg::Texture::WRAP_T)))
+                            .arg(wrapTBeforeUndo)));
+
+    // --- 过滤：Linear ---
+    pick(filter, 1);
+    QCOMPARE(tex->getFilter(osg::Texture::MIN_FILTER), osg::Texture::LINEAR);
+    QCOMPARE(tex->getFilter(osg::Texture::MAG_FILTER), osg::Texture::LINEAR);
+
+    // --- 移除贴图 ---
+    const int before = stack.count();
+    removeBtn->click();
+    QVERIFY2(!enabled->isChecked(), "移除贴图后开关未取消");
+    QVERIFY2(cube->getStateSet()->getTextureAttribute(0, osg::StateAttribute::TEXTURE) == nullptr,
+             "移除贴图后纹理属性仍存在");
+    QVERIFY(stack.count() > before);
+
+    // 撤销恢复贴图
+    stack.undo();
+    QVERIFY2(cube->getStateSet()->getTextureAttribute(0, osg::StateAttribute::TEXTURE) != nullptr,
+             "撤销移除后纹理未恢复");
+
+    dock.setNode(nullptr);
+    QVERIFY(dock.getCurrentNode() == nullptr);
+}
+
+// A6：变换等比缩放/重置，以及场景页的光照与背景控制是否接线到渲染控件。
+void FeatureTest::nodeEditorTransformAndSceneControls()
+{
+    QUndoStack stack;
+    OSGWidget widget;
+    NodeEditorDock dock(&widget, &stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::MatrixTransform> mt =
+        new osg::MatrixTransform(osg::Matrix::translate(2.0, 0.0, 0.0));
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
+    mt->addChild(cube.get());
+    root->addChild(mt.get());
+    widget.setSceneData(root.get());
+    dock.setNode(cube.get()); // 父节点是唯一子节点的变换 → 编辑目标为 mt
+
+    auto* uniform = dock.findChild<QCheckBox*>(QStringLiteral("chkUniformScale"));
+    auto* resetBtn = dock.findChild<QPushButton*>(QStringLiteral("btnResetTransform"));
+    auto* scaleX = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinScaleX"));
+    auto* scaleY = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinScaleY"));
+    auto* scaleZ = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinScaleZ"));
+    QVERIFY(uniform && resetBtn && scaleX && scaleY && scaleZ);
+
+    // --- 等比缩放：改一轴其余两轴同步 ---
+    uniform->setChecked(true);
+    scaleX->setValue(2.0);
+    QVERIFY2(std::abs(scaleY->value() - 2.0) < 1e-6 && std::abs(scaleZ->value() - 2.0) < 1e-6,
+             "等比缩放未同步 Y/Z 轴");
+    QTest::qWait(420); // 等待实时预览提交
+    QVERIFY2(std::abs(mt->getMatrix().getScale().x() - 2.0) < 1e-4,
+             "等比缩放未写入变换矩阵");
+
+    // --- 重置变换 ---
+    const int before = stack.count();
+    resetBtn->click();
+    QVERIFY2(mt->getMatrix().isIdentity(), "重置变换后矩阵非单位矩阵");
+    QCOMPARE(stack.count(), before + 1);
+
+    // 撤销恢复缩放
+    stack.undo();
+    QVERIFY2(std::abs(mt->getMatrix().getScale().x() - 2.0) < 1e-4,
+             "撤销重置后缩放未恢复");
+
+    // --- 场景页：光照开关/双面光照/光源位置/背景色 ---
+    auto* lightChk = dock.findChild<QCheckBox*>(QStringLiteral("chkLightEnabled"));
+    auto* twoSided = dock.findChild<QCheckBox*>(QStringLiteral("chkTwoSided"));
+    auto* lightPosX = dock.findChild<QDoubleSpinBox*>(QStringLiteral("spinLightPosX"));
+    auto* bgBtn = dock.findChild<QPushButton*>(QStringLiteral("btnBackgroundColor"));
+    auto* ambientBtn = dock.findChild<QPushButton*>(QStringLiteral("btnLightAmbient"));
+    QVERIFY(lightChk && twoSided && lightPosX && bgBtn && ambientBtn);
+
+    QVERIFY(lightChk->isChecked());
+    QVERIFY(widget.isLightEnabled());
+    lightChk->setChecked(false);
+    QVERIFY2(!widget.isLightEnabled(), "关闭光照后渲染控件仍处于光照开启状态");
+    lightChk->setChecked(true);
+    QVERIFY(widget.isLightEnabled());
+
+    twoSided->setChecked(false);
+    twoSided->setChecked(true);
+    lightPosX->setValue(3.0); // 不崩溃即接线正常
+
+    // 背景色 API 往返（颜色按钮会弹模态对话框，此处直接验证底层接口）
+    widget.setBackgroundColor(osg::Vec4(0.1f, 0.2f, 0.3f, 1.0f));
+    const osg::Vec4 bg = widget.backgroundColor();
+    QVERIFY2(std::abs(bg.z() - 0.3f) < 1e-3f, "背景色未写入渲染控件");
+
+    dock.setNode(nullptr);
+    QVERIFY(dock.getCurrentNode() == nullptr);
+}
+
+// 3D 视图拾取：光标世界坐标与点击选中必须与渲染内容一致。
+// 面板的编辑目标完全依赖这条链路（点击模型 -> nodeClicked -> setNode），
+// 一旦反投影坐标错位，用户会看到“面板永远提示未选中节点”。
+void FeatureTest::viewerPickAndHover()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
+    root->addChild(cube.get());
+    h.widget.setSceneData(root.get());
+    h.widget.fitToView();
+    QTest::qWait(300);
+
+    osg::Node* clicked = nullptr;
+    int nullClicks = 0;
+    QObject::connect(&h.widget, &OSGWidget::nodeClicked, this,
+                     [&](osg::Node* n) {
+                         if (n) clicked = n;
+                         else ++nullClicks;
+                     });
+
+    int validHover = 0;
+    QObject::connect(&h.widget, &OSGWidget::cursorWorldPosition, this,
+                     [&](const osg::Vec3&, bool valid) {
+                         if (valid) ++validHover;
+                     });
+
+    const QPoint center(h.widget.width() / 2, h.widget.height() / 2);
+    for (int i = 0; i < 10 && validHover == 0; ++i)
+    {
+        sendMouseMove(&h.widget, center);
+        QTest::qWait(80);
+    }
+    QVERIFY2(validHover > 0, "悬停在模型正中未上报有效世界坐标");
+
+    sendMouseClick(&h.widget, center);
+    QTest::qWait(300);
+    QVERIFY2(clicked != nullptr,
+             qPrintable(QStringLiteral("点击模型未选中节点（空点击 %1 次）").arg(nullClicks)));
+}
+
+// 回归：真实主窗口内切换“启用材质”不得引发栈溢出。
+// 面板单独放在测试里正常，但接到 MainWindow 的撤销/场景树回路后
+// 切换材质会直接崩溃（0xC00000FD），此用例覆盖这条真实链路。
+void FeatureTest::materialToggleInMainWindow()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* widget = w.findChild<OSGWidget*>();
+    auto* dock = w.findChild<NodeEditorDock*>();
+    QVERIFY(widget && dock);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true, true, true);
+    root->addChild(cube.get());
+    widget->setSceneData(root.get());
+    dock->setNode(cube.get());
+
+    auto* chk = dock->findChild<QCheckBox*>(QStringLiteral("chkMaterialEnabled"));
+    QVERIFY(chk);
+
+    chk->setChecked(true);
+    QTest::qWait(600);
+    osg::StateSet* ss = cube->getStateSet();
+    QVERIFY2(ss != nullptr, "启用材质后节点仍无 StateSet");
+    QVERIFY2(ss->getAttribute(osg::StateAttribute::MATERIAL) != nullptr,
+             "启用材质后 StateSet 中没有 Material");
+
+    chk->setChecked(false);
+    QTest::qWait(600);
+    QVERIFY2(cube->getStateSet() == nullptr ||
+                 cube->getStateSet()->getAttribute(osg::StateAttribute::MATERIAL) == nullptr,
+             "关闭材质后 Material 仍存在");
+
+    dock->setNode(nullptr);
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 回归：场景树已选中节点后再切换“启用材质”。
+// 提交材质编辑会 push 撤销命令 -> MainWindow 刷新场景树 -> 恢复选中触发
+// currentChanged -> 再次 setNode() -> flushPendingEdits() 重入提交；
+// 当快照与当前状态不相等（例如节点原本没有 StateSet）时每次重入都会
+// 再 push 一条命令，形成直到栈溢出的无限递归。
+void FeatureTest::materialToggleAfterTreeSelection()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* widget = w.findChild<OSGWidget*>();
+    auto* dock = w.findChild<NodeEditorDock*>();
+    auto* treeDock = w.findChild<SceneTreeDock*>();
+    auto* stack = w.findChild<QUndoStack*>();
+    QVERIFY(widget && dock && treeDock && stack);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true); // 无 StateSet，模拟真实导入模型
+    root->addChild(cube.get());
+    widget->setSceneData(root.get());
+
+    // 走真实链路：场景树选中 -> nodeSelected -> 编辑器 setNode
+    treeDock->updateTree(root.get());
+    treeDock->selectNode(cube.get());
+    QCOMPARE(dock->getCurrentNode(), cube.get());
+
+    auto* chk = dock->findChild<QCheckBox*>(QStringLiteral("chkMaterialEnabled"));
+    QVERIFY(chk);
+
+    chk->setChecked(true);
+    QTest::qWait(900); // 等 300ms 实时预览防抖提交
+    QVERIFY2(stack->count() == 1,
+             qPrintable(QStringLiteral("启用材质应只产生 1 条撤销记录，实际 %1")
+                            .arg(stack->count())));
+    QVERIFY(cube->getStateSet() != nullptr);
+    QVERIFY(cube->getStateSet()->getAttribute(osg::StateAttribute::MATERIAL) != nullptr);
+
+    chk->setChecked(false);
+    QTest::qWait(900);
+    QVERIFY2(stack->count() == 2,
+             qPrintable(QStringLiteral("关闭材质应再产生 1 条撤销记录，实际 %1")
+                            .arg(stack->count())));
+
+    dock->setNode(nullptr);
+    QSettings::setDefaultFormat(savedFormat);
 }
 
 void FeatureTest::exportSceneRoundTrip()

@@ -181,6 +181,13 @@ void NodeEditorDock::setButtonColor(QPushButton* btn, const osg::Vec4& color)
 
 void NodeEditorDock::setNode(osg::Node* node)
 {
+    // 同一目标的重复设置直接返回：撤销/重做刷新场景树时会再次把当前节点
+    // 送回来，若照旧 flushPendingEdits()，提交动作会在撤销栈 indexChanged
+    // 的回调里重入自己（push -> indexChanged -> setNode -> flush -> push），
+    // 形成无限递归直至栈溢出。
+    if (m_currentNode.get() == node)
+        return;
+
     // 先提交切换前的未决编辑（实时预览尚未落盘的修改），
     // 避免旧节点的修改丢失或误挂到新节点
     flushPendingEdits();

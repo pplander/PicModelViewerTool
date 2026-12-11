@@ -12,6 +12,7 @@
 
 #include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QSignalBlocker>
 #include <QEvent>
 
 #include <functional>
@@ -72,6 +73,12 @@ void SceneTreeDock::updateTree(osg::Node* node)
     collectExpanded(expanded);
     osg::Node* selected = currentSelectedNode();
 
+    // 重建模型会清空当前项，恢复选中时又重新发射 currentChanged。
+    // 该信号会同步回到 MainWindow 的选中处理（setNode），而 setNode 会
+    // 提交未决编辑并再次 push 撤销命令，撤销栈的 indexChanged 又要求刷新
+    // 场景树 —— 形成无限递归（实测栈溢出）。重建期间屏蔽选择信号。
+    const QSignalBlocker selectionBlocker(m_treeView->selectionModel());
+
     m_model->clear();
     m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
 
@@ -113,6 +120,7 @@ void SceneTreeDock::clearTree()
 {
     m_lastRoot = nullptr;
     m_initialExpanded = false;
+    const QSignalBlocker selectionBlocker(m_treeView->selectionModel());
     m_model->clear();
     m_model->setHorizontalHeaderLabels(QStringList() << tr("Node") << tr("Type"));
 }

@@ -64,6 +64,7 @@ QWidget* NodeEditorDock::createTextureTab()
     form->setContentsMargins(4, 4, 4, 4);
 
     m_textureEnabled = new QCheckBox(tr("Enable Texture"));
+    m_textureEnabled->setObjectName(QStringLiteral("chkTextureEnabled"));
     form->addRow(m_textureEnabled);
 
     // Texture file path
@@ -85,12 +86,14 @@ QWidget* NodeEditorDock::createTextureTab()
 
     // Wrap mode
     m_wrapSCombo = new QComboBox;
+    m_wrapSCombo->setObjectName(QStringLiteral("comboWrapS"));
     m_wrapSCombo->addItem(tr("Repeat"), GL_REPEAT);
     m_wrapSCombo->addItem(tr("Clamp to Edge"), GL_CLAMP_TO_EDGE);
     m_wrapSCombo->addItem(tr("Mirror Repeat"), GL_MIRRORED_REPEAT);
     form->addRow(tr("Wrap S"), m_wrapSCombo);
 
     m_wrapTCombo = new QComboBox;
+    m_wrapTCombo->setObjectName(QStringLiteral("comboWrapT"));
     m_wrapTCombo->addItem(tr("Repeat"), GL_REPEAT);
     m_wrapTCombo->addItem(tr("Clamp to Edge"), GL_CLAMP_TO_EDGE);
     m_wrapTCombo->addItem(tr("Mirror Repeat"), GL_MIRRORED_REPEAT);
@@ -98,6 +101,7 @@ QWidget* NodeEditorDock::createTextureTab()
 
     // Filter mode
     m_filterCombo = new QComboBox;
+    m_filterCombo->setObjectName(QStringLiteral("comboFilter"));
     m_filterCombo->addItem(tr("Nearest"), 0);
     m_filterCombo->addItem(tr("Linear"), 1);
     m_filterCombo->addItem(tr("MipMap (Trilinear)"), 2);
@@ -154,6 +158,7 @@ QWidget* NodeEditorDock::createTextureTab()
     form->addRow(QString(), m_uvScaleHint);
 
     m_removeTextureBtn = new QPushButton(tr("Remove Texture"));
+    m_removeTextureBtn->setObjectName(QStringLiteral("btnRemoveTexture"));
     form->addRow(m_removeTextureBtn);
 
     form->addItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding));
@@ -630,10 +635,24 @@ void NodeEditorDock::updateTextureUI()
         m_texturePathEdit->setText(QString::fromStdString(tex->getName()));
 
         // Wrap mode
+        // 注意：osg::Texture 的默认 wrap 是废弃枚举 CLAMP，不能把它误判为
+        // Mirror Repeat（否则面板会显示错误值，且后续任一修改都会把纹理
+        // 静默改写成 MIRROR，造成用户未预期的镜像平铺）。
+        auto wrapIndex = [](osg::Texture::WrapMode w) -> int {
+            switch (w)
+            {
+            case osg::Texture::REPEAT: return 0;
+            case osg::Texture::MIRROR: return 2;
+            case osg::Texture::CLAMP:
+            case osg::Texture::CLAMP_TO_EDGE:
+            case osg::Texture::CLAMP_TO_BORDER:
+            default: return 1; // 统一归入 Clamp to Edge
+            }
+        };
         osg::Texture::WrapMode ws = tex->getWrap(osg::Texture::WRAP_S);
         osg::Texture::WrapMode wt = tex->getWrap(osg::Texture::WRAP_T);
-        m_wrapSCombo->setCurrentIndex(ws == osg::Texture::REPEAT ? 0 : (ws == osg::Texture::CLAMP_TO_EDGE ? 1 : 2));
-        m_wrapTCombo->setCurrentIndex(wt == osg::Texture::REPEAT ? 0 : (wt == osg::Texture::CLAMP_TO_EDGE ? 1 : 2));
+        m_wrapSCombo->setCurrentIndex(wrapIndex(ws));
+        m_wrapTCombo->setCurrentIndex(wrapIndex(wt));
 
         // Filter mode
         osg::Texture::FilterMode minF = tex->getFilter(osg::Texture::MIN_FILTER);
