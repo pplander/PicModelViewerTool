@@ -1,7 +1,9 @@
-﻿#include "ui/NodeEditorDock.h"
+#include "ui/editor/MeshPage.h"
+#include "ui/editor/NodeEditorContext.h"
 #include "render/OSGWidget.h"
 #include "commands/EditCommand.h"
 
+#include <QCoreApplication>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGroupBox>
@@ -47,192 +49,8 @@
 #include <tuple>
 #include <memory>
 
-// NodeEditorDock 的 Scene / Mesh 标签页（含网格焊接与重建辅助）。
-
 // ============================================================================
-// Scene Tab
-// ============================================================================
-
-QWidget* NodeEditorDock::createSceneTab()
-{
-    QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(4, 4, 4, 4);
-
-    // Light settings group
-    QGroupBox* lightGroup = new QGroupBox(tr("Light Settings"));
-    QVBoxLayout* lightLayout = new QVBoxLayout(lightGroup);
-
-    m_lightEnabledCheck = new QCheckBox(tr("Enable Lighting"));
-    m_lightEnabledCheck->setObjectName(QStringLiteral("chkLightEnabled"));
-    m_lightEnabledCheck->setChecked(true);
-    connect(m_lightEnabledCheck, &QCheckBox::stateChanged, this, [this](int state) {
-        if (m_updatingScene || !m_osgWidget) return;
-        m_osgWidget->setLightEnabled(state == Qt::Checked);
-    });
-    lightLayout->addWidget(m_lightEnabledCheck);
-
-    m_sceneTwoSidedCheck = new QCheckBox(tr("Two-sided Lighting"));
-    m_sceneTwoSidedCheck->setObjectName(QStringLiteral("chkTwoSided"));
-    m_sceneTwoSidedCheck->setChecked(true);
-    connect(m_sceneTwoSidedCheck, &QCheckBox::stateChanged, this, [this](int state) {
-        if (m_updatingScene || !m_osgWidget) return;
-        m_osgWidget->setTwoSidedLighting(state == Qt::Checked);
-    });
-    lightLayout->addWidget(m_sceneTwoSidedCheck);
-
-    // Light colors
-    QFormLayout* colorLayout = new QFormLayout();
-
-    m_lightAmbientBtn = new QPushButton;
-    m_lightAmbientBtn->setObjectName(QStringLiteral("btnLightAmbient"));
-    m_lightAmbientBtn->setMinimumHeight(26);
-    connect(m_lightAmbientBtn, &QPushButton::clicked, this, [this]() {
-        if (m_updatingScene || !m_osgWidget) return;
-        osg::Vec4 c = m_osgWidget->ambientColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, tr("Select Ambient Color"));
-        if (color.isValid())
-        {
-            m_osgWidget->setAmbientColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
-            setLightColorButton(m_lightAmbientBtn, color);
-        }
-    });
-    colorLayout->addRow(tr("Ambient:"), m_lightAmbientBtn);
-
-    m_lightDiffuseBtn = new QPushButton;
-    m_lightDiffuseBtn->setObjectName(QStringLiteral("btnLightDiffuse"));
-    m_lightDiffuseBtn->setMinimumHeight(26);
-    connect(m_lightDiffuseBtn, &QPushButton::clicked, this, [this]() {
-        if (m_updatingScene || !m_osgWidget) return;
-        osg::Vec4 c = m_osgWidget->diffuseColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, tr("Select Diffuse Color"));
-        if (color.isValid())
-        {
-            m_osgWidget->setDiffuseColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
-            setLightColorButton(m_lightDiffuseBtn, color);
-        }
-    });
-    colorLayout->addRow(tr("Diffuse:"), m_lightDiffuseBtn);
-
-    m_lightSpecularBtn = new QPushButton;
-    m_lightSpecularBtn->setObjectName(QStringLiteral("btnLightSpecular"));
-    m_lightSpecularBtn->setMinimumHeight(26);
-    connect(m_lightSpecularBtn, &QPushButton::clicked, this, [this]() {
-        if (m_updatingScene || !m_osgWidget) return;
-        osg::Vec4 c = m_osgWidget->specularColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, tr("Select Specular Color"));
-        if (color.isValid())
-        {
-            m_osgWidget->setSpecularColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
-            setLightColorButton(m_lightSpecularBtn, color);
-        }
-    });
-    colorLayout->addRow(tr("Specular:"), m_lightSpecularBtn);
-
-    lightLayout->addLayout(colorLayout);
-
-    // Light position
-    QGroupBox* posGroup = new QGroupBox(tr("Light Position"));
-    QFormLayout* posLayout = new QFormLayout(posGroup);
-
-    m_lightPosX = new QDoubleSpinBox;
-    m_lightPosX->setObjectName(QStringLiteral("spinLightPosX"));
-    m_lightPosX->setRange(-100, 100); m_lightPosX->setSingleStep(0.1); m_lightPosX->setValue(1.0);
-    m_lightPosY = new QDoubleSpinBox;
-    m_lightPosY->setObjectName(QStringLiteral("spinLightPosY"));
-    m_lightPosY->setRange(-100, 100); m_lightPosY->setSingleStep(0.1); m_lightPosY->setValue(1.0);
-    m_lightPosZ = new QDoubleSpinBox;
-    m_lightPosZ->setObjectName(QStringLiteral("spinLightPosZ"));
-    m_lightPosZ->setRange(-100, 100); m_lightPosZ->setSingleStep(0.1); m_lightPosZ->setValue(1.0);
-
-    auto onLightPosChanged = [this]() {
-        if (m_updatingScene || !m_osgWidget) return;
-        m_osgWidget->setLightPosition(osg::Vec4(
-            m_lightPosX->value(), m_lightPosY->value(), m_lightPosZ->value(), 0.0f));
-    };
-    connect(m_lightPosX, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, onLightPosChanged);
-    connect(m_lightPosY, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, onLightPosChanged);
-    connect(m_lightPosZ, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, onLightPosChanged);
-
-    posLayout->addRow("X:", m_lightPosX);
-    posLayout->addRow("Y:", m_lightPosY);
-    posLayout->addRow("Z:", m_lightPosZ);
-
-    lightLayout->addWidget(posGroup);
-    layout->addWidget(lightGroup);
-
-    // Background color
-    QGroupBox* bgGroup = new QGroupBox(tr("Background"));
-    QHBoxLayout* bgLayout = new QHBoxLayout(bgGroup);
-    m_bgColorBtn = new QPushButton;
-    m_bgColorBtn->setObjectName(QStringLiteral("btnBackgroundColor"));
-    m_bgColorBtn->setMinimumHeight(26);
-    connect(m_bgColorBtn, &QPushButton::clicked, this, [this]() {
-        if (m_updatingScene || !m_osgWidget) return;
-        osg::Vec4 c = m_osgWidget->backgroundColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, tr("Select Background Color"));
-        if (color.isValid())
-        {
-            m_osgWidget->setBackgroundColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
-            setLightColorButton(m_bgColorBtn, color);
-        }
-    });
-    bgLayout->addWidget(new QLabel(tr("Color:")));
-    bgLayout->addWidget(m_bgColorBtn);
-    bgLayout->addStretch();
-    layout->addWidget(bgGroup);
-
-    layout->addStretch();
-
-    return page;
-}
-
-void NodeEditorDock::syncSceneUI()
-{
-    if (!m_osgWidget) return;
-
-    m_updatingScene = true;
-
-    m_lightEnabledCheck->setChecked(m_osgWidget->isLightEnabled());
-    m_sceneTwoSidedCheck->setChecked(m_osgWidget->isTwoSidedLighting());
-
-    osg::Vec4 ambient = m_osgWidget->ambientColor();
-    osg::Vec4 diffuse = m_osgWidget->diffuseColor();
-    osg::Vec4 specular = m_osgWidget->specularColor();
-    osg::Vec4 bg = m_osgWidget->backgroundColor();
-
-    setLightColorButton(m_lightAmbientBtn, QColor(int(ambient.r()*255), int(ambient.g()*255), int(ambient.b()*255)));
-    setLightColorButton(m_lightDiffuseBtn, QColor(int(diffuse.r()*255), int(diffuse.g()*255), int(diffuse.b()*255)));
-    setLightColorButton(m_lightSpecularBtn, QColor(int(specular.r()*255), int(specular.g()*255), int(specular.b()*255)));
-    setLightColorButton(m_bgColorBtn, QColor(int(bg.r()*255), int(bg.g()*255), int(bg.b()*255)));
-
-    osg::Vec4 pos = m_osgWidget->lightPosition();
-    m_lightPosX->setValue(pos.x());
-    m_lightPosY->setValue(pos.y());
-    m_lightPosZ->setValue(pos.z());
-
-    m_updatingScene = false;
-}
-
-void NodeEditorDock::syncSceneOptions()
-{
-    syncSceneUI();
-}
-
-void NodeEditorDock::setLightColorButton(QPushButton* btn, const QColor& color)
-{
-    // Widget-level stylesheet takes priority over application-level QSS theme
-    QString textColor = (color.red() + color.green() + color.blue()) / 3 < 128 ? "white" : "black";
-    btn->setStyleSheet(
-        QString("QPushButton { background-color: %1; color: %2; "
-                "border: 1px solid #666; border-radius: 3px; padding: 2px 6px; }"
-                "QPushButton:hover { border: 2px solid #aaa; }")
-            .arg(color.name(QColor::HexArgb), textColor));
-    btn->setText(QString("%1, %2, %3").arg(color.red()).arg(color.green()).arg(color.blue()));
-}
-
-// ============================================================================
-// Mesh Tab - mesh simplification (decimation) for the selected subtree
+// Mesh Page - mesh simplification (decimation) for the selected subtree
 // ============================================================================
 
 namespace {
@@ -428,23 +246,28 @@ osg::BoundingBox worldBoundingBox(osg::Node* node)
 }
 } // namespace
 
-QWidget* NodeEditorDock::createMeshTab()
+// ============================================================================
+// Mesh Page
+// ============================================================================
+
+MeshPage::MeshPage(NodeEditorContext* ctx, QWidget* parent)
+    : QWidget(parent)
+    , m_ctx(ctx)
 {
-    QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
+    QVBoxLayout* layout = new QVBoxLayout(this);
     layout->setContentsMargins(8, 8, 8, 8);
     layout->setSpacing(8);
 
     // Group: Statistics
-    QGroupBox* statsGroup = new QGroupBox(tr("Mesh Statistics"));
+    QGroupBox* statsGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Mesh Statistics"));
     QVBoxLayout* statsLayout = new QVBoxLayout(statsGroup);
-    m_meshStatsLabel = new QLabel(tr("No node selected"));
+    m_meshStatsLabel = new QLabel(QCoreApplication::translate("NodeEditorDock", "No node selected"));
     m_meshStatsLabel->setWordWrap(true);
     statsLayout->addWidget(m_meshStatsLabel);
     layout->addWidget(statsGroup);
 
     // Group: Simplify
-    QGroupBox* simpGroup = new QGroupBox(tr("Simplify"));
+    QGroupBox* simpGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Simplify"));
     QFormLayout* simpForm = new QFormLayout(simpGroup);
     simpForm->setContentsMargins(4, 4, 4, 4);
 
@@ -462,28 +285,28 @@ QWidget* NodeEditorDock::createMeshTab()
     m_simplifyRatioSpin->setMinimumWidth(70);
     ratioRow->addWidget(m_simplifyRatioSlider, 1);
     ratioRow->addWidget(m_simplifyRatioSpin);
-    simpForm->addRow(tr("Target Ratio"), ratioRow);
+    simpForm->addRow(QCoreApplication::translate("NodeEditorDock", "Target Ratio"), ratioRow);
 
     // Real-time target estimate (updates as the slider moves)
-    m_simplifyTargetLabel = new QLabel(tr("Target: -"));
+    m_simplifyTargetLabel = new QLabel(QCoreApplication::translate("NodeEditorDock", "Target: -"));
     m_simplifyTargetLabel->setWordWrap(true);
     m_simplifyTargetLabel->setObjectName(QStringLiteral("successText"));
     simpForm->addRow(m_simplifyTargetLabel);
 
-    m_recomputeNormalsCheck = new QCheckBox(tr("Recompute smooth normals after simplify"));
+    m_recomputeNormalsCheck = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Recompute smooth normals after simplify"));
     m_recomputeNormalsCheck->setChecked(true);
     simpForm->addRow(m_recomputeNormalsCheck);
 
-    m_simplifyApplyBtn = new QPushButton(tr("Apply Simplify"));
+    m_simplifyApplyBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Apply Simplify"));
     m_simplifyApplyBtn->setObjectName(QStringLiteral("btnSimplifyApply"));
     simpForm->addRow(m_simplifyApplyBtn);
 
     layout->addWidget(simpGroup);
 
     // Group: Normals
-    QGroupBox* normGroup = new QGroupBox(tr("Normals"));
+    QGroupBox* normGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Normals"));
     QVBoxLayout* normLayout = new QVBoxLayout(normGroup);
-    auto* normHint = new QLabel(tr("Recompute smooth per-vertex normals to fix shading artifacts."));
+    auto* normHint = new QLabel(QCoreApplication::translate("NodeEditorDock", "Recompute smooth per-vertex normals to fix shading artifacts."));
     normHint->setWordWrap(true);
     normHint->setObjectName(QStringLiteral("hintText"));
     normLayout->addWidget(normHint);
@@ -499,37 +322,37 @@ QWidget* NodeEditorDock::createMeshTab()
     m_creaseAngleSpin->setValue(180.0);
     m_creaseAngleSpin->setSuffix(QStringLiteral("\u00B0"));
     m_creaseAngleSpin->setMinimumWidth(70);
-    creaseRow->addWidget(new QLabel(tr("Crease Angle")));
+    creaseRow->addWidget(new QLabel(QCoreApplication::translate("NodeEditorDock", "Crease Angle")));
     creaseRow->addStretch();
     creaseRow->addWidget(m_creaseAngleSpin);
     normLayout->addLayout(creaseRow);
 
-    m_recomputeNormalsBtn = new QPushButton(tr("Recompute Normals"));
+    m_recomputeNormalsBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Recompute Normals"));
     m_recomputeNormalsBtn->setObjectName(QStringLiteral("btnRecomputeNormals"));
     normLayout->addWidget(m_recomputeNormalsBtn);
     layout->addWidget(normGroup);
 
     // Group: Alignment & Cleanup
-    QGroupBox* cleanupGroup = new QGroupBox(tr("Alignment & Cleanup"));
+    QGroupBox* cleanupGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Alignment & Cleanup"));
     QVBoxLayout* cleanupLayout = new QVBoxLayout(cleanupGroup);
-    auto* cleanupHint = new QLabel(tr("Alignment moves the selected subtree; cleanup rebuilds its geometry."));
+    auto* cleanupHint = new QLabel(QCoreApplication::translate("NodeEditorDock", "Alignment moves the selected subtree; cleanup rebuilds its geometry."));
     cleanupHint->setWordWrap(true);
     cleanupHint->setObjectName(QStringLiteral("hintText"));
     cleanupLayout->addWidget(cleanupHint);
 
-    m_centerModelBtn = new QPushButton(tr("Center at Origin"));
+    m_centerModelBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Center at Origin"));
     m_centerModelBtn->setObjectName(QStringLiteral("btnCenterModel"));
     cleanupLayout->addWidget(m_centerModelBtn);
 
-    m_groundModelBtn = new QPushButton(tr("Drop to Ground (Z = 0)"));
+    m_groundModelBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Drop to Ground (Z = 0)"));
     m_groundModelBtn->setObjectName(QStringLiteral("btnGroundModel"));
     cleanupLayout->addWidget(m_groundModelBtn);
 
-    m_flipNormalsBtn = new QPushButton(tr("Flip Normals"));
+    m_flipNormalsBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Flip Normals"));
     m_flipNormalsBtn->setObjectName(QStringLiteral("btnFlipNormals"));
     cleanupLayout->addWidget(m_flipNormalsBtn);
 
-    m_mergeVerticesBtn = new QPushButton(tr("Merge Coincident Vertices"));
+    m_mergeVerticesBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Merge Coincident Vertices"));
     m_mergeVerticesBtn->setObjectName(QStringLiteral("btnMergeVertices"));
     cleanupLayout->addWidget(m_mergeVerticesBtn);
 
@@ -554,21 +377,19 @@ QWidget* NodeEditorDock::createMeshTab()
         }
         updateSimplifyTarget();
     });
-    connect(m_simplifyApplyBtn, &QPushButton::clicked, this, &NodeEditorDock::applySimplify);
-    connect(m_recomputeNormalsBtn, &QPushButton::clicked, this, &NodeEditorDock::recomputeNormals);
-    connect(m_centerModelBtn, &QPushButton::clicked, this, &NodeEditorDock::centerModel);
-    connect(m_groundModelBtn, &QPushButton::clicked, this, &NodeEditorDock::groundModel);
-    connect(m_flipNormalsBtn, &QPushButton::clicked, this, &NodeEditorDock::flipNormals);
-    connect(m_mergeVerticesBtn, &QPushButton::clicked, this, &NodeEditorDock::mergeVertices);
-
-    return page;
+    connect(m_simplifyApplyBtn, &QPushButton::clicked, this, &MeshPage::applySimplify);
+    connect(m_recomputeNormalsBtn, &QPushButton::clicked, this, &MeshPage::recomputeNormals);
+    connect(m_centerModelBtn, &QPushButton::clicked, this, &MeshPage::centerModel);
+    connect(m_groundModelBtn, &QPushButton::clicked, this, &MeshPage::groundModel);
+    connect(m_flipNormalsBtn, &QPushButton::clicked, this, &MeshPage::flipNormals);
+    connect(m_mergeVerticesBtn, &QPushButton::clicked, this, &MeshPage::mergeVertices);
 }
 
-void NodeEditorDock::updateMeshUI()
+void MeshPage::updateMeshUI()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) {
-        m_meshStatsLabel->setText(tr("No node selected"));
+        m_meshStatsLabel->setText(QCoreApplication::translate("NodeEditorDock", "No node selected"));
         m_simplifyApplyBtn->setEnabled(false);
         m_recomputeNormalsBtn->setEnabled(false);
         m_centerModelBtn->setEnabled(false);
@@ -583,7 +404,7 @@ void NodeEditorDock::updateMeshUI()
     MeshStats s = computeStats(node);
     m_currentVertices = s.vertices;
     m_currentTriangles = s.triangles;
-    m_meshStatsLabel->setText(tr("Vertices: %1\nTriangles: %2")
+    m_meshStatsLabel->setText(QCoreApplication::translate("NodeEditorDock", "Vertices: %1\nTriangles: %2")
                               .arg(s.vertices).arg(s.triangles));
     m_simplifyApplyBtn->setEnabled(s.triangles > 0);
     m_recomputeNormalsBtn->setEnabled(s.triangles > 0);
@@ -595,11 +416,11 @@ void NodeEditorDock::updateMeshUI()
     updateSimplifyTarget();
 }
 
-void NodeEditorDock::updateSimplifyTarget()
+void MeshPage::updateSimplifyTarget()
 {
     if (!m_simplifyTargetLabel) return;
     if (m_currentTriangles == 0) {
-        m_simplifyTargetLabel->setText(tr("Target: -"));
+        m_simplifyTargetLabel->setText(QCoreApplication::translate("NodeEditorDock", "Target: -"));
         return;
     }
     const int pct = m_simplifyRatioSpin->value();
@@ -607,18 +428,18 @@ void NodeEditorDock::updateSimplifyTarget()
     const unsigned tgtV = static_cast<unsigned>(std::llround(double(m_currentVertices)  * ratio));
     const unsigned tgtT = static_cast<unsigned>(std::llround(double(m_currentTriangles) * ratio));
     m_simplifyTargetLabel->setText(
-        tr("Target: ~%1 vertices, ~%2 triangles (%3%)")
+        QCoreApplication::translate("NodeEditorDock", "Target: ~%1 vertices, ~%2 triangles (%3%)")
             .arg(tgtV).arg(tgtT).arg(pct));
 }
 
-void NodeEditorDock::applySimplify()
+void MeshPage::applySimplify()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     const float ratio = static_cast<float>(m_simplifyRatioSpin->value()) / 100.0f;
     if (ratio >= 0.999f) {
-        QMessageBox::information(this, tr("Simplify"), tr("Ratio is 100%, nothing to simplify."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Simplify"), QCoreApplication::translate("NodeEditorDock", "Ratio is 100%, nothing to simplify."));
         return;
     }
 
@@ -626,7 +447,7 @@ void NodeEditorDock::applySimplify()
     GeodeCollector collector;
     node->accept(collector);
     if (collector.geodes.empty()) {
-        QMessageBox::information(this, tr("Simplify"), tr("Selected node contains no geometry."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Simplify"), QCoreApplication::translate("NodeEditorDock", "Selected node contains no geometry."));
         return;
     }
 
@@ -643,7 +464,7 @@ void NodeEditorDock::applySimplify()
 
     // 简化耗时随网格规模增长，给用户可见的进度反馈
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
-        this, tr("Simplifying geometry..."), static_cast<int>(collector.geodes.size())));
+        this, QCoreApplication::translate("NodeEditorDock", "Simplifying geometry..."), static_cast<int>(collector.geodes.size())));
 
     for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
         if (progress) progress->setValue(static_cast<int>(gi + 1));
@@ -705,25 +526,25 @@ void NodeEditorDock::applySimplify()
     }
 
     if (simplifiedCount == 0) {
-        QMessageBox::information(this, tr("Simplify"), tr("No geometry available to simplify."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Simplify"), QCoreApplication::translate("NodeEditorDock", "No geometry available to simplify."));
         return;
     }
 
-    m_undoStack->push(new SimplifyCommand(std::move(snapshots), ratio));
+    m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), ratio));
     updateMeshUI();
 
-    emit nodeEdited(node);
+    m_ctx->notifyEdited(node);
 }
 
-void NodeEditorDock::recomputeNormals()
+void MeshPage::recomputeNormals()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     GeodeCollector collector;
     node->accept(collector);
     if (collector.geodes.empty()) {
-        QMessageBox::information(this, tr("Recompute Normals"), tr("Selected node contains no geometry."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Recompute Normals"), QCoreApplication::translate("NodeEditorDock", "Selected node contains no geometry."));
         return;
     }
 
@@ -738,7 +559,7 @@ void NodeEditorDock::recomputeNormals()
         : osg::PI;
 
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
-        this, tr("Recomputing normals..."), static_cast<int>(collector.geodes.size())));
+        this, QCoreApplication::translate("NodeEditorDock", "Recomputing normals..."), static_cast<int>(collector.geodes.size())));
 
     for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
         if (progress) progress->setValue(static_cast<int>(gi + 1));
@@ -781,16 +602,16 @@ void NodeEditorDock::recomputeNormals()
     }
 
     if (processed == 0) {
-        QMessageBox::information(this, tr("Recompute Normals"), tr("No geometry available to process."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Recompute Normals"), QCoreApplication::translate("NodeEditorDock", "No geometry available to process."));
         return;
     }
 
-    m_undoStack->push(new SimplifyCommand(std::move(snapshots), tr("Recompute Normals")));
+    m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), QCoreApplication::translate("NodeEditorDock", "Recompute Normals")));
     updateMeshUI();
-    emit nodeEdited(node);
+    m_ctx->notifyEdited(node);
 
-    QMessageBox::information(this, tr("Recompute Normals"),
-        tr("Processed %1 geometry, welded %2 (vertices: %3 \u2192 %4).")
+    QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Recompute Normals"),
+        QCoreApplication::translate("NodeEditorDock", "Processed %1 geometry, welded %2 (vertices: %3 \u2192 %4).")
             .arg(processed).arg(weldedCount)
             .arg(static_cast<qulonglong>(totalBefore))
             .arg(static_cast<qulonglong>(totalAfter)));
@@ -800,33 +621,33 @@ void NodeEditorDock::recomputeNormals()
 // Alignment: 居中 / 落地（整体平移，不修改顶点）
 // ============================================================================
 
-void NodeEditorDock::centerModel()
+void MeshPage::centerModel()
 {
     alignSubtree(true);
 }
 
-void NodeEditorDock::groundModel()
+void MeshPage::groundModel()
 {
     alignSubtree(false);
 }
 
-void NodeEditorDock::alignSubtree(bool toCenter)
+void MeshPage::alignSubtree(bool toCenter)
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     if (node->getNumParents() == 0)
     {
-        QMessageBox::information(this, tr("Alignment"),
-            tr("The scene root node cannot be moved. Select a child node instead."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Alignment"),
+            QCoreApplication::translate("NodeEditorDock", "The scene root node cannot be moved. Select a child node instead."));
         return;
     }
 
     const osg::BoundingBox bb = worldBoundingBox(node);
     if (!bb.valid())
     {
-        QMessageBox::information(this, tr("Alignment"),
-            tr("Selected node contains no geometry."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Alignment"),
+            QCoreApplication::translate("NodeEditorDock", "Selected node contains no geometry."));
         return;
     }
 
@@ -837,8 +658,8 @@ void NodeEditorDock::alignSubtree(bool toCenter)
 
     if (worldOffset.length2() < 1e-12)
     {
-        QMessageBox::information(this, tr("Alignment"),
-            tr("The selected subtree is already aligned."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Alignment"),
+            QCoreApplication::translate("NodeEditorDock", "The selected subtree is already aligned."));
         return;
     }
 
@@ -852,8 +673,8 @@ void NodeEditorDock::alignSubtree(bool toCenter)
     const osg::Vec4 local4 = osg::Vec4(worldOffset, 0.0f) * invParent;
     const osg::Vec3 local(local4.x(), local4.y(), local4.z());
 
-    const QString macroName = toCenter ? tr("Center Model") : tr("Drop to Ground");
-    m_undoStack->beginMacro(macroName);
+    const QString macroName = toCenter ? QCoreApplication::translate("NodeEditorDock", "Center Model") : QCoreApplication::translate("NodeEditorDock", "Drop to Ground");
+    m_ctx->undo->beginMacro(macroName);
 
     osg::MatrixTransform* wrapper = dynamic_cast<osg::MatrixTransform*>(node);
     osg::PositionAttitudeTransform* pat = dynamic_cast<osg::PositionAttitudeTransform*>(node);
@@ -863,45 +684,45 @@ void NodeEditorDock::alignSubtree(bool toCenter)
         // 插入一层 MatrixTransform 承载平移，保持顶点数据不变
         auto* wrapCmd = new WrapNodeCommand(parent, node);
         wrapper = wrapCmd->getWrapper();
-        m_undoStack->push(wrapCmd);
+        m_ctx->undo->push(wrapCmd);
         // 记录包裹前的原始节点：撤销时包裹层会被拆掉且不再持有子节点，
         // 需要靠它把编辑目标退回到模型本体
-        m_wrapUndoTarget = node;
-        m_currentNode = wrapper;
+        m_ctx->setWrapUndoTarget(node);
+        m_ctx->setCurrentNode(wrapper);
     }
 
     if (wrapper)
     {
         const osg::Matrix m = osg::Matrix::translate(local) * wrapper->getMatrix();
-        m_undoStack->push(new TransformCommand(wrapper, m));
+        m_ctx->undo->push(new TransformCommand(wrapper, m));
     }
     else if (pat)
     {
-        m_undoStack->push(new PATCommand(pat, pat->getPosition() + local,
+        m_ctx->undo->push(new PATCommand(pat, pat->getPosition() + local,
                                          pat->getAttitude(), pat->getScale()));
     }
 
-    m_undoStack->endMacro();
+    m_ctx->undo->endMacro();
 
-    updateTransformUI();
-    if (m_osgWidget) m_osgWidget->update();
-    emit nodeEdited(wrapper ? static_cast<osg::Node*>(wrapper) : static_cast<osg::Node*>(pat));
+    if (m_ctx->syncTransformPage) m_ctx->syncTransformPage();
+    if (m_ctx->view) m_ctx->view->update();
+    m_ctx->notifyEdited(wrapper ? static_cast<osg::Node*>(wrapper) : static_cast<osg::Node*>(pat));
 }
 
 // ============================================================================
 // Cleanup: 翻转法线 / 合并重复顶点（几何级重建，可撤销）
 // ============================================================================
 
-void NodeEditorDock::flipNormals()
+void MeshPage::flipNormals()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     GeodeCollector collector;
     node->accept(collector);
     if (collector.geodes.empty())
     {
-        QMessageBox::information(this, tr("Flip Normals"), tr("Selected node contains no geometry."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Flip Normals"), QCoreApplication::translate("NodeEditorDock", "Selected node contains no geometry."));
         return;
     }
 
@@ -913,7 +734,7 @@ void NodeEditorDock::flipNormals()
         : osg::PI;
 
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
-        this, tr("Flipping normals..."), static_cast<int>(collector.geodes.size())));
+        this, QCoreApplication::translate("NodeEditorDock", "Flipping normals..."), static_cast<int>(collector.geodes.size())));
 
     for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
         if (progress) progress->setValue(static_cast<int>(gi + 1));
@@ -968,25 +789,25 @@ void NodeEditorDock::flipNormals()
 
     if (flipped == 0)
     {
-        QMessageBox::information(this, tr("Flip Normals"), tr("No geometry available to process."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Flip Normals"), QCoreApplication::translate("NodeEditorDock", "No geometry available to process."));
         return;
     }
 
-    m_undoStack->push(new SimplifyCommand(std::move(snapshots), tr("Flip Normals")));
+    m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), QCoreApplication::translate("NodeEditorDock", "Flip Normals")));
     updateMeshUI();
-    emit nodeEdited(node);
+    m_ctx->notifyEdited(node);
 }
 
-void NodeEditorDock::mergeVertices()
+void MeshPage::mergeVertices()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     GeodeCollector collector;
     node->accept(collector);
     if (collector.geodes.empty())
     {
-        QMessageBox::information(this, tr("Merge Vertices"), tr("Selected node contains no geometry."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Merge Vertices"), QCoreApplication::translate("NodeEditorDock", "Selected node contains no geometry."));
         return;
     }
 
@@ -1000,7 +821,7 @@ void NodeEditorDock::mergeVertices()
         : osg::PI;
 
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
-        this, tr("Merging vertices..."), static_cast<int>(collector.geodes.size())));
+        this, QCoreApplication::translate("NodeEditorDock", "Merging vertices..."), static_cast<int>(collector.geodes.size())));
 
     for (unsigned gi = 0; gi < collector.geodes.size(); ++gi) {
         if (progress) progress->setValue(static_cast<int>(gi + 1));
@@ -1050,19 +871,24 @@ void NodeEditorDock::mergeVertices()
 
     if (weldedGeom == 0)
     {
-        QMessageBox::information(this, tr("Merge Vertices"),
-            tr("No coincident vertices were found."));
+        QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Merge Vertices"),
+            QCoreApplication::translate("NodeEditorDock", "No coincident vertices were found."));
         return;
     }
 
-    m_undoStack->push(new SimplifyCommand(std::move(snapshots), tr("Merge Coincident Vertices")));
+    m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), QCoreApplication::translate("NodeEditorDock", "Merge Coincident Vertices")));
     updateMeshUI();
-    emit nodeEdited(node);
+    m_ctx->notifyEdited(node);
 
-    QMessageBox::information(this, tr("Merge Vertices"),
-        tr("Merged %1 geometry (vertices: %2 \u2192 %3).")
+    QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Merge Vertices"),
+        QCoreApplication::translate("NodeEditorDock", "Merged %1 geometry (vertices: %2 \u2192 %3).")
             .arg(weldedGeom)
             .arg(static_cast<qulonglong>(totalBefore))
             .arg(static_cast<qulonglong>(totalAfter)));
+}
+
+void MeshPage::sync()
+{
+    updateMeshUI();
 }
 

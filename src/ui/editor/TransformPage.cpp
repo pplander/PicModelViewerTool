@@ -1,6 +1,9 @@
-﻿#include "ui/NodeEditorDock.h"
+﻿#include "ui/editor/TransformPage.h"
+#include "ui/editor/NodeEditorContext.h"
 #include "render/OSGWidget.h"
 #include "commands/EditCommand.h"
+
+#include <QCoreApplication>
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -44,21 +47,22 @@
 #include <map>
 #include <tuple>
 
-// NodeEditorDock 的 Transform 标签页。
+// Transform 页：位置 / 旋转 / 缩放编辑，含实时预览与防抖提交。
 
 
 // ============================================================================
-// Transform Tab
+// Transform Page
 // ============================================================================
 
-QWidget* NodeEditorDock::createTransformTab()
+TransformPage::TransformPage(NodeEditorContext* ctx, QWidget* parent)
+    : QWidget(parent)
+    , m_ctx(ctx)
 {
-    QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
+    QVBoxLayout* layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
 
     // Unsupported label (hidden by default - only used for root node with no parent)
-    m_transformUnsupportedLabel = new QLabel(tr("Cannot edit transform of the scene root node."));
+    m_transformUnsupportedLabel = new QLabel(QCoreApplication::translate("NodeEditorDock", "Cannot edit transform of the scene root node."));
     m_transformUnsupportedLabel->setWordWrap(true);
     m_transformUnsupportedLabel->setAlignment(Qt::AlignCenter);
     m_transformUnsupportedLabel->hide();
@@ -82,7 +86,7 @@ QWidget* NodeEditorDock::createTransformTab()
     m_posZ->setObjectName(QStringLiteral("spinPosZ"));
     for (auto* sb : {m_posX, m_posY, m_posZ}) sb->setMinimumWidth(60);
     posLayout->addWidget(m_posX); posLayout->addWidget(m_posY); posLayout->addWidget(m_posZ);
-    form->addRow(tr("Position"), posLayout);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Position"), posLayout);
 
     // Rotation (Euler angles in degrees)
     auto rotLayout = new QHBoxLayout;
@@ -94,7 +98,7 @@ QWidget* NodeEditorDock::createTransformTab()
     m_rotR->setObjectName(QStringLiteral("spinRotR"));
     for (auto* sb : {m_rotH, m_rotP, m_rotR}) sb->setMinimumWidth(60);
     rotLayout->addWidget(m_rotH); rotLayout->addWidget(m_rotP); rotLayout->addWidget(m_rotR);
-    form->addRow(tr("Rotation (H/P/R)"), rotLayout);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Rotation (H/P/R)"), rotLayout);
 
     // Scale
     auto scaleLayout = new QHBoxLayout;
@@ -106,13 +110,13 @@ QWidget* NodeEditorDock::createTransformTab()
     m_scaleZ->setObjectName(QStringLiteral("spinScaleZ"));
     for (auto* sb : {m_scaleX, m_scaleY, m_scaleZ}) sb->setMinimumWidth(60);
     scaleLayout->addWidget(m_scaleX); scaleLayout->addWidget(m_scaleY); scaleLayout->addWidget(m_scaleZ);
-    form->addRow(tr("Scale"), scaleLayout);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Scale"), scaleLayout);
 
-    m_uniformScale = new QCheckBox(tr("Uniform Scale"));
+    m_uniformScale = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Uniform Scale"));
     m_uniformScale->setObjectName(QStringLiteral("chkUniformScale"));
     form->addRow(m_uniformScale);
 
-    m_resetTransformBtn = new QPushButton(tr("Reset Transform"));
+    m_resetTransformBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Reset Transform"));
     m_resetTransformBtn->setObjectName(QStringLiteral("btnResetTransform"));
     form->addRow(m_resetTransformBtn);
 
@@ -155,10 +159,10 @@ QWidget* NodeEditorDock::createTransformTab()
 
     for (auto* sb : {m_posX, m_posY, m_posZ, m_rotH, m_rotP, m_rotR,
                      m_scaleX, m_scaleY, m_scaleZ})
-        connect(sb, &QDoubleSpinBox::editingFinished, this, &NodeEditorDock::commitTransformEdit);
+        connect(sb, &QDoubleSpinBox::editingFinished, this, &TransformPage::commitTransformEdit);
 
     connect(m_resetTransformBtn, &QPushButton::clicked, this, [this]() {
-        if (!m_currentNode.valid()) return;
+        if (!m_ctx->hasTarget()) return;
         // 先提交未决的实时预览，避免旧快照与重置互相干扰
         commitTransformEdit();
 
@@ -169,7 +173,7 @@ QWidget* NodeEditorDock::createTransformTab()
         {
             const osg::Matrix oldMatrix = mt->getMatrix();
             if (oldMatrix.isIdentity()) return;  // no-op 抑制
-            m_undoStack->push(new TransformCommand(mt, oldMatrix, osg::Matrix::identity()));
+            m_ctx->undo->push(new TransformCommand(mt, oldMatrix, osg::Matrix::identity()));
         }
         else if (auto* pat = dynamic_cast<osg::PositionAttitudeTransform*>(transformNode))
         {
@@ -182,23 +186,27 @@ QWidget* NodeEditorDock::createTransformTab()
             if (oldPos.length2() < 1e-12 && (oldAtt - osg::Quat()).length() < 1e-4 &&
                 (oldScale - ones).length() < 1e-4)
                 return;
-            m_undoStack->push(new PATCommand(pat, oldPos, oldAtt, oldScale,
+            m_ctx->undo->push(new PATCommand(pat, oldPos, oldAtt, oldScale,
                                              zero, osg::Quat(), ones));
         }
         updateTransformUI();
-        if (m_osgWidget) m_osgWidget->update();
+        if (m_ctx->view) m_ctx->view->update();
     });
 
     // Initially hidden until a node is selected
     m_transformContent->hide();
     m_transformUnsupportedLabel->hide();
 
-    return page;
+    // 实时预览的防抖提交定时器：300ms 内的连续修改合并为一条撤销命令
+    m_transformPreviewTimer = new QTimer(this);
+    m_transformPreviewTimer->setSingleShot(true);
+    m_transformPreviewTimer->setInterval(300);
+    connect(m_transformPreviewTimer, &QTimer::timeout, this, &TransformPage::commitTransformEdit);
 }
 
-osg::Node* NodeEditorDock::getEffectiveTransformNode() const
+osg::Node* TransformPage::getEffectiveTransformNode() const
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return nullptr;
 
     // If the node itself is a transform type, edit it directly
@@ -236,9 +244,9 @@ osg::Node* NodeEditorDock::getEffectiveTransformNode() const
     return nullptr;
 }
 
-void NodeEditorDock::updateTransformUI()
+void TransformPage::updateTransformUI()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node)
     {
         m_transformContent->hide();
@@ -335,7 +343,7 @@ bool rotationNearEqual(const osg::Quat& a, const osg::Quat& b, double eps)
 }
 } // namespace
 
-void NodeEditorDock::collectTransformValues(osg::Vec3& pos, osg::Quat& rot, osg::Vec3& scale) const
+void TransformPage::collectTransformValues(osg::Vec3& pos, osg::Quat& rot, osg::Vec3& scale) const
 {
     pos.set(m_posX->value(), m_posY->value(), m_posZ->value());
     scale.set(m_scaleX->value(), m_scaleY->value(), m_scaleZ->value());
@@ -344,7 +352,7 @@ void NodeEditorDock::collectTransformValues(osg::Vec3& pos, osg::Quat& rot, osg:
                    osg::DegreesToRadians(m_rotR->value()), osg::Vec3(1, 0, 0));
 }
 
-void NodeEditorDock::captureTransformUndoSnapshot()
+void TransformPage::captureTransformUndoSnapshot()
 {
     osg::Node* transformNode = getEffectiveTransformNode();
     m_transformUndoIsPAT = false;
@@ -376,10 +384,10 @@ void NodeEditorDock::captureTransformUndoSnapshot()
     m_transformUndoCaptured = true;
 }
 
-void NodeEditorDock::onTransformControlChanged()
+void TransformPage::onTransformControlChanged()
 {
-    if (m_updatingTransform || !m_currentNode.valid()) return;
-    if (!effectiveNode()) return;
+    if (m_updatingTransform || !m_ctx->hasTarget()) return;
+    if (!m_ctx->effectiveNode()) return;
 
     // 首次修改时捕获预览前的旧状态；之后的连续修改沿用同一快照
     if (!m_transformUndoCaptured)
@@ -406,10 +414,10 @@ void NodeEditorDock::onTransformControlChanged()
 
     m_transformPreviewDirty = true;
     if (m_transformPreviewTimer) m_transformPreviewTimer->start();
-    if (m_osgWidget) m_osgWidget->update();
+    if (m_ctx->view) m_ctx->view->update();
 }
 
-void NodeEditorDock::commitTransformEdit()
+void TransformPage::commitTransformEdit()
 {
     if (!m_transformPreviewDirty || !m_transformUndoCaptured) return;
 
@@ -419,7 +427,7 @@ void NodeEditorDock::commitTransformEdit()
     m_transformPreviewDirty = false;
     m_transformUndoCaptured = false;
 
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node)
         return;
 
@@ -452,11 +460,11 @@ void NodeEditorDock::commitTransformEdit()
         const osg::Matrix newMatrix = osg::Matrix::scale(scale) *
                                       osg::Matrix::rotate(rot) *
                                       osg::Matrix::translate(pos);
-        m_undoStack->push(new TransformCommand(mt, m_transformUndoMatrix, newMatrix));
+        m_ctx->undo->push(new TransformCommand(mt, m_transformUndoMatrix, newMatrix));
     }
     else if (auto* pat = dynamic_cast<osg::PositionAttitudeTransform*>(transformNode))
     {
-        m_undoStack->push(new PATCommand(pat, m_transformUndoPos, m_transformUndoAtt,
+        m_ctx->undo->push(new PATCommand(pat, m_transformUndoPos, m_transformUndoAtt,
                                          m_transformUndoScale, pos, rot, scale));
     }
     else
@@ -470,20 +478,30 @@ void NodeEditorDock::commitTransformEdit()
                                       osg::Matrix::rotate(rot) *
                                       osg::Matrix::translate(pos);
 
-        m_undoStack->beginMacro(tr("Edit Transform"));
+        m_ctx->undo->beginMacro(QCoreApplication::translate("NodeEditorDock", "Edit Transform"));
         auto* wrapCmd = new WrapNodeCommand(parent, node);
-        m_undoStack->push(wrapCmd);
+        m_ctx->undo->push(wrapCmd);
         osg::MatrixTransform* wrapper = wrapCmd->getWrapper();
-        m_undoStack->push(new TransformCommand(wrapper, osg::Matrix::identity(), newMatrix));
-        m_undoStack->endMacro();
+        m_ctx->undo->push(new TransformCommand(wrapper, osg::Matrix::identity(), newMatrix));
+        m_ctx->undo->endMacro();
 
         // 撤销包裹时回退编辑目标到原始节点
-        m_wrapUndoTarget = node;
-        m_currentNode = wrapper;
-        emit nodeEdited(wrapper);
+        m_ctx->setWrapUndoTarget(node);
+        m_ctx->setCurrentNode(wrapper);
+        m_ctx->notifyEdited(wrapper);
     }
 
     updateTransformUI();
-    if (m_osgWidget) m_osgWidget->update();
+    if (m_ctx->view) m_ctx->view->update();
+}
+
+void TransformPage::sync()
+{
+    updateTransformUI();
+}
+
+void TransformPage::flushPending()
+{
+    commitTransformEdit();
 }
 

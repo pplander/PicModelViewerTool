@@ -199,10 +199,11 @@ set(UI_SOURCES
     src/ui/MainWindowNav.cpp
     src/ui/ModelInfoDock.cpp
     src/ui/NodeEditorDock.cpp
-    src/ui/NodeEditorDockMaterial.cpp
-    src/ui/NodeEditorDockSceneMesh.cpp
-    src/ui/NodeEditorDockTexture.cpp
-    src/ui/NodeEditorDockTransform.cpp
+    src/ui/editor/MaterialPage.cpp
+    src/ui/editor/MeshPage.cpp
+    src/ui/editor/SceneOptionsPage.cpp
+    src/ui/editor/TexturePage.cpp
+    src/ui/editor/TransformPage.cpp
     src/ui/PostProcessDock.cpp
     src/ui/MaterialPreviewWidget.cpp
     src/ui/PreProcessDock.cpp
@@ -222,6 +223,12 @@ set(UI_HEADERS
     src/ui/MainWindow.h
     src/ui/ModelInfoDock.h
     src/ui/NodeEditorDock.h
+    src/ui/editor/MaterialPage.h
+    src/ui/editor/MeshPage.h
+    src/ui/editor/NodeEditorContext.h
+    src/ui/editor/SceneOptionsPage.h
+    src/ui/editor/TexturePage.h
+    src/ui/editor/TransformPage.h
     src/ui/PostProcessDock.h
     src/ui/MaterialPreviewWidget.h
     src/ui/PreProcessDock.h

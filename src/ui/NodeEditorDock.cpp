@@ -1,51 +1,27 @@
 ﻿#include "ui/NodeEditorDock.h"
+#include "ui/editor/MaterialPage.h"
+#include "ui/editor/MeshPage.h"
+#include "ui/editor/NodeEditorContext.h"
+#include "ui/editor/SceneOptionsPage.h"
+#include "ui/editor/TexturePage.h"
+#include "ui/editor/TransformPage.h"
 #include "render/OSGWidget.h"
-#include "commands/EditCommand.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGroupBox>
-#include <QFormLayout>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QColorDialog>
-#include <QPixmap>
-#include <QImage>
-#include <QGridLayout>
-#include <QTemporaryDir>
-#include <QScrollArea>
-#include <QSpacerItem>
-#include <QHash>
 #include <QEvent>
+#include <QLabel>
+#include <QScrollArea>
+#include <QTabWidget>
+#include <QUndoStack>
+#include <QVBoxLayout>
 
 #include <osg/MatrixTransform>
-#include <osg/PositionAttitudeTransform>
-#include <osg/Geode>
-#include <osg/Geometry>
-#include <osg/TexEnv>
-#include <osg/TexMat>
-#include <osg/BoundingBox>
-#include <functional>
-#include <osgDB/ReadFile>
-#include <osgDB/FileUtils>
-#include <osg/PolygonMode>
-#include <osg/PolygonOffset>
-#include <osg/BlendFunc>
-#include <osg/CullFace>
-#include <osg/Point>
-#include <osg/Depth>
-#include <osg/ShadeModel>
-#include <osg/LineWidth>
-#include <osg/PolygonOffset>
-#include <osgUtil/Simplifier>
-#include <osgUtil/SmoothingVisitor>
-#include <osg/NodeVisitor>
-#include <osg/PrimitiveSet>
-#include <cmath>
-#include <map>
-#include <tuple>
 
-// NodeEditorDock 主实现：构造、页面骨架、节点绑定与通用控件辅助。
+// NodeEditorDock 主实现：构造、页签骨架与节点绑定。
+// 各页签的具体编辑逻辑已拆到 ui/editor/*Page，这里只负责：
+//   - 持有唯一的"当前编辑目标"（显式选中节点 / 场景根回退）
+//   - 把上下文回调注入页签
+//   - 撤销/重做后校正编辑目标
+//   - 语言切换时重建页签
 
 // ============================================================================
 // Construction
@@ -53,14 +29,24 @@
 
 NodeEditorDock::NodeEditorDock(OSGWidget* osgWidget, QUndoStack* undoStack, QWidget* parent)
     : QDockWidget(tr("Node Editor"), parent)
-    , m_osgWidget(osgWidget)
-    , m_undoStack(undoStack)
 {
+    m_ctx = std::make_unique<NodeEditorContext>();
+    m_ctx->view = osgWidget;
+    m_ctx->undo = undoStack;
+    m_ctx->effectiveNode = [this]() { return effectiveNode(); };
+    m_ctx->hasTarget = [this]() { return m_currentNode.valid(); };
+    m_ctx->notifyEdited = [this](osg::Node* node) { emit nodeEdited(node); };
+    m_ctx->setCurrentNode = [this](osg::Node* node) { m_currentNode = node; };
+    m_ctx->setWrapUndoTarget = [this](osg::Node* node) { m_wrapUndoTarget = node; };
+    m_ctx->syncTransformPage = [this]() {
+        if (m_transformPage) m_transformPage->sync();
+    };
+
     setupUI();
 
     // 撤销/重做可能重建场景结构，需要重新校验编辑目标是否仍在场景中
-    if (m_undoStack)
-        connect(m_undoStack, &QUndoStack::indexChanged, this,
+    if (m_ctx->undo)
+        connect(m_ctx->undo, &QUndoStack::indexChanged, this,
                 &NodeEditorDock::resyncNodeAfterUndo);
 
     // 构造即执行一次门控：未选中节点时节点级页签禁用并停在场景页，
@@ -99,17 +85,6 @@ void NodeEditorDock::setupUI()
     containerLayout->addWidget(m_tabWidget, 1);
     setWidget(container);
 
-    // 实时预览的防抖提交定时器：300ms 内的连续修改合并为一条撤销命令
-    m_transformPreviewTimer = new QTimer(this);
-    m_transformPreviewTimer->setSingleShot(true);
-    m_transformPreviewTimer->setInterval(300);
-    connect(m_transformPreviewTimer, &QTimer::timeout, this, &NodeEditorDock::commitTransformEdit);
-
-    m_materialPreviewTimer = new QTimer(this);
-    m_materialPreviewTimer->setSingleShot(true);
-    m_materialPreviewTimer->setInterval(300);
-    connect(m_materialPreviewTimer, &QTimer::timeout, this, &NodeEditorDock::commitMaterialEdit);
-
     setMinimumWidth(280);
 }
 
@@ -128,11 +103,24 @@ void NodeEditorDock::rebuildTabs()
         delete page;
     }
 
-    m_tabWidget->addTab(scrollWrap(createTransformTab()), tr("Transform"));
-    m_tabWidget->addTab(scrollWrap(createMaterialTab()), tr("Material"));
-    m_tabWidget->addTab(scrollWrap(createTextureTab()), tr("Texture"));
-    m_tabWidget->addTab(scrollWrap(createMeshTab()), tr("Mesh"));
-    m_tabWidget->addTab(scrollWrap(createSceneTab()), tr("Scene"));
+    m_transformPage = nullptr;
+    m_materialPage = nullptr;
+    m_texturePage = nullptr;
+    m_meshPage = nullptr;
+    m_scenePage = nullptr;
+
+    m_transformPage = new TransformPage(m_ctx.get());
+    m_materialPage = new MaterialPage(m_ctx.get());
+    m_texturePage = new TexturePage(m_ctx.get());
+    m_meshPage = new MeshPage(m_ctx.get());
+    m_scenePage = new SceneOptionsPage(m_ctx.get());
+
+    // 页签索引与成员顺序一一对应，syncFromNode() 的门控依赖这一点
+    m_tabWidget->addTab(scrollWrap(m_transformPage), tr("Transform"));
+    m_tabWidget->addTab(scrollWrap(m_materialPage), tr("Material"));
+    m_tabWidget->addTab(scrollWrap(m_texturePage), tr("Texture"));
+    m_tabWidget->addTab(scrollWrap(m_meshPage), tr("Mesh"));
+    m_tabWidget->addTab(scrollWrap(m_scenePage), tr("Scene"));
 }
 
 void NodeEditorDock::changeEvent(QEvent* event)
@@ -150,7 +138,7 @@ void NodeEditorDock::retranslateUI()
     toggleViewAction()->setText(title);
 
     // 页签标题与各页内的分组名/按钮文本都是构建时写入的 tr() 结果，无法逐条
-    // 替换：这里按当前语言重建所有页（create*Tab 会重新绑定全部控件指针），
+    // 替换：这里按当前语言重建所有页（页构造函数会重新绑定全部控件指针），
     // 再用 syncFromNode() 把当前节点的值回填回去。
     const int currentTab = m_tabWidget ? m_tabWidget->currentIndex() : 0;
     rebuildTabs();
@@ -158,26 +146,6 @@ void NodeEditorDock::retranslateUI()
         m_tabWidget->setCurrentIndex(qBound(0, currentTab, m_tabWidget->count() - 1));
     syncFromNode();
 }
-
-void NodeEditorDock::setButtonColor(QPushButton* btn, const osg::Vec4& color)
-{
-    int r = static_cast<int>(color.r() * 255);
-    int g = static_cast<int>(color.g() * 255);
-    int b = static_cast<int>(color.b() * 255);
-    int a = static_cast<int>(color.a() * 255);
-    QColor c(r, g, b, a);
-    // Use stylesheet for color indicator buttons - QPalette is overridden by theme QSS.
-    // Widget-level stylesheet takes priority over application-level QSS.
-    QString textColor = (r + g + b) / 3 < 128 ? "white" : "black";
-    btn->setStyleSheet(
-        QString("QPushButton { background-color: %1; color: %2; "
-                "border: 1px solid #666; border-radius: 3px; padding: 2px 6px; }"
-                "QPushButton:hover { border: 2px solid #aaa; }")
-            .arg(c.name(QColor::HexArgb), textColor));
-    btn->setText(QString("%1, %2, %3, %4").arg(r).arg(g).arg(b).arg(a));
-    btn->setProperty("osg_color", c);
-}
-
 
 void NodeEditorDock::setNode(osg::Node* node)
 {
@@ -199,12 +167,13 @@ void NodeEditorDock::resyncNodeAfterUndo()
 {
     // undo/redo 可能还原 UV 数组：上次提交值的 no-op 缓存失效，
     // 撤销后重新提交相同值仍能生效
-    m_uvAppliedValid = false;
+    if (m_texturePage)
+        m_texturePage->invalidateAppliedCache();
 
     if (!m_currentNode.valid()) return;
 
     osg::Node* cur = m_currentNode.get();
-    osg::Node* sceneRoot = m_osgWidget ? m_osgWidget->getSceneData() : nullptr;
+    osg::Node* sceneRoot = m_ctx->view ? m_ctx->view->getSceneData() : nullptr;
     if (cur == sceneRoot || cur->getNumParents() > 0)
     {
         // 仍在场景图内：撤销/重做恢复了变换/材质/UV 等状态，面板同步显示
@@ -248,13 +217,13 @@ void NodeEditorDock::resyncNodeAfterUndo()
 osg::Node* NodeEditorDock::effectiveNode() const
 {
     if (m_currentNode.valid()) return m_currentNode.get();
-    return m_osgWidget ? m_osgWidget->getSceneData() : nullptr;
+    return m_ctx->view ? m_ctx->view->getSceneData() : nullptr;
 }
 
 void NodeEditorDock::flushPendingEdits()
 {
-    commitTransformEdit();
-    commitMaterialEdit();
+    if (m_transformPage) m_transformPage->flushPending();
+    if (m_materialPage) m_materialPage->flushPending();
 }
 
 void NodeEditorDock::updateTargetLabel()
@@ -269,7 +238,7 @@ void NodeEditorDock::updateTargetLabel()
         m_targetLabel->setText(tr("Edit target: %1 (%2)")
             .arg(name).arg(QString::fromLatin1(node->className())));
     }
-    else if (m_osgWidget && m_osgWidget->getSceneData())
+    else if (m_ctx->view && m_ctx->view->getSceneData())
     {
         m_targetLabel->setText(tr("No node selected \u2014 select a node in the tree or 3D view to enable editing."));
     }
@@ -281,32 +250,37 @@ void NodeEditorDock::updateTargetLabel()
 
 void NodeEditorDock::syncFromNode()
 {
-    osg::Node* node = effectiveNode();
-
-    // Scene tab is always active (scene-level, not node-level)
-    syncSceneUI();
+    // Scene 页签是场景级的，始终可用
+    if (m_scenePage) m_scenePage->sync();
 
     // 节点级页签仅在显式选中节点时启用：未选中时编辑器不再静默作用于
     // 整个场景（防止简化/翻转/换材质等破坏性操作误伤全模型）。
     const bool hasExplicitTarget = m_currentNode.valid();
-    m_tabWidget->setTabEnabled(0, hasExplicitTarget);  // Transform
-    m_tabWidget->setTabEnabled(1, hasExplicitTarget);  // Material
-    m_tabWidget->setTabEnabled(2, hasExplicitTarget);  // Texture
-    m_tabWidget->setTabEnabled(3, hasExplicitTarget);  // Mesh
+    if (m_tabWidget)
+    {
+        m_tabWidget->setTabEnabled(0, hasExplicitTarget);  // Transform
+        m_tabWidget->setTabEnabled(1, hasExplicitTarget);  // Material
+        m_tabWidget->setTabEnabled(2, hasExplicitTarget);  // Texture
+        m_tabWidget->setTabEnabled(3, hasExplicitTarget);  // Mesh
+    }
 
     updateTargetLabel();
 
     if (!hasExplicitTarget)
     {
         // Switch to Scene tab if a node-level tab was active
-        if (m_tabWidget->currentIndex() < 4)
+        if (m_tabWidget && m_tabWidget->currentIndex() < 4)
             m_tabWidget->setCurrentIndex(4);
         return;
     }
 
-    updateTransformUI();
-    updateMaterialUI();
-    updateTextureUI();
-    updateMeshUI();
+    if (m_transformPage) m_transformPage->sync();
+    if (m_materialPage) m_materialPage->sync();
+    if (m_texturePage) m_texturePage->sync();
+    if (m_meshPage) m_meshPage->sync();
 }
 
+void NodeEditorDock::syncSceneOptions()
+{
+    if (m_scenePage) m_scenePage->sync();
+}

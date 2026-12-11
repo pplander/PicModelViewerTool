@@ -1,6 +1,9 @@
-﻿#include "ui/NodeEditorDock.h"
+﻿#include "ui/editor/TexturePage.h"
+#include "ui/editor/NodeEditorContext.h"
 #include "render/OSGWidget.h"
 #include "commands/EditCommand.h"
+
+#include <QCoreApplication>
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -44,16 +47,17 @@
 #include <map>
 #include <tuple>
 
-// NodeEditorDock 的 Texture 标签页。
+// Texture 页：贴图选择与 UV 缩放/偏移编辑。
 
 // ============================================================================
-// Texture Tab
+// Texture Page
 // ============================================================================
 
-QWidget* NodeEditorDock::createTextureTab()
+TexturePage::TexturePage(NodeEditorContext* ctx, QWidget* parent)
+    : QWidget(parent)
+    , m_ctx(ctx)
 {
-    QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
+    QVBoxLayout* layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
 
     m_textureScroll = new QScrollArea;
@@ -63,7 +67,7 @@ QWidget* NodeEditorDock::createTextureTab()
     QFormLayout* form = new QFormLayout(content);
     form->setContentsMargins(4, 4, 4, 4);
 
-    m_textureEnabled = new QCheckBox(tr("Enable Texture"));
+    m_textureEnabled = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Enable Texture"));
     m_textureEnabled->setObjectName(QStringLiteral("chkTextureEnabled"));
     form->addRow(m_textureEnabled);
 
@@ -71,41 +75,41 @@ QWidget* NodeEditorDock::createTextureTab()
     auto pathLayout = new QHBoxLayout;
     m_texturePathEdit = new QLineEdit;
     m_texturePathEdit->setReadOnly(true);
-    m_textureBrowseBtn = new QPushButton(tr("Browse..."));
+    m_textureBrowseBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Browse..."));
     pathLayout->addWidget(m_texturePathEdit, 1);
     pathLayout->addWidget(m_textureBrowseBtn);
-    form->addRow(tr("Texture File"), pathLayout);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Texture File"), pathLayout);
 
     // Preview
     m_texturePreview = new QLabel;
     m_texturePreview->setFixedSize(128, 128);
     m_texturePreview->setAlignment(Qt::AlignCenter);
     m_texturePreview->setFrameShape(QFrame::StyledPanel);
-    m_texturePreview->setText(tr("No Texture"));
-    form->addRow(tr("Preview"), m_texturePreview);
+    m_texturePreview->setText(QCoreApplication::translate("NodeEditorDock", "No Texture"));
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Preview"), m_texturePreview);
 
     // Wrap mode
     m_wrapSCombo = new QComboBox;
     m_wrapSCombo->setObjectName(QStringLiteral("comboWrapS"));
-    m_wrapSCombo->addItem(tr("Repeat"), GL_REPEAT);
-    m_wrapSCombo->addItem(tr("Clamp to Edge"), GL_CLAMP_TO_EDGE);
-    m_wrapSCombo->addItem(tr("Mirror Repeat"), GL_MIRRORED_REPEAT);
-    form->addRow(tr("Wrap S"), m_wrapSCombo);
+    m_wrapSCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Repeat"), GL_REPEAT);
+    m_wrapSCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Clamp to Edge"), GL_CLAMP_TO_EDGE);
+    m_wrapSCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Mirror Repeat"), GL_MIRRORED_REPEAT);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Wrap S"), m_wrapSCombo);
 
     m_wrapTCombo = new QComboBox;
     m_wrapTCombo->setObjectName(QStringLiteral("comboWrapT"));
-    m_wrapTCombo->addItem(tr("Repeat"), GL_REPEAT);
-    m_wrapTCombo->addItem(tr("Clamp to Edge"), GL_CLAMP_TO_EDGE);
-    m_wrapTCombo->addItem(tr("Mirror Repeat"), GL_MIRRORED_REPEAT);
-    form->addRow(tr("Wrap T"), m_wrapTCombo);
+    m_wrapTCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Repeat"), GL_REPEAT);
+    m_wrapTCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Clamp to Edge"), GL_CLAMP_TO_EDGE);
+    m_wrapTCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Mirror Repeat"), GL_MIRRORED_REPEAT);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Wrap T"), m_wrapTCombo);
 
     // Filter mode
     m_filterCombo = new QComboBox;
     m_filterCombo->setObjectName(QStringLiteral("comboFilter"));
-    m_filterCombo->addItem(tr("Nearest"), 0);
-    m_filterCombo->addItem(tr("Linear"), 1);
-    m_filterCombo->addItem(tr("MipMap (Trilinear)"), 2);
-    form->addRow(tr("Filter"), m_filterCombo);
+    m_filterCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Nearest"), 0);
+    m_filterCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Linear"), 1);
+    m_filterCombo->addItem(QCoreApplication::translate("NodeEditorDock", "MipMap (Trilinear)"), 2);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "Filter"), m_filterCombo);
 
     // UV scale (texture matrix). Values >1 tile the texture more (with REPEAT
     // wrap), values <1 stretch it. Effectively edits a TexMat on unit 0.
@@ -116,17 +120,17 @@ QWidget* NodeEditorDock::createTextureTab()
     m_textureScaleU->setDecimals(3);
     m_textureScaleU->setSingleStep(0.1);
     m_textureScaleU->setValue(1.0);
-    m_textureScaleU->setPrefix(tr("U: "));
+    m_textureScaleU->setPrefix(QCoreApplication::translate("NodeEditorDock", "U: "));
     m_textureScaleV = new QDoubleSpinBox;
     m_textureScaleV->setObjectName(QStringLiteral("spinTextureScaleV"));
     m_textureScaleV->setRange(0.01, 100.0);
     m_textureScaleV->setDecimals(3);
     m_textureScaleV->setSingleStep(0.1);
     m_textureScaleV->setValue(1.0);
-    m_textureScaleV->setPrefix(tr("V: "));
+    m_textureScaleV->setPrefix(QCoreApplication::translate("NodeEditorDock", "V: "));
     uvRow->addWidget(m_textureScaleU);
     uvRow->addWidget(m_textureScaleV);
-    form->addRow(tr("UV Scale"), uvRow);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "UV Scale"), uvRow);
 
     // UV offset: 在缩放后的 UV 上叠加平移，适合对齐瓷砖/贴花。
     auto* uvOffsetRow = new QHBoxLayout;
@@ -136,17 +140,17 @@ QWidget* NodeEditorDock::createTextureTab()
     m_textureOffsetU->setDecimals(3);
     m_textureOffsetU->setSingleStep(0.05);
     m_textureOffsetU->setValue(0.0);
-    m_textureOffsetU->setPrefix(tr("U+: "));
+    m_textureOffsetU->setPrefix(QCoreApplication::translate("NodeEditorDock", "U+: "));
     m_textureOffsetV = new QDoubleSpinBox;
     m_textureOffsetV->setObjectName(QStringLiteral("spinTextureOffsetV"));
     m_textureOffsetV->setRange(-10.0, 10.0);
     m_textureOffsetV->setDecimals(3);
     m_textureOffsetV->setSingleStep(0.05);
     m_textureOffsetV->setValue(0.0);
-    m_textureOffsetV->setPrefix(tr("V+: "));
+    m_textureOffsetV->setPrefix(QCoreApplication::translate("NodeEditorDock", "V+: "));
     uvOffsetRow->addWidget(m_textureOffsetU);
     uvOffsetRow->addWidget(m_textureOffsetV);
-    form->addRow(tr("UV Offset"), uvOffsetRow);
+    form->addRow(QCoreApplication::translate("NodeEditorDock", "UV Offset"), uvOffsetRow);
 
     // Inline hint shown directly under the UV scale row, used to surface
     // status (e.g. "model has no UV coordinates") without modal dialogs.
@@ -157,7 +161,7 @@ QWidget* NodeEditorDock::createTextureTab()
     m_uvScaleHint->hide();
     form->addRow(QString(), m_uvScaleHint);
 
-    m_removeTextureBtn = new QPushButton(tr("Remove Texture"));
+    m_removeTextureBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Remove Texture"));
     m_removeTextureBtn->setObjectName(QStringLiteral("btnRemoveTexture"));
     form->addRow(m_removeTextureBtn);
 
@@ -168,51 +172,49 @@ QWidget* NodeEditorDock::createTextureTab()
 
     // Connections
     connect(m_textureEnabled, &QCheckBox::toggled, this, [this](bool checked) {
-        if (m_updatingTexture || !m_currentNode.valid()) return;
+        if (m_updatingTexture || !m_ctx->hasTarget()) return;
         if (!checked)
         {
             // 取消勾选 = 移除贴图（可撤销），与 Remove Texture 按钮行为一致
-            osg::Node* node = effectiveNode();
+            osg::Node* node = m_ctx->effectiveNode();
             if (!node) return;
             osg::StateSet* ss = node->getOrCreateStateSet();
             osg::Texture2D* oldTex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
             if (oldTex)
-                m_undoStack->push(new TextureCommand(node, oldTex, nullptr));
+                m_ctx->undo->push(new TextureCommand(node, oldTex, nullptr));
         }
         updateTextureUI();
     });
-    connect(m_textureBrowseBtn, &QPushButton::clicked, this, &NodeEditorDock::browseTexture);
-    connect(m_removeTextureBtn, &QPushButton::clicked, this, &NodeEditorDock::removeTexture);
+    connect(m_textureBrowseBtn, &QPushButton::clicked, this, &TexturePage::browseTexture);
+    connect(m_removeTextureBtn, &QPushButton::clicked, this, &TexturePage::removeTexture);
     connect(m_wrapSCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
+        if (!m_updatingTexture && m_ctx->hasTarget()) applyTextureWrapFilter();
     });
     connect(m_wrapTCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
+        if (!m_updatingTexture && m_ctx->hasTarget()) applyTextureWrapFilter();
     });
     connect(m_filterCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingTexture && m_currentNode.valid()) applyTextureWrapFilter();
+        if (!m_updatingTexture && m_ctx->hasTarget()) applyTextureWrapFilter();
     });
     // UV 缩放/偏移：editingFinished 触发（回车/失焦），避免箭头连点产生
     // 大量中间态修改；每次提交生成一条可撤销命令
     connect(m_textureScaleU, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+        if (!m_updatingTexture && m_ctx->effectiveNode()) applyTextureScale();
     });
     connect(m_textureScaleV, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+        if (!m_updatingTexture && m_ctx->effectiveNode()) applyTextureScale();
     });
     connect(m_textureOffsetU, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+        if (!m_updatingTexture && m_ctx->effectiveNode()) applyTextureScale();
     });
     connect(m_textureOffsetV, &QDoubleSpinBox::editingFinished, this, [this]() {
-        if (!m_updatingTexture && effectiveNode()) applyTextureScale();
+        if (!m_updatingTexture && m_ctx->effectiveNode()) applyTextureScale();
     });
-
-    return page;
 }
 
-void NodeEditorDock::applyTextureWrapFilter()
+void TexturePage::applyTextureWrapFilter()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     osg::StateSet* ss = node->getOrCreateStateSet();
@@ -235,14 +237,14 @@ void NodeEditorDock::applyTextureWrapFilter()
     else if (filterIdx == 1) { newMinF = osg::Texture::LINEAR; newMagF = osg::Texture::LINEAR; }
     else { newMinF = osg::Texture::LINEAR_MIPMAP_LINEAR; newMagF = osg::Texture::LINEAR; }
 
-    m_undoStack->push(new TextureWrapFilterCommand(tex,
+    m_ctx->undo->push(new TextureWrapFilterCommand(tex,
         oldWrapS, oldWrapT, oldMinF, oldMagF,
         newWrapS, newWrapT, newMinF, newMagF));
 }
 
-void NodeEditorDock::applyTextureScale()
+void TexturePage::applyTextureScale()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     const double su = m_textureScaleU->value();
@@ -447,7 +449,7 @@ void NodeEditorDock::applyTextureScale()
         if (m_uvScaleHint)
         {
             m_uvScaleHint->setText(
-                tr("No UV coordinates on the target geometry (scanned %1). "
+                QCoreApplication::translate("NodeEditorDock", "No UV coordinates on the target geometry (scanned %1). "
                    "UV scaling has no effect until the model is unwrapped.")
                     .arg(v.geomSeen));
             m_uvScaleHint->show();
@@ -461,7 +463,7 @@ void NodeEditorDock::applyTextureScale()
         if (v.generatedPlanar > 0)
         {
             m_uvScaleHint->setText(
-                tr("Model has no native UV on %1 geometry; planar UVs were "
+                QCoreApplication::translate("NodeEditorDock", "Model has no native UV on %1 geometry; planar UVs were "
                    "auto-generated. Scaling may look stretched on non-planar shapes.")
                     .arg(v.generatedPlanar));
             m_uvScaleHint->show();
@@ -473,11 +475,11 @@ void NodeEditorDock::applyTextureScale()
         }
     }
 
-    if (m_osgWidget) m_osgWidget->update();
+    if (m_ctx->view) m_ctx->view->update();
 
     // 整棵子树的一次 UV 修改 = 一条命令，一次撤销即可完整还原
     if (!v.snapshots.empty())
-        m_undoStack->push(new UVTransformCommand(std::move(v.snapshots)));
+        m_ctx->undo->push(new UVTransformCommand(std::move(v.snapshots)));
 
     // 记录本次成功提交的值，供 no-op 抑制使用
     m_uvAppliedSU = su;
@@ -486,12 +488,12 @@ void NodeEditorDock::applyTextureScale()
     m_uvAppliedOV = ov;
     m_uvAppliedValid = true;
 
-    emit nodeEdited(node);
+    m_ctx->notifyEdited(node);
 }
 
-void NodeEditorDock::updateTextureUI()
+void TexturePage::updateTextureUI()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     m_updatingTexture = true;
@@ -670,18 +672,18 @@ void NodeEditorDock::updateTextureUI()
             if (!qimg.isNull())
                 m_texturePreview->setPixmap(QPixmap::fromImage(qimg.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
             else
-                m_texturePreview->setText(tr("Preview N/A"));
+                m_texturePreview->setText(QCoreApplication::translate("NodeEditorDock", "Preview N/A"));
         }
         else
         {
-            m_texturePreview->setText(tr("No Preview"));
+            m_texturePreview->setText(QCoreApplication::translate("NodeEditorDock", "No Preview"));
             m_texturePreview->setPixmap(QPixmap());
         }
     }
     else
     {
         m_texturePathEdit->clear();
-        m_texturePreview->setText(tr("No Texture"));
+        m_texturePreview->setText(QCoreApplication::translate("NodeEditorDock", "No Texture"));
         m_texturePreview->setPixmap(QPixmap());
         m_wrapSCombo->setCurrentIndex(0);
         m_wrapTCombo->setCurrentIndex(0);
@@ -784,13 +786,13 @@ PlanarUVPlan planPlanarTexCoords(osg::Node* node)
 }
 } // namespace
 
-void NodeEditorDock::browseTexture()
+void TexturePage::browseTexture()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
-    QString filter = tr("Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)");
-    QString path = QFileDialog::getOpenFileName(this, tr("Select Texture"), QString(), filter);
+    QString filter = QCoreApplication::translate("NodeEditorDock", "Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)");
+    QString path = QFileDialog::getOpenFileName(this, QCoreApplication::translate("NodeEditorDock", "Select Texture"), QString(), filter);
     if (path.isEmpty()) return;
 
     osg::ref_ptr<osg::Image> image = osgDB::readImageFile(path.toLocal8Bit().toStdString());
@@ -815,7 +817,7 @@ void NodeEditorDock::browseTexture()
 
     if (!image.valid())
     {
-        QMessageBox::warning(this, tr("Error"), tr("Failed to load texture: %1").arg(path));
+        QMessageBox::warning(this, QCoreApplication::translate("NodeEditorDock", "Error"), QCoreApplication::translate("NodeEditorDock", "Failed to load texture: %1").arg(path));
         return;
     }
 
@@ -845,20 +847,20 @@ void NodeEditorDock::browseTexture()
         newTex->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
     }
 
-    m_undoStack->beginMacro(tr("Change Texture"));
-    m_undoStack->push(new TextureCommand(node, oldTex, newTex.get()));
+    m_ctx->undo->beginMacro(QCoreApplication::translate("NodeEditorDock", "Change Texture"));
+    m_ctx->undo->push(new TextureCommand(node, oldTex, newTex.get()));
 
     // 模型若完全没有 UV，贴图采样恒为 (0,0)，换成什么图都“看不出变化”。
     // 这里为缺少 UV 的几何体自动生成平面 UV，与贴图放进同一个宏，撤销一次全回滚。
     const PlanarUVPlan uvPlan = planPlanarTexCoords(node);
     if (!uvPlan.snapshots.empty())
-        m_undoStack->push(new UVTransformCommand(uvPlan.snapshots));
-    m_undoStack->endMacro();
+        m_ctx->undo->push(new UVTransformCommand(uvPlan.snapshots));
+    m_ctx->undo->endMacro();
 
     if (uvPlan.generated > 0 && m_uvScaleHint)
     {
         m_uvScaleHint->setText(
-            tr("Model has no native UV on %1 geometry; planar UVs were "
+            QCoreApplication::translate("NodeEditorDock", "Model has no native UV on %1 geometry; planar UVs were "
                "auto-generated. Scaling may look stretched on non-planar shapes.")
                 .arg(uvPlan.generated));
         m_uvScaleHint->show();
@@ -868,16 +870,26 @@ void NodeEditorDock::browseTexture()
     updateTextureUI();
 }
 
-void NodeEditorDock::removeTexture()
+void TexturePage::removeTexture()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     osg::StateSet* ss = node->getOrCreateStateSet();
     osg::Texture2D* oldTex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
 
-    m_undoStack->push(new TextureCommand(node, oldTex, nullptr));
+    m_ctx->undo->push(new TextureCommand(node, oldTex, nullptr));
     m_textureEnabled->setChecked(false);
     updateTextureUI();
+}
+
+void TexturePage::sync()
+{
+    updateTextureUI();
+}
+
+void TexturePage::invalidateAppliedCache()
+{
+    m_uvAppliedValid = false;
 }
 

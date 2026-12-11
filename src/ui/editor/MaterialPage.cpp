@@ -1,7 +1,11 @@
-﻿#include "ui/NodeEditorDock.h"
+﻿#include "ui/editor/MaterialPage.h"
+#include "ui/editor/NodeEditorContext.h"
 #include "render/OSGWidget.h"
 #include "commands/EditCommand.h"
 #include "ui/MaterialPreviewWidget.h"
+
+#include <QCoreApplication>
+#include <QLabel>
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -45,8 +49,7 @@
 #include <map>
 #include <tuple>
 
-// NodeEditorDock 的 Material 标签页。
-
+// Material 页：预设、颜色分量、透明度/混合与渲染选项。
 
 // 前向声明：命名空间 helper 定义在文件后部，先于其定义调用的函数需要可见声明
 namespace {
@@ -67,13 +70,14 @@ QString presetNameFor(const osg::Material* mat);
 }
 
 // ============================================================================
-// Material Tab
+// Material Page
 // ============================================================================
 
-QWidget* NodeEditorDock::createMaterialTab()
+MaterialPage::MaterialPage(NodeEditorContext* ctx, QWidget* parent)
+    : QWidget(parent)
+    , m_ctx(ctx)
 {
-    QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
+    QVBoxLayout* layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
 
     m_materialScroll = new QScrollArea;
@@ -95,93 +99,93 @@ QWidget* NodeEditorDock::createMaterialTab()
     // ============================================================
     // Group 1: Material Presets
     // ============================================================
-    QGroupBox* presetGroup = new QGroupBox(tr("Material Presets"));
+    QGroupBox* presetGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Material Presets"));
     QFormLayout* presetForm = new QFormLayout(presetGroup);
     presetForm->setContentsMargins(4, 4, 4, 4);
 
     m_presetCombo = new QComboBox;
     m_presetCombo->setObjectName(QStringLiteral("comboMaterialPreset"));
-    m_presetCombo->addItem(tr("None"), QString());
-    m_presetCombo->addItem(tr("Gold"), "Gold");
-    m_presetCombo->addItem(tr("Silver"), "Silver");
-    m_presetCombo->addItem(tr("Copper"), "Copper");
-    m_presetCombo->addItem(tr("Bronze"), "Bronze");
-    m_presetCombo->addItem(tr("Chrome"), "Chrome");
-    m_presetCombo->addItem(tr("Ruby"), "Ruby");
-    m_presetCombo->addItem(tr("Emerald"), "Emerald");
-    m_presetCombo->addItem(tr("Jade"), "Jade");
-    m_presetCombo->addItem(tr("Glass"), "Glass");
-    m_presetCombo->addItem(tr("Plastic Red"), "PlasticRed");
-    m_presetCombo->addItem(tr("Plastic Green"), "PlasticGreen");
-    m_presetCombo->addItem(tr("Plastic Blue"), "PlasticBlue");
-    m_presetCombo->addItem(tr("Plastic White"), "PlasticWhite");
-    m_presetCombo->addItem(tr("Rubber Black"), "RubberBlack");
-    m_presetCombo->addItem(tr("Rubber Red"), "RubberRed");
-    m_presetCombo->addItem(tr("Ceramic"), "Ceramic");
-    presetForm->addRow(tr("Preset"), m_presetCombo);
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "None"), QString());
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Gold"), "Gold");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Silver"), "Silver");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Copper"), "Copper");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Bronze"), "Bronze");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Chrome"), "Chrome");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Ruby"), "Ruby");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Emerald"), "Emerald");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Jade"), "Jade");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Glass"), "Glass");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Plastic Red"), "PlasticRed");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Plastic Green"), "PlasticGreen");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Plastic Blue"), "PlasticBlue");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Plastic White"), "PlasticWhite");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Rubber Black"), "RubberBlack");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Rubber Red"), "RubberRed");
+    m_presetCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Ceramic"), "Ceramic");
+    presetForm->addRow(QCoreApplication::translate("NodeEditorDock", "Preset"), m_presetCombo);
     contentLayout->addWidget(presetGroup);
 
     // ============================================================
     // Group 1.5: Apply Scope
     // ============================================================
     // 材质作用范围：仅此节点 / 整个子树（子树模式下对共享 StateSet 写时复制）
-    QGroupBox* scopeGroup = new QGroupBox(tr("Scope"));
+    QGroupBox* scopeGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Scope"));
     QFormLayout* scopeForm = new QFormLayout(scopeGroup);
     scopeForm->setContentsMargins(4, 4, 4, 4);
     m_materialScopeCombo = new QComboBox;
     m_materialScopeCombo->setObjectName(QStringLiteral("comboMaterialScope"));
-    m_materialScopeCombo->addItem(tr("This Node Only"), 0);
-    m_materialScopeCombo->addItem(tr("Entire Subtree"), 1);
-    scopeForm->addRow(tr("Apply To"), m_materialScopeCombo);
+    m_materialScopeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "This Node Only"), 0);
+    m_materialScopeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Entire Subtree"), 1);
+    scopeForm->addRow(QCoreApplication::translate("NodeEditorDock", "Apply To"), m_materialScopeCombo);
     contentLayout->addWidget(scopeGroup);
 
     // ============================================================
     // Group 2: Material Properties
     // ============================================================
-    QGroupBox* propGroup = new QGroupBox(tr("Material Properties"));
+    QGroupBox* propGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Material Properties"));
     QFormLayout* propForm = new QFormLayout(propGroup);
     propForm->setContentsMargins(4, 4, 4, 4);
 
-    m_materialEnabled = new QCheckBox(tr("Enable Material"));
+    m_materialEnabled = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Enable Material"));
     m_materialEnabled->setObjectName(QStringLiteral("chkMaterialEnabled"));
     propForm->addRow(m_materialEnabled);
 
     m_colorModeCombo = new QComboBox;
     m_colorModeCombo->setObjectName(QStringLiteral("comboColorMode"));
-    m_colorModeCombo->addItem(tr("Ambient and Diffuse"), static_cast<int>(osg::Material::AMBIENT_AND_DIFFUSE));
-    m_colorModeCombo->addItem(tr("Off"), static_cast<int>(osg::Material::OFF));
-    m_colorModeCombo->addItem(tr("Emission"), static_cast<int>(osg::Material::EMISSION));
-    m_colorModeCombo->addItem(tr("Ambient"), static_cast<int>(osg::Material::AMBIENT));
-    m_colorModeCombo->addItem(tr("Diffuse"), static_cast<int>(osg::Material::DIFFUSE));
-    m_colorModeCombo->addItem(tr("Specular"), static_cast<int>(osg::Material::SPECULAR));
-    propForm->addRow(tr("Color Mode"), m_colorModeCombo);
+    m_colorModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Ambient and Diffuse"), static_cast<int>(osg::Material::AMBIENT_AND_DIFFUSE));
+    m_colorModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Off"), static_cast<int>(osg::Material::OFF));
+    m_colorModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Emission"), static_cast<int>(osg::Material::EMISSION));
+    m_colorModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Ambient"), static_cast<int>(osg::Material::AMBIENT));
+    m_colorModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Diffuse"), static_cast<int>(osg::Material::DIFFUSE));
+    m_colorModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Specular"), static_cast<int>(osg::Material::SPECULAR));
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Color Mode"), m_colorModeCombo);
 
-    m_ambientColorBtn = new QPushButton(tr("Click to Pick"));
+    m_ambientColorBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Click to Pick"));
     m_ambientColorBtn->setObjectName(QStringLiteral("btnAmbientColor"));
     m_ambientColorBtn->setMinimumHeight(26);
-    propForm->addRow(tr("Ambient"), m_ambientColorBtn);
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Ambient"), m_ambientColorBtn);
 
-    m_diffuseColorBtn = new QPushButton(tr("Click to Pick"));
+    m_diffuseColorBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Click to Pick"));
     m_diffuseColorBtn->setObjectName(QStringLiteral("btnDiffuseColor"));
     m_diffuseColorBtn->setMinimumHeight(26);
-    propForm->addRow(tr("Diffuse"), m_diffuseColorBtn);
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Diffuse"), m_diffuseColorBtn);
 
-    m_specularColorBtn = new QPushButton(tr("Click to Pick"));
+    m_specularColorBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Click to Pick"));
     m_specularColorBtn->setObjectName(QStringLiteral("btnSpecularColor"));
     m_specularColorBtn->setMinimumHeight(26);
-    propForm->addRow(tr("Specular"), m_specularColorBtn);
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Specular"), m_specularColorBtn);
 
-    m_emissionColorBtn = new QPushButton(tr("Click to Pick"));
+    m_emissionColorBtn = new QPushButton(QCoreApplication::translate("NodeEditorDock", "Click to Pick"));
     m_emissionColorBtn->setObjectName(QStringLiteral("btnEmissionColor"));
     m_emissionColorBtn->setMinimumHeight(26);
-    propForm->addRow(tr("Emission"), m_emissionColorBtn);
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Emission"), m_emissionColorBtn);
 
     m_shininessSpin = new QDoubleSpinBox;
     m_shininessSpin->setObjectName(QStringLiteral("spinShininess"));
     m_shininessSpin->setRange(0, 128);
     m_shininessSpin->setDecimals(1);
     m_shininessSpin->setSingleStep(1);
-    propForm->addRow(tr("Shininess"), m_shininessSpin);
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Shininess"), m_shininessSpin);
 
     auto alphaLayout = new QHBoxLayout;
     m_alphaSlider = new QSlider(Qt::Horizontal);
@@ -195,25 +199,25 @@ QWidget* NodeEditorDock::createMaterialTab()
     m_alphaSpin->setMinimumWidth(60);
     alphaLayout->addWidget(m_alphaSlider, 1);
     alphaLayout->addWidget(m_alphaSpin);
-    propForm->addRow(tr("Alpha"), alphaLayout);
+    propForm->addRow(QCoreApplication::translate("NodeEditorDock", "Alpha"), alphaLayout);
 
     contentLayout->addWidget(propGroup);
 
     // ============================================================
     // Group 3: Transparency
     // ============================================================
-    QGroupBox* transGroup = new QGroupBox(tr("Transparency"));
+    QGroupBox* transGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Transparency"));
     QFormLayout* transForm = new QFormLayout(transGroup);
     transForm->setContentsMargins(4, 4, 4, 4);
 
     m_blendModeCombo = new QComboBox;
     m_blendModeCombo->setObjectName(QStringLiteral("comboBlendMode"));
-    m_blendModeCombo->addItem(tr("Off"), 0);
-    m_blendModeCombo->addItem(tr("Standard Alpha"), 1);
-    m_blendModeCombo->addItem(tr("Additive"), 2);
-    transForm->addRow(tr("Blend Mode"), m_blendModeCombo);
+    m_blendModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Off"), 0);
+    m_blendModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Standard Alpha"), 1);
+    m_blendModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Additive"), 2);
+    transForm->addRow(QCoreApplication::translate("NodeEditorDock", "Blend Mode"), m_blendModeCombo);
 
-    m_depthWriteCheck = new QCheckBox(tr("Depth Write"));
+    m_depthWriteCheck = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Depth Write"));
     m_depthWriteCheck->setObjectName(QStringLiteral("chkDepthWrite"));
     m_depthWriteCheck->setChecked(true);
     transForm->addRow(m_depthWriteCheck);
@@ -223,30 +227,30 @@ QWidget* NodeEditorDock::createMaterialTab()
     // ============================================================
     // Group 4: Rendering Options
     // ============================================================
-    QGroupBox* renderGroup = new QGroupBox(tr("Rendering Options"));
+    QGroupBox* renderGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Rendering Options"));
     QFormLayout* renderForm = new QFormLayout(renderGroup);
     renderForm->setContentsMargins(4, 4, 4, 4);
 
     m_cullFaceCombo = new QComboBox;
     m_cullFaceCombo->setObjectName(QStringLiteral("comboCullFace"));
-    m_cullFaceCombo->addItem(tr("Back"), static_cast<int>(osg::CullFace::BACK));
-    m_cullFaceCombo->addItem(tr("Off (Two-Sided)"), -1);
-    m_cullFaceCombo->addItem(tr("Front"), static_cast<int>(osg::CullFace::FRONT));
-    m_cullFaceCombo->addItem(tr("Front and Back"), static_cast<int>(osg::CullFace::FRONT_AND_BACK));
-    renderForm->addRow(tr("Cull Face"), m_cullFaceCombo);
+    m_cullFaceCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Back"), static_cast<int>(osg::CullFace::BACK));
+    m_cullFaceCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Off (Two-Sided)"), -1);
+    m_cullFaceCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Front"), static_cast<int>(osg::CullFace::FRONT));
+    m_cullFaceCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Front and Back"), static_cast<int>(osg::CullFace::FRONT_AND_BACK));
+    renderForm->addRow(QCoreApplication::translate("NodeEditorDock", "Cull Face"), m_cullFaceCombo);
 
     m_shadeModelCombo = new QComboBox;
     m_shadeModelCombo->setObjectName(QStringLiteral("comboShadeModel"));
-    m_shadeModelCombo->addItem(tr("Smooth"), static_cast<int>(osg::ShadeModel::SMOOTH));
-    m_shadeModelCombo->addItem(tr("Flat"), static_cast<int>(osg::ShadeModel::FLAT));
-    renderForm->addRow(tr("Shade Model"), m_shadeModelCombo);
+    m_shadeModelCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Smooth"), static_cast<int>(osg::ShadeModel::SMOOTH));
+    m_shadeModelCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Flat"), static_cast<int>(osg::ShadeModel::FLAT));
+    renderForm->addRow(QCoreApplication::translate("NodeEditorDock", "Shade Model"), m_shadeModelCombo);
 
     m_polygonModeCombo = new QComboBox;
     m_polygonModeCombo->setObjectName(QStringLiteral("comboPolygonMode"));
-    m_polygonModeCombo->addItem(tr("Fill"), static_cast<int>(osg::PolygonMode::FILL));
-    m_polygonModeCombo->addItem(tr("Wireframe"), static_cast<int>(osg::PolygonMode::LINE));
-    m_polygonModeCombo->addItem(tr("Point"), static_cast<int>(osg::PolygonMode::POINT));
-    renderForm->addRow(tr("Polygon Mode"), m_polygonModeCombo);
+    m_polygonModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Fill"), static_cast<int>(osg::PolygonMode::FILL));
+    m_polygonModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Wireframe"), static_cast<int>(osg::PolygonMode::LINE));
+    m_polygonModeCombo->addItem(QCoreApplication::translate("NodeEditorDock", "Point"), static_cast<int>(osg::PolygonMode::POINT));
+    renderForm->addRow(QCoreApplication::translate("NodeEditorDock", "Polygon Mode"), m_polygonModeCombo);
 
     m_lineWidthSpin = new QDoubleSpinBox;
     m_lineWidthSpin->setObjectName(QStringLiteral("spinLineWidth"));
@@ -254,7 +258,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     m_lineWidthSpin->setDecimals(1);
     m_lineWidthSpin->setSingleStep(0.5);
     m_lineWidthSpin->setValue(1.0);
-    renderForm->addRow(tr("Line Width"), m_lineWidthSpin);
+    renderForm->addRow(QCoreApplication::translate("NodeEditorDock", "Line Width"), m_lineWidthSpin);
 
     m_pointSizeSpin = new QDoubleSpinBox;
     m_pointSizeSpin->setObjectName(QStringLiteral("spinPointSize"));
@@ -262,7 +266,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     m_pointSizeSpin->setDecimals(1);
     m_pointSizeSpin->setSingleStep(0.5);
     m_pointSizeSpin->setValue(1.0);
-    renderForm->addRow(tr("Point Size"), m_pointSizeSpin);
+    renderForm->addRow(QCoreApplication::translate("NodeEditorDock", "Point Size"), m_pointSizeSpin);
 
     auto polyOffLayout = new QHBoxLayout;
     m_polyOffsetFactor = new QDoubleSpinBox;
@@ -277,11 +281,11 @@ QWidget* NodeEditorDock::createMaterialTab()
     m_polyOffsetUnits->setDecimals(1);
     m_polyOffsetUnits->setSingleStep(1.0);
     m_polyOffsetUnits->setValue(0.0);
-    polyOffLayout->addWidget(new QLabel(tr("F:")));
+    polyOffLayout->addWidget(new QLabel(QCoreApplication::translate("NodeEditorDock", "F:")));
     polyOffLayout->addWidget(m_polyOffsetFactor);
-    polyOffLayout->addWidget(new QLabel(tr("U:")));
+    polyOffLayout->addWidget(new QLabel(QCoreApplication::translate("NodeEditorDock", "U:")));
     polyOffLayout->addWidget(m_polyOffsetUnits);
-    renderForm->addRow(tr("Polygon Offset"), polyOffLayout);
+    renderForm->addRow(QCoreApplication::translate("NodeEditorDock", "Polygon Offset"), polyOffLayout);
 
     contentLayout->addWidget(renderGroup);
 
@@ -296,7 +300,7 @@ QWidget* NodeEditorDock::createMaterialTab()
 
     // Preset
     connect(m_presetCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (m_updatingMaterial || !m_currentNode.valid()) return;
+        if (m_updatingMaterial || !m_ctx->hasTarget()) return;
         QString preset = m_presetCombo->currentData().toString();
         if (!preset.isEmpty())
             applyPreset(preset);
@@ -317,7 +321,7 @@ QWidget* NodeEditorDock::createMaterialTab()
     connect(m_shininessSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_shininessSpin, &QDoubleSpinBox::editingFinished, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
 
     // Alpha（滑块/输入框双向同步 + 实时预览）
     connect(m_alphaSlider, &QSlider::valueChanged, this, [this](int v) {
@@ -328,7 +332,7 @@ QWidget* NodeEditorDock::createMaterialTab()
         onMaterialControlChanged();
     });
     connect(m_alphaSlider, &QSlider::sliderReleased, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
     connect(m_alphaSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double v) {
         if (m_updatingMaterial) return;
         m_updatingMaterial = true;
@@ -337,7 +341,7 @@ QWidget* NodeEditorDock::createMaterialTab()
         onMaterialControlChanged();
     });
     connect(m_alphaSpin, &QDoubleSpinBox::editingFinished, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
 
     connect(m_blendModeCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
         if (!m_updatingMaterial) onMaterialControlChanged();
@@ -357,19 +361,19 @@ QWidget* NodeEditorDock::createMaterialTab()
     connect(m_lineWidthSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_lineWidthSpin, &QDoubleSpinBox::editingFinished, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
     connect(m_pointSizeSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_pointSizeSpin, &QDoubleSpinBox::editingFinished, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
     connect(m_polyOffsetFactor, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_polyOffsetFactor, &QDoubleSpinBox::editingFinished, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
     connect(m_polyOffsetUnits, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_polyOffsetUnits, &QDoubleSpinBox::editingFinished, this,
-            &NodeEditorDock::commitMaterialEdit);
+            &MaterialPage::commitMaterialEdit);
 
     // Color buttons
     connect(m_ambientColorBtn, &QPushButton::clicked, this, [this]() { onMaterialColorClicked(0); });
@@ -377,12 +381,16 @@ QWidget* NodeEditorDock::createMaterialTab()
     connect(m_specularColorBtn, &QPushButton::clicked, this, [this]() { onMaterialColorClicked(2); });
     connect(m_emissionColorBtn, &QPushButton::clicked, this, [this]() { onMaterialColorClicked(3); });
 
-    return page;
+    // 实时预览的防抖提交定时器：300ms 内的连续修改合并为一条撤销命令
+    m_materialPreviewTimer = new QTimer(this);
+    m_materialPreviewTimer->setSingleShot(true);
+    m_materialPreviewTimer->setInterval(300);
+    connect(m_materialPreviewTimer, &QTimer::timeout, this, &MaterialPage::commitMaterialEdit);
 }
 
-void NodeEditorDock::updateMaterialUI()
+void MaterialPage::updateMaterialUI()
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     m_updatingMaterial = true;
@@ -581,7 +589,7 @@ void NodeEditorDock::updateMaterialUI()
     syncMaterialPreview();
 }
 
-void NodeEditorDock::syncMaterialPreview()
+void MaterialPage::syncMaterialPreview()
 {
     if (!m_materialPreview || !m_diffuseColorBtn)
         return;
@@ -599,9 +607,9 @@ void NodeEditorDock::syncMaterialPreview()
     m_materialPreview->setTwoSided(m_cullFaceCombo->currentData().toInt() == -1);
 }
 
-void NodeEditorDock::onMaterialColorClicked(int component)
+void MaterialPage::onMaterialColorClicked(int component)
 {
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return;
 
     // 只读获取当前颜色作为对话框初始值（不创建 StateSet）
@@ -625,7 +633,7 @@ void NodeEditorDock::onMaterialColorClicked(int component)
         qBound(0.0, static_cast<double>(currentColor.b()), 1.0),
         qBound(0.0, static_cast<double>(currentColor.a()), 1.0));
 
-    QColor selected = QColorDialog::getColor(initial, this, tr("Select Color"), QColorDialog::ShowAlphaChannel);
+    QColor selected = QColorDialog::getColor(initial, this, QCoreApplication::translate("NodeEditorDock", "Select Color"), QColorDialog::ShowAlphaChannel);
     if (!selected.isValid()) return;
 
     const osg::Vec4 newColor(selected.redF(), selected.greenF(), selected.blueF(), selected.alphaF());
@@ -646,7 +654,7 @@ void NodeEditorDock::onMaterialColorClicked(int component)
         captureMaterialUndoSnapshot();
 
     const std::map<osg::StateSet*, int> shareCount = countSceneStateSetShares(
-        m_osgWidget ? m_osgWidget->getSceneData() : nullptr);
+        m_ctx->view ? m_ctx->view->getSceneData() : nullptr);
 
     for (osg::Node* n : materialTargets())
     {
@@ -839,7 +847,7 @@ bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b)
 }
 } // namespace
 
-void NodeEditorDock::applyMaterialChanges(osg::Node* /*node*/, osg::StateSet* ss)
+void MaterialPage::applyMaterialChanges(osg::Node* /*node*/, osg::StateSet* ss)
 {
     if (!ss) return;
 
@@ -978,10 +986,10 @@ void NodeEditorDock::applyMaterialChanges(osg::Node* /*node*/, osg::StateSet* ss
     }
 }
 
-std::vector<osg::Node*> NodeEditorDock::materialTargets() const
+std::vector<osg::Node*> MaterialPage::materialTargets() const
 {
     std::vector<osg::Node*> targets;
-    osg::Node* node = effectiveNode();
+    osg::Node* node = m_ctx->effectiveNode();
     if (!node) return targets;
 
     if (!m_materialScopeCombo || m_materialScopeCombo->currentData().toInt() == 0)
@@ -1010,7 +1018,7 @@ std::vector<osg::Node*> NodeEditorDock::materialTargets() const
     return collector.targets;
 }
 
-osg::StateSet* NodeEditorDock::detachMaterialStateSet(osg::Node* node,
+osg::StateSet* MaterialPage::detachMaterialStateSet(osg::Node* node,
                                                       const std::map<osg::StateSet*, int>& shareCount)
 {
     osg::StateSet* ss = node->getStateSet();
@@ -1027,12 +1035,12 @@ osg::StateSet* NodeEditorDock::detachMaterialStateSet(osg::Node* node,
     return clone.get();
 }
 
-void NodeEditorDock::captureMaterialUndoSnapshot()
+void MaterialPage::captureMaterialUndoSnapshot()
 {
     m_materialUndoEntries.clear();
 
     const std::map<osg::StateSet*, int> shareCount = countSceneStateSetShares(
-        m_osgWidget ? m_osgWidget->getSceneData() : nullptr);
+        m_ctx->view ? m_ctx->view->getSceneData() : nullptr);
 
     for (osg::Node* n : materialTargets())
     {
@@ -1061,17 +1069,17 @@ void NodeEditorDock::captureMaterialUndoSnapshot()
     }
 }
 
-void NodeEditorDock::onMaterialControlChanged()
+void MaterialPage::onMaterialControlChanged()
 {
-    if (m_updatingMaterial || !m_currentNode.valid()) return;
-    if (!effectiveNode()) return;
+    if (m_updatingMaterial || !m_ctx->hasTarget()) return;
+    if (!m_ctx->effectiveNode()) return;
 
     // 首次修改：捕获预览前快照；后续连续修改沿用同一快照
     if (m_materialUndoEntries.empty())
         captureMaterialUndoSnapshot();
 
     const std::map<osg::StateSet*, int> shareCount = countSceneStateSetShares(
-        m_osgWidget ? m_osgWidget->getSceneData() : nullptr);
+        m_ctx->view ? m_ctx->view->getSceneData() : nullptr);
 
     for (osg::Node* n : materialTargets())
     {
@@ -1082,10 +1090,10 @@ void NodeEditorDock::onMaterialControlChanged()
     m_materialPreviewDirty = true;
     if (m_materialPreviewTimer) m_materialPreviewTimer->start();
     syncMaterialPreview();
-    if (m_osgWidget) m_osgWidget->update();
+    if (m_ctx->view) m_ctx->view->update();
 }
 
-void NodeEditorDock::commitMaterialEdit()
+void MaterialPage::commitMaterialEdit()
 {
     if (!m_materialPreviewDirty || m_materialUndoEntries.empty()) return;
 
@@ -1120,24 +1128,24 @@ void NodeEditorDock::commitMaterialEdit()
     }
     else
     {
-        m_undoStack->beginMacro(tr("Change Material"));
+        m_ctx->undo->beginMacro(QCoreApplication::translate("NodeEditorDock", "Change Material"));
         for (auto& e : entries)
         {
             osg::Node* n = e.node.get();
             if (!n) continue;
             if (stateSetsMaterialEqual(e.oldSS.get(), n->getStateSet())) continue;
-            auto* cmd = new StateSetCommand(n, nullptr, tr("Change Material"));
+            auto* cmd = new StateSetCommand(n, nullptr, QCoreApplication::translate("NodeEditorDock", "Change Material"));
             cmd->adoptOldStateSet(e.oldSS.get());
             cmd->setNewStateSet(n->getStateSet());
-            m_undoStack->push(cmd);
+            m_ctx->undo->push(cmd);
         }
-        m_undoStack->endMacro();
+        m_ctx->undo->endMacro();
     }
 
     updateMaterialUI();
 }
 
-void NodeEditorDock::applyPreset(const QString& presetName)
+void MaterialPage::applyPreset(const QString& presetName)
 {
     // 预设值集中定义在 materialPresets()：预设下拉框也靠它反推当前材质命中的预设
     const auto& presets = materialPresets();
@@ -1180,5 +1188,34 @@ void NodeEditorDock::applyPreset(const QString& presetName)
     // 快照 + 就地应用 + 立即提交（预设是离散操作）
     onMaterialControlChanged();
     commitMaterialEdit();
+}
+
+void MaterialPage::sync()
+{
+    updateMaterialUI();
+}
+
+void MaterialPage::flushPending()
+{
+    commitMaterialEdit();
+}
+
+void MaterialPage::setButtonColor(QPushButton* btn, const osg::Vec4& color)
+{
+    int r = static_cast<int>(color.r() * 255);
+    int g = static_cast<int>(color.g() * 255);
+    int b = static_cast<int>(color.b() * 255);
+    int a = static_cast<int>(color.a() * 255);
+    QColor c(r, g, b, a);
+    // Use stylesheet for color indicator buttons - QPalette is overridden by theme QSS.
+    // Widget-level stylesheet takes priority over application-level QSS.
+    QString textColor = (r + g + b) / 3 < 128 ? "white" : "black";
+    btn->setStyleSheet(
+        QString("QPushButton { background-color: %1; color: %2; "
+                "border: 1px solid #666; border-radius: 3px; padding: 2px 6px; }"
+                "QPushButton:hover { border: 2px solid #aaa; }")
+            .arg(c.name(QColor::HexArgb), textColor));
+    btn->setText(QString("%1, %2, %3, %4").arg(r).arg(g).arg(b).arg(a));
+    btn->setProperty("osg_color", c);
 }
 
