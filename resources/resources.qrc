@@ -8,6 +8,13 @@
         <file alias="style/solarized.qss">style/solarized.qss</file>
         <file alias="icons/open.svg">icons/open.svg</file>
         <file alias="icons/import.svg">icons/import.svg</file>
+        <file alias="icons/check.svg">icons/check.svg</file>
+        <file alias="icons/check-dark.svg">icons/check-dark.svg</file>
+        <file alias="icons/node-editor.svg">icons/node-editor.svg</file>
+        <file alias="icons/dock-close.svg">icons/dock-close.svg</file>
+        <file alias="icons/dock-close-light.svg">icons/dock-close-light.svg</file>
+        <file alias="icons/dock-float.svg">icons/dock-float.svg</file>
+        <file alias="icons/dock-float-light.svg">icons/dock-float-light.svg</file>
         <file alias="icons/home.svg">icons/home.svg</file>
         <file alias="icons/solid.svg">icons/solid.svg</file>
         <file alias="icons/wireframe.svg">icons/wireframe.svg</file>

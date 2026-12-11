@@ -152,7 +152,7 @@ QWidget* NodeEditorDock::createTextureTab()
     // status (e.g. "model has no UV coordinates") without modal dialogs.
     m_uvScaleHint = new QLabel;
     m_uvScaleHint->setWordWrap(true);
-    m_uvScaleHint->setStyleSheet("color: #888; font-size: 11px;");
+    m_uvScaleHint->setObjectName(QStringLiteral("hintText"));
     m_uvScaleHint->setText(QString());
     m_uvScaleHint->hide();
     form->addRow(QString(), m_uvScaleHint);

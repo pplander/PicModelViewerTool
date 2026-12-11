@@ -59,26 +59,26 @@ void MainWindow::setupMenuBar()
     m_fileMenu = menuBar()->addMenu(tr("&File"));
 
     m_openAction = new QAction(tr("&Open Data..."), this);
-    m_openAction->setIcon(QIcon(":/icons/open.svg"));
+    setThemedIcon(m_openAction, QStringLiteral(":/icons/open.svg"));
     m_openAction->setShortcut(QKeySequence::Open);
     m_openAction->setStatusTip(tr("Open one or more data files (models, vectors or images)"));
     m_fileMenu->addAction(m_openAction);
 
     m_importAction = new QAction(tr("&Import Data..."), this);
-    m_importAction->setIcon(QIcon(":/icons/import.svg"));
+    setThemedIcon(m_importAction, QStringLiteral(":/icons/import.svg"));
     m_importAction->setShortcut(QKeySequence("Ctrl+I"));
     m_importAction->setStatusTip(tr("Append models or vectors to the current view (images cannot be imported)"));
     m_fileMenu->addAction(m_importAction);
 
     m_recentFilesMenu = m_fileMenu->addMenu(tr("&Recent Files"));
-    m_recentFilesMenu->setIcon(QIcon(":/icons/recent.svg"));
+    setThemedIcon(m_recentFilesMenu, QStringLiteral(":/icons/recent.svg"));
     m_clearRecentAction = new QAction(tr("Clear Recent"), this);
     m_recentFilesMenu->addAction(m_clearRecentAction);
 
     m_fileMenu->addSeparator();
 
     m_prevFileAction = new QAction(tr("Previous File"), this);
-    m_prevFileAction->setIcon(QIcon(":/icons/prev.svg"));
+    setThemedIcon(m_prevFileAction, QStringLiteral(":/icons/prev.svg"));
     m_prevFileAction->setShortcut(QKeySequence("Alt+Left"));
     m_prevFileAction->setStatusTip(tr("Open previous model file in directory"));
     m_prevFileAction->setEnabled(false);
@@ -86,7 +86,7 @@ void MainWindow::setupMenuBar()
     m_fileMenu->addAction(m_prevFileAction);
 
     m_nextFileAction = new QAction(tr("Next File"), this);
-    m_nextFileAction->setIcon(QIcon(":/icons/next.svg"));
+    setThemedIcon(m_nextFileAction, QStringLiteral(":/icons/next.svg"));
     m_nextFileAction->setShortcut(QKeySequence("Alt+Right"));
     m_nextFileAction->setStatusTip(tr("Open next model file in directory"));
     m_nextFileAction->setEnabled(false);
@@ -96,13 +96,13 @@ void MainWindow::setupMenuBar()
     m_fileMenu->addSeparator();
 
     m_closeAction = new QAction(tr("&Close"), this);
-    m_closeAction->setIcon(QIcon(":/icons/close.svg"));
+    setThemedIcon(m_closeAction, QStringLiteral(":/icons/close.svg"));
     m_closeAction->setShortcut(QKeySequence::Close);
     m_closeAction->setStatusTip(tr("Close current model"));
     m_fileMenu->addAction(m_closeAction);
 
     m_exportSceneAction = new QAction(tr("&Export Scene..."), this);
-    m_exportSceneAction->setIcon(QIcon(":/icons/export.svg"));
+    setThemedIcon(m_exportSceneAction, QStringLiteral(":/icons/export.svg"));
     m_exportSceneAction->setShortcut(QKeySequence("Ctrl+E"));
     m_exportSceneAction->setStatusTip(tr("Export the current scene to a file"));
     m_fileMenu->addAction(m_exportSceneAction);
@@ -110,7 +110,7 @@ void MainWindow::setupMenuBar()
     m_fileMenu->addSeparator();
 
     m_exitAction = new QAction(tr("E&xit"), this);
-    m_exitAction->setIcon(QIcon(":/icons/exit.svg"));
+    setThemedIcon(m_exitAction, QStringLiteral(":/icons/exit.svg"));
     m_exitAction->setShortcut(QKeySequence::Quit);
     m_exitAction->setStatusTip(tr("Exit application"));
     m_fileMenu->addAction(m_exitAction);
@@ -122,13 +122,13 @@ void MainWindow::setupMenuBar()
     m_undoAction = m_undoStack->createUndoAction(this, tr("&Undo"));
     m_undoAction->setShortcut(QKeySequence::Undo);
     m_undoAction->setStatusTip(tr("Undo last edit"));
-    m_undoAction->setIcon(QIcon(":/icons/undo.svg"));
+    setThemedIcon(m_undoAction, QStringLiteral(":/icons/undo.svg"));
     m_editMenu->addAction(m_undoAction);
 
     m_redoAction = m_undoStack->createRedoAction(this, tr("&Redo"));
     m_redoAction->setShortcut(QKeySequence::Redo);
     m_redoAction->setStatusTip(tr("Redo last undone edit"));
-    m_redoAction->setIcon(QIcon(":/icons/redo.svg"));
+    setThemedIcon(m_redoAction, QStringLiteral(":/icons/redo.svg"));
     m_editMenu->addAction(m_redoAction);
 
     m_editMenu->addSeparator();
@@ -152,7 +152,7 @@ void MainWindow::setupMenuBar()
     m_viewMenu = menuBar()->addMenu(tr("&View"));
 
     m_resetViewAction = new QAction(tr("Reset View"), this);
-    m_resetViewAction->setIcon(QIcon(":/icons/home.svg"));
+    setThemedIcon(m_resetViewAction, QStringLiteral(":/icons/home.svg"));
     m_resetViewAction->setShortcut(QKeySequence("Home"));
     m_resetViewAction->setStatusTip(tr("Reset camera to default position"));
     m_viewMenu->addAction(m_resetViewAction);
@@ -174,7 +174,7 @@ void MainWindow::setupMenuBar()
     // 由 3D 视图里的 W 键循环切换（见 m_cycleDisplayModeAction）
     m_solidAction = new QAction(tr("Solid"), m_displayModeGroup);
     m_solidAction->setObjectName(QStringLiteral("actSolidDisplay"));
-    m_solidAction->setIcon(QIcon(":/icons/solid.svg"));
+    setThemedIcon(m_solidAction, QStringLiteral(":/icons/solid.svg"));
     m_solidAction->setCheckable(true);
     m_solidAction->setChecked(true);
     m_solidAction->setStatusTip(tr("Render models as filled surfaces"));
@@ -182,21 +182,21 @@ void MainWindow::setupMenuBar()
 
     m_wireframeAction = new QAction(tr("Wireframe"), m_displayModeGroup);
     m_wireframeAction->setObjectName(QStringLiteral("actWireframeDisplay"));
-    m_wireframeAction->setIcon(QIcon(":/icons/wireframe.svg"));
+    setThemedIcon(m_wireframeAction, QStringLiteral(":/icons/wireframe.svg"));
     m_wireframeAction->setCheckable(true);
     m_wireframeAction->setStatusTip(tr("Render models as wireframe"));
     m_displayModeMenu->addAction(m_wireframeAction);
 
     m_pointsAction = new QAction(tr("Points"), m_displayModeGroup);
     m_pointsAction->setObjectName(QStringLiteral("actPointsDisplay"));
-    m_pointsAction->setIcon(QIcon(":/icons/points.svg"));
+    setThemedIcon(m_pointsAction, QStringLiteral(":/icons/points.svg"));
     m_pointsAction->setCheckable(true);
     m_pointsAction->setStatusTip(tr("Render models as points"));
     m_displayModeMenu->addAction(m_pointsAction);
 
     m_solidWireframeAction = new QAction(tr("Solid + Wireframe"), m_displayModeGroup);
     m_solidWireframeAction->setObjectName(QStringLiteral("actSolidWireframeDisplay"));
-    m_solidWireframeAction->setIcon(QIcon(":/icons/solidwireframe.svg"));
+    setThemedIcon(m_solidWireframeAction, QStringLiteral(":/icons/solidwireframe.svg"));
     m_solidWireframeAction->setCheckable(true);
     m_solidWireframeAction->setStatusTip(tr("Render models solid with a wireframe overlay"));
     m_displayModeMenu->addAction(m_solidWireframeAction);
@@ -274,7 +274,7 @@ void MainWindow::setupMenuBar()
     m_viewMenu->addSeparator();
 
     m_fullScreenAction = new QAction(tr("Full Screen"), this);
-    m_fullScreenAction->setIcon(QIcon(":/icons/fullscreen.svg"));
+    setThemedIcon(m_fullScreenAction, QStringLiteral(":/icons/fullscreen.svg"));
     m_fullScreenAction->setShortcut(QKeySequence::FullScreen);
     m_fullScreenAction->setCheckable(true);
     m_fullScreenAction->setStatusTip(tr("Toggle full screen mode"));
@@ -284,13 +284,13 @@ void MainWindow::setupMenuBar()
     m_toolsMenu = menuBar()->addMenu(tr("&Tools"));
 
     m_screenshotAction = new QAction(tr("Take Screenshot"), this);
-    m_screenshotAction->setIcon(QIcon(":/icons/screenshot.svg"));
+    setThemedIcon(m_screenshotAction, QStringLiteral(":/icons/screenshot.svg"));
     m_screenshotAction->setShortcut(QKeySequence("Ctrl+P"));
     m_screenshotAction->setStatusTip(tr("Save screenshot to file"));
     m_toolsMenu->addAction(m_screenshotAction);
 
     m_batchConvertAction = new QAction(tr("Format Conversion..."), this);
-    m_batchConvertAction->setIcon(QIcon(":/icons/batch-convert.svg"));
+    setThemedIcon(m_batchConvertAction, QStringLiteral(":/icons/batch-convert.svg"));
     m_batchConvertAction->setStatusTip(tr("Convert models, images, vectors and rasters between different formats"));
     m_toolsMenu->addAction(m_batchConvertAction);
 
@@ -339,12 +339,12 @@ void MainWindow::setupMenuBar()
 
     // Language menu (under Help)
     m_languageMenu = new QMenu(tr("&Language"), this);
-    m_languageMenu->setIcon(QIcon(":/icons/light.svg"));
+    setThemedIcon(m_languageMenu, QStringLiteral(":/icons/light.svg"));
     m_languageGroup = new QActionGroup(this);
     m_languageGroup->setExclusive(true);
 
     m_chineseAction = new QAction(tr("\u4e2d\u6587"), m_languageGroup);
-    m_chineseAction->setIcon(QIcon(":/icons/light.svg"));
+    setThemedIcon(m_chineseAction, QStringLiteral(":/icons/light.svg"));
     m_chineseAction->setCheckable(true);
     m_languageMenu->addAction(m_chineseAction);
 
@@ -354,7 +354,7 @@ void MainWindow::setupMenuBar()
 
     // Theme menu (under Help)
     m_themeMenu = new QMenu(tr("&Theme"), this);
-    m_themeMenu->setIcon(QIcon(":/icons/theme.svg"));
+    setThemedIcon(m_themeMenu, QStringLiteral(":/icons/theme.svg"));
     m_themeGroup = new QActionGroup(this);
     m_themeGroup->setExclusive(true);
 
@@ -386,7 +386,7 @@ void MainWindow::setupMenuBar()
     m_helpMenu->addSeparator();
 
     m_aboutAction = new QAction(tr("About"), this);
-    m_aboutAction->setIcon(QIcon(":/icons/about.svg"));
+    setThemedIcon(m_aboutAction, QStringLiteral(":/icons/about.svg"));
     m_aboutAction->setStatusTip(tr("About PicModelViewer"));
     m_helpMenu->addAction(m_aboutAction);
 }
@@ -593,6 +593,8 @@ void MainWindow::changeEvent(QEvent* event)
         {
             m_historyDock->setWindowTitle(tr("History"));
             m_historyDock->toggleViewAction()->setText(tr("History"));
+            if (m_historyEmpty)
+                m_historyEmpty->setText(tr("No operations yet"));
         }
         if (m_coordLabel) {
             m_coordLabel->setText(tr("X: --  Y: --  Z: --"));

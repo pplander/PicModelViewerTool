@@ -1,6 +1,7 @@
 ﻿#include "ui/WelcomeWidget.h"
 
 #include "core/FormatRegistry.h"
+#include "ui/ThemeIcons.h"
 
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -45,6 +46,9 @@ QString firstSupportedLocalFile(const QMimeData* mimeData)
 WelcomeWidget::WelcomeWidget(QWidget* parent)
     : QWidget(parent)
 {
+    // QWidget 子类默认不绘制 QSS 背景：显式开启样式化背景，
+    // 否则主题里的径向渐变不生效、整页露出底层的黑色。
+    setAttribute(Qt::WA_StyledBackground, true);
     setupUI();
 }
 
@@ -53,21 +57,19 @@ void WelcomeWidget::setupUI()
     // 不包外层滚动区：布局按可用高度拉伸/收缩，最近文件面板占弹性空间，
     // 底部快捷键提示固定可见。
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(32, 24, 32, 20);
+    mainLayout->setContentsMargins(40, 28, 40, 22);
     mainLayout->setSpacing(0);
 
     mainLayout->addStretch(1);
 
     // ---- 品牌区：图标 + 标题 + 副标题 ----
     m_iconLabel = new QLabel;
-    QPixmap iconPix(":/icons/welcome-model.svg");
-    if (!iconPix.isNull())
-        m_iconLabel->setPixmap(iconPix.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     m_iconLabel->setAlignment(Qt::AlignCenter);
     m_iconLabel->setObjectName("welcomeIcon");
+    refreshBrandIcon();
     mainLayout->addWidget(m_iconLabel);
 
-    mainLayout->addSpacing(8);
+    mainLayout->addSpacing(12);
 
     m_titleLabel = new QLabel(tr("PicModelViewer"));
     m_titleLabel->setAlignment(Qt::AlignCenter);
@@ -100,7 +102,7 @@ void WelcomeWidget::setupUI()
         button->setObjectName(objectName);
         button->setText(text);
         button->setCursor(Qt::PointingHandCursor);
-        button->setMinimumSize(230, 50);
+        button->setMinimumSize(240, 46);
         column->addWidget(button, 0, Qt::AlignHCenter);
 
         hint = new QLabel(hintText);
@@ -185,14 +187,9 @@ void WelcomeWidget::setupUI()
     // 欢迎页自己 acceptDrops(true) 后必须处理拖放事件，否则 Qt 不会把
     // 事件继续传给 MainWindow，拖到启动页会毫无反应。
     m_dropOverlay = new QFrame(this);
+    m_dropOverlay->setAttribute(Qt::WA_StyledBackground, true);
     m_dropOverlay->setObjectName(QStringLiteral("dropOverlay"));
     m_dropOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_dropOverlay->setStyleSheet(QStringLiteral(
-        "QFrame#dropOverlay {"
-        " background-color: rgba(18, 20, 24, 150);"
-        " border: 2px dashed rgba(255, 255, 255, 150);"
-        " border-radius: 14px; }"
-        "QFrame#dropOverlay QLabel { color: #ffffff; background: transparent; }"));
 
     QVBoxLayout* overlayLayout = new QVBoxLayout(m_dropOverlay);
     overlayLayout->setContentsMargins(24, 24, 24, 24);
@@ -249,7 +246,7 @@ void WelcomeWidget::setRecentFiles(const QStringList& files)
         const QString& filePath = files[i];
         QPushButton* btn = new QPushButton(QFileInfo(filePath).fileName());
         btn->setObjectName("recentFileButton");
-        btn->setIcon(QIcon(":/icons/open.svg"));
+        btn->setIcon(ThemeIcons::icon(QStringLiteral(":/icons/open.svg")));
         btn->setIconSize(QSize(16, 16));
         btn->setCursor(Qt::PointingHandCursor);
         btn->setToolTip(filePath);
@@ -258,6 +255,23 @@ void WelcomeWidget::setRecentFiles(const QStringList& files)
         });
         m_recentLayout->insertWidget(i, btn);
     }
+}
+
+void WelcomeWidget::setThemeAccent(const QColor& accent)
+{
+    if (!accent.isValid() || accent == m_accent)
+        return;
+    m_accent = accent;
+    refreshBrandIcon();
+}
+
+void WelcomeWidget::refreshBrandIcon()
+{
+    if (!m_iconLabel)
+        return;
+    const QPixmap pixmap = ThemeIcons::pixmap(QStringLiteral(":/icons/welcome-model.svg"), 64, m_accent);
+    if (!pixmap.isNull())
+        m_iconLabel->setPixmap(pixmap);
 }
 
 void WelcomeWidget::retranslateUI()

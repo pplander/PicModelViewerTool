@@ -193,6 +193,7 @@ set(UI_SOURCES
     src/ui/MaterialPreviewWidget.cpp
     src/ui/PreProcessDock.cpp
     src/ui/SceneTreeDock.cpp
+    src/ui/ThemeIcons.cpp
     src/ui/VectorViewerWidget.cpp
     src/ui/WelcomeWidget.cpp
 )
@@ -207,6 +208,7 @@ set(UI_HEADERS
     src/ui/MaterialPreviewWidget.h
     src/ui/PreProcessDock.h
     src/ui/SceneTreeDock.h
+    src/ui/ThemeIcons.h
     src/ui/VectorViewerWidget.h
     src/ui/WelcomeWidget.h
 )

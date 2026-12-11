@@ -2532,7 +2532,7 @@ void FeatureTest::languageSwitchRetranslatesUi()
     QVERIFY2(hasAction(QString::fromUtf8("适应视图")), "切换中文后适应视图动作未重译");
     QCOMPARE(sceneDock->windowTitle(), QString::fromUtf8("场景树"));
     QCOMPARE(sceneDock->toggleViewAction()->text(), QString::fromUtf8("场景树"));
-    QCOMPARE(infoDock->windowTitle(), QString::fromUtf8("属性信息"));
+    QCOMPARE(infoDock->windowTitle(), QString::fromUtf8("属性"));
     QCOMPARE(firstTabText(), QString::fromUtf8("变换"));
     QVERIFY2(statusBarHas(QString::fromUtf8("图像：8 x 4")), "切换中文后状态栏图像尺寸未重译");
     {

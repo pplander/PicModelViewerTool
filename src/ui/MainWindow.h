@@ -141,8 +141,15 @@ private:
     QString themeStyleSheetPath(Theme theme) const;
     QString themeName(Theme theme) const;
     QString themeAccentColor(Theme theme) const;
+    QString themeIconColor(Theme theme) const;
     void updateWindowIcon();
     void applyWindowChrome();
+
+    // 主题化图标：记录资源路径后可按主题重着色，切换主题时统一刷新
+    void setThemedIcon(QAction* action, const QString& resourcePath);
+    void setThemedIcon(QMenu* menu, const QString& resourcePath);
+    void setThemedIcon(QDockWidget* dock, const QString& resourcePath);
+    void refreshThemedIcons();
 
     void updateRecentFiles();
     void addToRecentFiles(const QString& filePath);
@@ -175,6 +182,8 @@ private:
     PreProcessDock* m_preProcessDock = nullptr;
     PostProcessDock* m_postProcessDock = nullptr;
     QDockWidget* m_historyDock = nullptr;
+    QLabel* m_historyEmpty = nullptr;   // 撤销栈为空时的占位提示
+    QLabel* m_historyEmptyIcon = nullptr; // 空状态图标（随主题刷新）
 
     // Undo system
     QUndoStack* m_undoStack = nullptr;

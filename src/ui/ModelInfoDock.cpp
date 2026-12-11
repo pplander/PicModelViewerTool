@@ -23,8 +23,10 @@ void ModelInfoDock::setupUI()
     m_treeWidget->setHeaderLabels(QStringList() << tr("Property") << tr("Value"));
     m_treeWidget->setAlternatingRowColors(false);
     m_treeWidget->setRootIsDecorated(true);
-    m_treeWidget->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    m_treeWidget->header()->setStretchLastSection(true);
+    // 键列固定宽度：ResizeToContents 遇到长字段名会把值列挤出可视区域
+    m_treeWidget->header()->setSectionResizeMode(0, QHeaderView::Interactive);
+    m_treeWidget->header()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_treeWidget->setColumnWidth(0, 118);
 
     setWidget(m_treeWidget);
 }

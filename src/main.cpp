@@ -8,6 +8,7 @@
 #include "core/Logger.h"
 #include "core/SettingsService.h"
 #include "ui/MainWindow.h"
+#include "ui/WindowChrome.h"
 
 #include <osgDB/Registry>
 
@@ -44,6 +45,9 @@ int main(int argc, char* argv[])
         QApplication::setApplicationVersion(QStringLiteral(MODELVIEWER_VERSION));
         SettingsService::initialize();
         QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/app-icon.svg")));
+
+        // 所有顶层窗口（主窗口、格式转换等对话框）的标题栏跟随主题
+        app.installEventFilter(new WindowChrome::TitleBarThemeFilter(&app));
 
         // 统一日志：Qt 消息 + OSG notify 落盘，便于事后排查崩溃/加载失败
         Logger::init();

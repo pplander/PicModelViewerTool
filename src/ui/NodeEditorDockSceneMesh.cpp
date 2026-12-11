@@ -467,7 +467,7 @@ QWidget* NodeEditorDock::createMeshTab()
     // Real-time target estimate (updates as the slider moves)
     m_simplifyTargetLabel = new QLabel(tr("Target: -"));
     m_simplifyTargetLabel->setWordWrap(true);
-    m_simplifyTargetLabel->setStyleSheet("color: #2a8; font-weight: bold;");
+    m_simplifyTargetLabel->setObjectName(QStringLiteral("successText"));
     simpForm->addRow(m_simplifyTargetLabel);
 
     m_recomputeNormalsCheck = new QCheckBox(tr("Recompute smooth normals after simplify"));
@@ -485,7 +485,7 @@ QWidget* NodeEditorDock::createMeshTab()
     QVBoxLayout* normLayout = new QVBoxLayout(normGroup);
     auto* normHint = new QLabel(tr("Recompute smooth per-vertex normals to fix shading artifacts."));
     normHint->setWordWrap(true);
-    normHint->setStyleSheet("color: #888;");
+    normHint->setObjectName(QStringLiteral("hintText"));
     normLayout->addWidget(normHint);
 
     // 法线重建的折痕角阈值：相邻面夹角超过该角度时保留硬边，
@@ -514,7 +514,7 @@ QWidget* NodeEditorDock::createMeshTab()
     QVBoxLayout* cleanupLayout = new QVBoxLayout(cleanupGroup);
     auto* cleanupHint = new QLabel(tr("Alignment moves the selected subtree; cleanup rebuilds its geometry."));
     cleanupHint->setWordWrap(true);
-    cleanupHint->setStyleSheet("color: #888;");
+    cleanupHint->setObjectName(QStringLiteral("hintText"));
     cleanupLayout->addWidget(cleanupHint);
 
     m_centerModelBtn = new QPushButton(tr("Center at Origin"));

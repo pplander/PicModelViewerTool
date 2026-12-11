@@ -17,6 +17,8 @@
 #include "core/PathUtils.h"
 #include "core/SettingsService.h"
 #include "ui/WelcomeWidget.h"
+#include "ui/ThemeIcons.h"
+#include "ui/WindowChrome.h"
 #include "ui/BatchConvertDialog.h"
 #include "ui/ImageViewerWidget.h"
 #include "ui/VectorViewerWidget.h"
@@ -36,14 +38,18 @@
 #include <QOpenGLWidget>
 #include <QMenu>
 #include <QUndoView>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QFile>
 #include <QFrame>
+#include <QVBoxLayout>
 #include <QDir>
 #include <QDirIterator>
 #include <QBuffer>
 #include <QPainter>
 #include <QSvgRenderer>
 #include <QTimer>
+#include <QStyleHints>
 #include <QFileInfo>
 #include <QSet>
 #include <cstring>
@@ -61,40 +67,16 @@
 
 namespace
 {
-#ifdef Q_OS_WIN
-// 让系统标题栏跟随深/浅色主题（DWMWA_USE_IMMERSIVE_DARK_MODE）。
-// 运行时加载 dwmapi，避免新增链接依赖，在旧系统上安全失败。
-void applyDarkTitleBar(QWidget* widget, bool dark)
-{
-    using DwmSetWindowAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-    static DwmSetWindowAttributeFn setAttribute = []() -> DwmSetWindowAttributeFn {
-        HMODULE dwmapi = ::LoadLibraryW(L"dwmapi.dll");
-        if (!dwmapi)
-            return nullptr;
-        return reinterpret_cast<DwmSetWindowAttributeFn>(
-            ::GetProcAddress(dwmapi, "DwmSetWindowAttribute"));
-    }();
-    if (!setAttribute)
-        return;
-
-    const HWND hwnd = reinterpret_cast<HWND>(widget->winId());
-    BOOL value = dark ? TRUE : FALSE;
-    // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE（Win10 20H1+），19 为早期版本编号
-    if (FAILED(setAttribute(hwnd, 20, &value, sizeof(value))))
-        setAttribute(hwnd, 19, &value, sizeof(value));
-}
-#endif
-
 // 3D 视口清屏色：与各主题窗口背景一致，避免主题与视口割裂
 osg::Vec4 viewBackgroundColor(int theme)
 {
     switch (theme)
     {
-    case 0:  return osg::Vec4(0.118f, 0.118f, 0.180f, 1.0f); // Dark      #1e1e2e
-    case 1:  return osg::Vec4(0.973f, 0.976f, 0.980f, 1.0f); // Light     #f8f9fa
-    case 2:  return osg::Vec4(0.180f, 0.204f, 0.251f, 1.0f); // Nord      #2e3440
+    case 0:  return osg::Vec4(0.071f, 0.082f, 0.110f, 1.0f); // Dark      #12151c
+    case 1:  return osg::Vec4(0.949f, 0.957f, 0.973f, 1.0f); // Light     #f2f4f8
+    case 2:  return osg::Vec4(0.141f, 0.161f, 0.200f, 1.0f); // Nord      #242933
     case 3:  return osg::Vec4(0.000f, 0.169f, 0.212f, 1.0f); // Solarized #002b36
-    default: return osg::Vec4(0.118f, 0.118f, 0.180f, 1.0f);
+    default: return osg::Vec4(0.071f, 0.082f, 0.110f, 1.0f);
     }
 }
 } // namespace
@@ -188,6 +170,12 @@ void MainWindow::setupUI()
     setupDockWidgets();
     setupToolBar();
     setupConnections();
+
+    // 首次运行（或无可用布局）时的停靠面板宽度：右侧信息/编辑器留足可读宽度。
+    // 同一停靠区内的多个 Dock 是标签页关系，只传一个成员即可调整整个区域；
+    // 逐个传入会让 Qt 把区域宽度反复叠加分配，右侧可能被算成 0 宽而整个消失。
+    resizeDocks({m_sceneTreeDock}, {250}, Qt::Horizontal);
+    resizeDocks({m_modelInfoDock}, {360}, Qt::Horizontal);
 
     // 恢复上次的窗口几何与 Dock 布局
     SettingsService::restoreWindow(this);
@@ -304,7 +292,9 @@ void MainWindow::setupDockWidgets()
     // （启动时布局激活访问已释放对象 → 0xC0000005）。所有 Dock 必须唯一命名。
     m_modelInfoDock->setObjectName(QStringLiteral("modelInfoDock"));
     m_modelInfoDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    m_modelInfoDock->setWindowIcon(QIcon(":/icons/model-info.svg"));
+    // 右侧一组 4 个标签页 Dock 不再设窗口图标：图标会占掉窄面板标签栏的宽度，
+    // 4 个中文标题被省略成 “属性... / 节点...”。图标保留到 View 菜单项上。
+    setThemedIcon(m_modelInfoDock->toggleViewAction(), QStringLiteral(":/icons/model-info.svg"));
     addDockWidget(Qt::RightDockWidgetArea, m_modelInfoDock);
     m_panelsMenu->addAction(m_modelInfoDock->toggleViewAction());
 
@@ -312,7 +302,7 @@ void MainWindow::setupDockWidgets()
     m_sceneTreeDock = new SceneTreeDock(this);
     m_sceneTreeDock->setObjectName(QStringLiteral("sceneTreeDock"));
     m_sceneTreeDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    m_sceneTreeDock->setWindowIcon(QIcon(":/icons/scene-tree.svg"));
+    setThemedIcon(m_sceneTreeDock, QStringLiteral(":/icons/scene-tree.svg"));
     addDockWidget(Qt::LeftDockWidgetArea, m_sceneTreeDock);
     m_panelsMenu->addAction(m_sceneTreeDock->toggleViewAction());
 
@@ -320,6 +310,7 @@ void MainWindow::setupDockWidgets()
     m_nodeEditorDock = new NodeEditorDock(m_osgWidget, m_undoStack, this);
     m_nodeEditorDock->setObjectName(QStringLiteral("nodeEditorDock"));
     m_nodeEditorDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    setThemedIcon(m_nodeEditorDock->toggleViewAction(), QStringLiteral(":/icons/node-editor.svg"));
     tabifyDockWidget(m_modelInfoDock, m_nodeEditorDock);
     m_panelsMenu->addAction(m_nodeEditorDock->toggleViewAction());
 
@@ -327,11 +318,10 @@ void MainWindow::setupDockWidgets()
     m_preProcessDock = new PreProcessDock(m_osgWidget->preProcessManager(), m_osgWidget, this);
     m_preProcessDock->setObjectName(QStringLiteral("preProcessDock"));
     m_preProcessDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    m_preProcessDock->setWindowIcon(QIcon(":/icons/pre-process.svg"));
     tabifyDockWidget(m_nodeEditorDock, m_preProcessDock);
     {
         QAction* act = m_preProcessDock->toggleViewAction();
-        act->setIcon(QIcon(":/icons/pre-process.svg"));
+        setThemedIcon(act, QStringLiteral(":/icons/pre-process.svg"));
         m_panelsMenu->addAction(act);
     }
 
@@ -339,11 +329,10 @@ void MainWindow::setupDockWidgets()
     m_postProcessDock = new PostProcessDock(m_osgWidget->postProcessManager(), m_osgWidget, this);
     m_postProcessDock->setObjectName(QStringLiteral("postProcessDock"));
     m_postProcessDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    m_postProcessDock->setWindowIcon(QIcon(":/icons/post-process.svg"));
     tabifyDockWidget(m_preProcessDock, m_postProcessDock);
     {
         QAction* act = m_postProcessDock->toggleViewAction();
-        act->setIcon(QIcon(":/icons/post-process.svg"));
+        setThemedIcon(act, QStringLiteral(":/icons/post-process.svg"));
         m_panelsMenu->addAction(act);
     }
 
@@ -351,13 +340,59 @@ void MainWindow::setupDockWidgets()
     m_historyDock = new QDockWidget(tr("History"), this);
     m_historyDock->setObjectName(QStringLiteral("historyDock"));
     m_historyDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    m_historyDock->setWindowIcon(QIcon(":/icons/history.svg"));
-    m_historyDock->setWidget(new QUndoView(m_undoStack, m_historyDock));
+    setThemedIcon(m_historyDock, QStringLiteral(":/icons/history.svg"));
+    // 历史面板空状态：撤销栈为空时显示提示，避免 QUndoView 的 "<empty>"
+    // 占位行被当成选中条目高亮成一条蓝色横条；图标给定固定灰色，
+    // 不随主题前景色变化，保持空状态的轻量感
+    auto* historyStack = new QStackedWidget(m_historyDock);
+    auto* historyView = new QUndoView(m_undoStack, historyStack);
+    historyView->setEmptyLabel(QString());
+    auto* historyEmptyPage = new QWidget(historyStack);
+    auto* historyEmptyLayout = new QVBoxLayout(historyEmptyPage);
+    historyEmptyLayout->setContentsMargins(0, 0, 0, 0);
+    historyEmptyLayout->setSpacing(10);
+    m_historyEmptyIcon = new QLabel(historyEmptyPage);
+    m_historyEmptyIcon->setObjectName(QStringLiteral("historyEmptyIcon"));
+    m_historyEmptyIcon->setAlignment(Qt::AlignCenter);
+    m_historyEmptyIcon->setProperty("themeIconPath", QStringLiteral(":/icons/history.svg"));
+    m_historyEmptyIcon->setProperty("themeIconColor", QStringLiteral("#8a93a3"));
+    m_historyEmptyIcon->setPixmap(ThemeIcons::icon(QStringLiteral(":/icons/history.svg"),
+                                                  QColor(QStringLiteral("#8a93a3")))
+                                       .pixmap(QSize(28, 28)));
+    m_historyEmpty = new QLabel(tr("No operations yet"), historyEmptyPage);
+    m_historyEmpty->setObjectName(QStringLiteral("historyEmpty"));
+    m_historyEmpty->setAlignment(Qt::AlignCenter);
+    historyEmptyLayout->addStretch(1);
+    historyEmptyLayout->addWidget(m_historyEmptyIcon);
+    historyEmptyLayout->addWidget(m_historyEmpty);
+    historyEmptyLayout->addStretch(1);
+    historyStack->addWidget(historyEmptyPage);
+    historyStack->addWidget(historyView);
+    connect(m_undoStack, &QUndoStack::indexChanged, historyStack,
+            [historyStack](int index) { historyStack->setCurrentIndex(index > 0 ? 1 : 0); });
+    m_historyDock->setWidget(historyStack);
     addDockWidget(Qt::LeftDockWidgetArea, m_historyDock);
     tabifyDockWidget(m_sceneTreeDock, m_historyDock);
     m_panelsMenu->addAction(m_historyDock->toggleViewAction());
 
+    // 停靠面板最小宽度：避免恢复旧布局后右侧面板被挤成一条看不清内容的窄条
+    m_sceneTreeDock->setMinimumWidth(200);
+    m_historyDock->setMinimumWidth(200);
+    m_modelInfoDock->setMinimumWidth(240);
+    m_nodeEditorDock->setMinimumWidth(260);
+    m_preProcessDock->setMinimumWidth(260);
+    m_postProcessDock->setMinimumWidth(260);
+
     m_modelInfoDock->raise();
+
+    // 外层停靠标签栏等分铺满：Qt 默认按内容宽度排列，窄侧边里差几个像素就整段
+    // 省略成 "属..."。面板内部的 QTabWidget 不参与（父控件是 QTabWidget 的直接跳过）。
+    for (QTabBar* bar : findChildren<QTabBar*>())
+    {
+        if (qobject_cast<QTabWidget*>(bar->parentWidget()))
+            continue;
+        bar->setExpanding(true);
+    }
 }
 
 void MainWindow::finishLoad(const QString& filePath)
@@ -446,6 +481,14 @@ void MainWindow::setTheme(Theme theme)
 {
     m_currentTheme = theme;
     loadStyleSheet(themeStyleSheetPath(theme));
+
+    // 图标跟随主题前景色重新着色（菜单/工具栏/停靠面板标题）
+    ThemeIcons::setForeground(QColor(themeIconColor(theme)));
+    refreshThemedIcons();
+    updateRecentFiles();
+    if (m_welcomeWidget)
+        m_welcomeWidget->setThemeAccent(QColor(themeAccentColor(theme)));
+
     updateWindowIcon();
     applyWindowChrome();
 
@@ -471,11 +514,79 @@ QString MainWindow::themeAccentColor(Theme theme) const
 {
     switch (theme)
     {
-    case Dark:      return "#89b4fa";
-    case Light:     return "#4dabf7";
+    case Dark:      return "#5b9dff";
+    case Light:     return "#2f6fed";
     case Nord:      return "#88c0d0";
     case Solarized: return "#268bd2";
-    default:        return "#89b4fa";
+    default:        return "#5b9dff";
+    }
+}
+
+QString MainWindow::themeIconColor(Theme theme) const
+{
+    // 图标前景色：与各主题正文色同族但略提亮，保证小尺寸下仍清晰
+    switch (theme)
+    {
+    case Dark:      return "#d0d7e4";
+    case Light:     return "#3f4859";
+    case Nord:      return "#d8dee9";
+    case Solarized: return "#9fb0b0";
+    default:        return "#d0d7e4";
+    }
+}
+
+void MainWindow::setThemedIcon(QAction* action, const QString& resourcePath)
+{
+    if (!action)
+        return;
+    action->setProperty("themeIconPath", resourcePath);
+    action->setIcon(ThemeIcons::icon(resourcePath));
+}
+
+void MainWindow::setThemedIcon(QMenu* menu, const QString& resourcePath)
+{
+    if (!menu)
+        return;
+    menu->setProperty("themeIconPath", resourcePath);
+    menu->setIcon(ThemeIcons::icon(resourcePath));
+}
+
+void MainWindow::setThemedIcon(QDockWidget* dock, const QString& resourcePath)
+{
+    if (!dock)
+        return;
+    dock->setProperty("themeIconPath", resourcePath);
+    dock->setWindowIcon(ThemeIcons::icon(resourcePath));
+}
+
+void MainWindow::refreshThemedIcons()
+{
+    // setupMenuBar/setupDockWidgets 里所有图标都通过 setThemedIcon 登记资源路径，
+    // 这里按属性遍历刷新，新增图标只要走 setThemedIcon 就不会漏掉主题切换
+    const auto reapply = [](QObject* object, const QIcon& icon) {
+        if (auto* action = qobject_cast<QAction*>(object))
+            action->setIcon(icon);
+        else if (auto* menu = qobject_cast<QMenu*>(object))
+            menu->setIcon(icon);
+        else if (auto* dock = qobject_cast<QDockWidget*>(object))
+            dock->setWindowIcon(icon);
+        else if (auto* label = qobject_cast<QLabel*>(object))
+            label->setPixmap(icon.pixmap(QSize(28, 28)));
+    };
+
+    for (QObject* object : findChildren<QObject*>())
+    {
+        const QVariant path = object->property("themeIconPath");
+        if (!path.isValid())
+            continue;
+        // 可选 themeIconColor：空状态等场景用固定弱化色，而不是主题前景色
+        const QString colorName = object->property("themeIconColor").toString();
+        const QIcon icon = colorName.isEmpty()
+                               ? ThemeIcons::icon(path.toString())
+                               : ThemeIcons::icon(path.toString(), QColor(colorName));
+        if (icon.isNull())
+            continue;
+        reapply(object, icon);
     }
 }
 
@@ -518,9 +629,16 @@ void MainWindow::updateWindowIcon()
 
 void MainWindow::applyWindowChrome()
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // 平台层配色方案：Windows 据此把系统标题栏（包括对话框）切成深/浅色，
+    // 比逐个窗口调 DWM 更彻底（对话框自身不持有 DWM 调用）。
+    if (QStyleHints* hints = QGuiApplication::styleHints())
+        hints->setColorScheme(m_currentTheme == Light ? Qt::ColorScheme::Light
+                                                      : Qt::ColorScheme::Dark);
+#endif
 #ifdef Q_OS_WIN
     // Light 主题保持系统浅色标题栏，其余主题使用沉浸式深色标题栏
-    applyDarkTitleBar(this, m_currentTheme != Light);
+    WindowChrome::applyDarkTitleBar(this, m_currentTheme != Light);
 #endif
 }
 

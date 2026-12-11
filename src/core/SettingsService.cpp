@@ -16,7 +16,9 @@ const char* const kApplication  = "PicModelViewerTool";
 // Dock 布局状态的格式版本。早期版本给 Dock 没设 objectName，saveState 会把
 // 所有 Dock 存到同一个空键上，restoreState 时布局项指向已释放控件，启动
 // 阶段直接访问违例。旧格式状态一律丢弃，让新版本重新生成一份正确的。
-const int kWindowStateVersion = 2;
+// v3：UI 重构后 Dock 最小宽度与默认宽度变更，旧布局（右侧面板被挤成窄条）一并作废。
+// v4：右侧标签页 Dock 默认加宽到 360，让 4 个页签标题完整显示。
+const int kWindowStateVersion = 4;
 
 QSettings makeSettings()
 {

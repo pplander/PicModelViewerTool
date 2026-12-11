@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QWidget>
+#include <QColor>
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -22,6 +23,8 @@ public:
     explicit WelcomeWidget(QWidget* parent = nullptr);
 
     void retranslateUI();
+    // 品牌图标按当前主题强调色重绘制（切换主题时由 MainWindow 调用）
+    void setThemeAccent(const QColor& accent);
 
 signals:
     void openClicked();
@@ -43,6 +46,9 @@ protected:
 private:
     void setupUI();
     void setDropActive(bool active);
+    void refreshBrandIcon();
+
+    QColor m_accent = QColor(QStringLiteral("#5b9dff"));
 
     QLabel* m_iconLabel = nullptr;
     QLabel* m_titleLabel = nullptr;

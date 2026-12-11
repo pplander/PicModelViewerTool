@@ -916,54 +916,60 @@
         <translation type="vanished">Post-Process Filters</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="228"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="598"/>
+        <location filename="../src/ui/MainWindow.cpp" line="216"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="600"/>
         <location filename="../src/ui/MainWindowNav.cpp" line="91"/>
         <source>X: --  Y: --  Z: --</source>
         <translation>X: --  Y: --  Z: --</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="229"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="599"/>
+        <location filename="../src/ui/MainWindow.cpp" line="217"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="601"/>
         <source>World position under the cursor</source>
         <translation>World position under the cursor</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="287"/>
+        <location filename="../src/ui/MainWindow.cpp" line="275"/>
         <source> (truncated)</source>
         <translation> (truncated)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="351"/>
+        <location filename="../src/ui/MainWindow.cpp" line="340"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="594"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="595"/>
         <source>History</source>
         <translation>History</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="437"/>
-        <location filename="../src/ui/MainWindow.cpp" line="441"/>
+        <location filename="../src/ui/MainWindow.cpp" line="362"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="597"/>
+        <source>No operations yet</source>
+        <translation>No operations yet</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="472"/>
+        <location filename="../src/ui/MainWindow.cpp" line="476"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="361"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="579"/>
         <source>Dark</source>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="438"/>
+        <location filename="../src/ui/MainWindow.cpp" line="473"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="367"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="580"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="439"/>
+        <location filename="../src/ui/MainWindow.cpp" line="474"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="372"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="581"/>
         <source>Nord</source>
         <translation>Nord</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="440"/>
+        <location filename="../src/ui/MainWindow.cpp" line="475"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="377"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="582"/>
         <source>Solarized</source>
@@ -988,21 +994,21 @@
         <translation>Main Toolbar</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="223"/>
+        <location filename="../src/ui/MainWindow.cpp" line="211"/>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="102"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="585"/>
         <source>Ready</source>
         <translation>Ready</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="225"/>
-        <location filename="../src/ui/MainWindow.cpp" line="292"/>
+        <location filename="../src/ui/MainWindow.cpp" line="213"/>
+        <location filename="../src/ui/MainWindow.cpp" line="280"/>
         <source>Vertices: 0</source>
         <translation>Vertices: 0</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="226"/>
-        <location filename="../src/ui/MainWindow.cpp" line="293"/>
+        <location filename="../src/ui/MainWindow.cpp" line="214"/>
+        <location filename="../src/ui/MainWindow.cpp" line="281"/>
         <source>Faces: 0</source>
         <translation>Faces: 0</translation>
     </message>
@@ -1039,12 +1045,12 @@
         <translation>Failed to load: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="272"/>
+        <location filename="../src/ui/MainWindow.cpp" line="260"/>
         <source>Vertices: %1</source>
         <translation>Vertices: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="273"/>
+        <location filename="../src/ui/MainWindow.cpp" line="261"/>
         <source>Faces: %1</source>
         <translation>Faces: %1</translation>
     </message>
@@ -1061,7 +1067,7 @@
         <translation>Failed to load image: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="276"/>
+        <location filename="../src/ui/MainWindow.cpp" line="264"/>
         <source>Image: %1 x %2</source>
         <translation>Image: %1 x %2</translation>
     </message>
@@ -1071,7 +1077,7 @@
         <translation>Failed to load raster: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="280"/>
+        <location filename="../src/ui/MainWindow.cpp" line="268"/>
         <source>Raster: %1x%2  bands=%3</source>
         <translation>Raster: %1x%2  bands=%3</translation>
     </message>
@@ -1086,7 +1092,7 @@
         <translation>Failed to load vector: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="285"/>
+        <location filename="../src/ui/MainWindow.cpp" line="273"/>
         <source>Features: %1%2</source>
         <translation>Features: %1%2</translation>
     </message>
@@ -1227,7 +1233,7 @@
         <translation type="vanished">Pre-Process Effects</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="467"/>
+        <location filename="../src/ui/MainWindow.cpp" line="510"/>
         <source>Theme: %1</source>
         <translation>Theme: %1</translation>
     </message>
@@ -1366,354 +1372,354 @@
     <name>ModelInfoDock</name>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="15"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="46"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="48"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="23"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="51"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="53"/>
         <source>Property</source>
         <translation>Property</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="23"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="51"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="53"/>
         <source>Value</source>
         <translation>Value</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="129"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="215"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="245"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="297"/>
-        <source>File Info</source>
-        <translation>File Info</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="130"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="216"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="246"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="298"/>
-        <source>File Name</source>
-        <translation>File Name</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="131"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="217"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="247"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="299"/>
-        <source>File Path</source>
-        <translation>File Path</translation>
+        <source>File Info</source>
+        <translation>File Info</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="132"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="218"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="248"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="300"/>
-        <source>File Size</source>
-        <translation>File Size</translation>
+        <source>File Name</source>
+        <translation>File Name</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="133"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="219"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="249"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="301"/>
+        <source>File Path</source>
+        <translation>File Path</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="134"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="220"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="250"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="302"/>
+        <source>File Size</source>
+        <translation>File Size</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="135"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="221"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="251"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="303"/>
         <source>Format</source>
         <translation>Format</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="134"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="250"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="302"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="136"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="252"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="304"/>
         <source>Loader</source>
         <translation>Loader</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="136"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="337"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="138"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="339"/>
         <source>Geometry</source>
         <translation>Geometry</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="137"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="187"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="139"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="189"/>
         <source>Vertices</source>
         <translation>Vertices</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="138"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="188"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="140"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="190"/>
         <source>Faces</source>
         <translation>Faces</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="139"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="141"/>
         <source>Meshes</source>
         <translation>Meshes</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="140"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="142"/>
         <source>Materials</source>
         <translation>Materials</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="141"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="143"/>
         <source>Textures</source>
         <translation>Textures</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="143"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="145"/>
         <source>Bounding Box</source>
         <translation>Bounding Box</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="144"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="146"/>
         <source>Min</source>
         <translation>Min</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="148"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="150"/>
         <source>Max</source>
         <translation>Max</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="152"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="154"/>
         <source>Size</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="169"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="171"/>
         <source>Selected Node</source>
         <translation>Selected Node</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="172"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="174"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="176"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="178"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="179"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="181"/>
         <source>Children</source>
         <translation>Children</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="181"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="183"/>
         <source>Node Mask</source>
         <translation>Node Mask</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="194"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="196"/>
         <source>BBox Min</source>
         <translation>BBox Min</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="196"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="198"/>
         <source>BBox Max</source>
         <translation>BBox Max</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="198"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="200"/>
         <source>BBox Size</source>
         <translation>BBox Size</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="221"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="223"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="224"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="253"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="264"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="319"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="226"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="255"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="266"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="321"/>
         <source>Width</source>
         <translation>Width</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="225"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="254"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="265"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="320"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="227"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="256"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="267"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="322"/>
         <source>Height</source>
         <translation>Height</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="226"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="266"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="228"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="268"/>
         <source>Pixel Format</source>
         <translation>Pixel Format</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="227"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="229"/>
         <source>Pixel Size</source>
         <translation>Pixel Size</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="228"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="267"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="230"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="269"/>
         <source>Image Size</source>
         <translation>Image Size</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="232"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="234"/>
         <source>Status</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="232"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="234"/>
         <source>(no image)</source>
         <translation>(no image)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="252"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="254"/>
         <source>Raster</source>
         <translation>Raster</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="255"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="257"/>
         <source>Bands</source>
         <translation>Bands</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="256"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="258"/>
         <source>Data Type</source>
         <translation>Data Type</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="257"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="259"/>
         <source>Pixel Size X</source>
         <translation>Pixel Size X</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="258"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="260"/>
         <source>Pixel Size Y</source>
         <translation>Pixel Size Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="259"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="312"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="261"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="314"/>
         <source>CRS</source>
         <translation>CRS</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="259"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="312"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="261"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="314"/>
         <source>(none)</source>
         <translation>(none)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="263"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="265"/>
         <source>Display</source>
         <translation>Display</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="304"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="306"/>
         <source>Vector</source>
         <translation>Vector</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="305"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="307"/>
         <source>Geometry Type</source>
         <translation>Geometry Type</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="306"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="308"/>
         <source>Layer Count</source>
         <translation>Layer Count</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="307"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="309"/>
         <source>Feature Count</source>
         <translation>Feature Count</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="308"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="310"/>
         <source>Displayed Count</source>
         <translation>Displayed Count</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="310"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="312"/>
         <source>%1 (truncated)</source>
         <translation>%1 (truncated)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="314"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="316"/>
         <source>Extent</source>
         <translation>Extent</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="315"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="317"/>
         <source>Min X</source>
         <translation>Min X</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="316"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="318"/>
         <source>Min Y</source>
         <translation>Min Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="317"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="319"/>
         <source>Max X</source>
         <translation>Max X</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="318"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="320"/>
         <source>Max Y</source>
         <translation>Max Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="330"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="332"/>
         <source>Selected Feature</source>
         <translation>Selected Feature</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="332"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="334"/>
         <source>FID</source>
         <translation>FID</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="333"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="335"/>
         <source>(unknown)</source>
         <translation>(unknown)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="335"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="337"/>
         <source>Layer</source>
         <translation>Layer</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="341"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="343"/>
         <source>Coord</source>
         <translation>Coord</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="348"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="350"/>
         <source>Rings</source>
         <translation>Rings</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="349"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="351"/>
         <source>Points</source>
         <translation>Points</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="354"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="356"/>
         <source>Attributes</source>
         <translation>Attributes</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="186"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="188"/>
         <source>Drawables</source>
         <translation>Drawables</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="173"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="175"/>
         <source>(unnamed)</source>
         <translation>(unnamed)</translation>
     </message>
@@ -3644,65 +3650,65 @@ Triangles: %2</translation>
         <translation type="vanished">Welcome to PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="72"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="265"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="74"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="279"/>
         <source>PicModelViewer</source>
         <translation>PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="79"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="266"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="81"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="280"/>
         <source>Browse 3D models, images and vector data in one place</source>
         <translation>Browse 3D models, images and vector data in one place</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="116"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="267"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="118"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="281"/>
         <source>Open File</source>
         <translation>Open File</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="116"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="210"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="268"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="278"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="118"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="207"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="282"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="292"/>
         <source>Models / Images / Vectors / Rasters</source>
         <translation>Models / Images / Vectors / Rasters</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="119"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="269"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="121"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="283"/>
         <source>Format Conversion</source>
         <translation>Format Conversion</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="119"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="270"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="121"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="284"/>
         <source>Convert between formats in batch</source>
         <translation>Convert between formats in batch</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="140"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="271"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="142"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="285"/>
         <source>Recent Files</source>
         <translation>Recent Files</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="158"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="239"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="273"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="160"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="236"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="287"/>
         <source>No recent files yet</source>
         <translation>No recent files yet</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="177"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="274"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="179"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="288"/>
         <source>Ctrl+O to open  ·  Drag files into the window  ·  Home to reset view</source>
         <translation>Ctrl+O to open  ·  Drag files into the window  ·  Home to reset view</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="202"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="276"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="199"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="290"/>
         <source>Release to open the file</source>
         <translation>Release to open the file</translation>
     </message>
