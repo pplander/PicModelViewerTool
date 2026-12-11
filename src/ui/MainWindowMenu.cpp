@@ -489,7 +489,7 @@ void MainWindow::showAbout()
 {
     QMessageBox::about(this, tr("About PicModelViewer"),
         tr("Universal 3D Model Viewer") + "\n\n" +
-        tr("Version") + ": 1.0.0\n\n" +
+        tr("Version") + ": " + QCoreApplication::applicationVersion() + "\n\n" +
         tr("A universal 3D model viewer based on Qt, OSG and Assimp."));
 }
 

@@ -19,7 +19,7 @@
 #endif
 
 #ifndef MODELVIEWER_VERSION
-#  define MODELVIEWER_VERSION "1.0.0"
+#  define MODELVIEWER_VERSION "1.5.0"
 #endif
 
 int main(int argc, char* argv[])
