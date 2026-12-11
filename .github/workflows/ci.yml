@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 轻量检查：只针对本次改动涉及的文件（历史文件不回溯格式化，避免一次性大 diff）
+  # ---------------------------------------------------------------------------
+  hygiene:
+    name: Format & hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect changed files
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="HEAD~1"
+          fi
+          git diff --name-only "$BASE"...HEAD > changed.txt || true
+          echo "--- changed files ---"
+          cat changed.txt
+
+      - name: Install clang-format
+        run: pip install "clang-format==18.1.8"
+
+      - name: clang-format (changed C++ files only)
+        shell: bash
+        run: |
+          files=$(grep -E '\.(cpp|h|hpp|cc|cxx)$' changed.txt || true)
+          if [ -z "$files" ]; then
+            echo "no C++ files changed, skip"
+            exit 0
+          fi
+          # shellcheck disable=SC2086
+          clang-format --version
+          # shellcheck disable=SC2086
+          clang-format --dry-run --Werror --style=file $files
+
+      - name: Whitespace hygiene (changed files only)
+        shell: bash
+        run: |
+          rc=0
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              *.cpp|*.h|*.hpp|*.cc|*.cxx|*.cmake|CMakeLists.txt|*.md|*.yml|*.yaml)
+                if grep -nP '[ \t]+$' "$f"; then
+                  echo "::error file=$f::trailing whitespace"
+                  rc=1
+                fi
+                if [ -n "$(tail -c 1 "$f")" ]; then
+                  echo "::error file=$f::missing final newline"
+                  rc=1
+                fi
+                ;;
+            esac
+          done < changed.txt
+          exit $rc
+
+  # ---------------------------------------------------------------------------
+  # Windows 构建 + 单测：第三方依赖（OSG / Assimp / GDAL）走 vcpkg，Qt 走官方安装
+  # ---------------------------------------------------------------------------
+  build-test:
+    name: Build & test (Windows / Release)
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache vcpkg binary packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            .vcpkg-cache
+            C:/vcpkg/installed
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
+
+      - name: Install native dependencies (OSG / Assimp / GDAL)
+        shell: pwsh
+        run: |
+          $vcpkg = Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe'
+          & $vcpkg install openscenegraph:x64-windows assimp:x64-windows gdal:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: 'qttools'
+          cache: true
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          $dep = Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows'
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
+            -DQTDIR="$env:QT_ROOT_DIR" `
+            -DOSG_ROOT="$dep" `
+            -DASSIMP_ROOT="$dep" `
+            -DGDAL_ROOT="$dep" `
+            -DMODELVIEWER_BUILD_TESTS=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Features 用例需要真实 OpenGL 上下文，托管 runner 无 GPU，单独在本地跑
+      - name: Run tests (headless suites)
+        shell: pwsh
+        run: |
+          ctest --test-dir build -C Release --output-on-failure -E Features
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
