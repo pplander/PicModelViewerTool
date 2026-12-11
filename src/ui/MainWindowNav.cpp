@@ -256,6 +256,11 @@ void MainWindow::setupConnections()
         updateFileNavState();
     });
 
+    connect(m_asyncGdalLoader, &AsyncGdalLoader::rasterReady,
+            this, &MainWindow::onRasterReady);
+    connect(m_asyncGdalLoader, &AsyncGdalLoader::vectorReady,
+            this, &MainWindow::onVectorReady);
+
     // Scene tree selection -> highlight & info & editor
     connect(m_sceneTreeDock, &SceneTreeDock::nodeSelected, this, [this](osg::Node* node) {
         if (node)

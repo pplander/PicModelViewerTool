@@ -213,8 +213,17 @@ void MainWindow::loadFiles(const QStringList& filePaths, bool append)
     // 只剩图片 / 栅格：只打开第一张
     m_batch.skipped += pictures.size() - 1;
     const QString first = pictures.first();
-    const bool ok = FormatRegistry::isRaster(first) ? doLoadRaster(first)
-                                                    : doLoadImage(first);
+
+    if (FormatRegistry::isRaster(first))
+    {
+        // 栅格走后台线程，批次计数在 onRasterReady 里补全
+        m_batch.active = true;
+        m_batch.total  = 1;
+        requestRasterLoad(first);
+        return;
+    }
+
+    const bool ok = doLoadImage(first);
     m_batch.loaded      = ok ? 1 : 0;
     m_batch.failed      = ok ? 0 : 1;
     m_batch.primaryPath = ok ? first : QString();
@@ -434,21 +443,47 @@ bool MainWindow::doLoadImage(const QString& filePath)
     return true;
 }
 
-bool MainWindow::doLoadRaster(const QString& filePath)
+void MainWindow::requestRasterLoad(const QString& filePath)
 {
-    GdalRasterMeta meta;
-    QString err;
-    osg::ref_ptr<osg::Image> image = GdalRasterLoader::load(filePath, &meta, &err);
-    if (!image.valid())
+    m_statusLabel->setText(tr("Loading: %1").arg(QFileInfo(filePath).fileName()));
+    m_asyncGdalLoader->requestRaster(filePath);
+}
+
+void MainWindow::onRasterReady(const RasterLoadResult& result)
+{
+    // 不在批次中（加载被取消或窗口即将关闭）时丢弃迟到的结果
+    if (!m_batch.active)
+        return;
+
+    ++m_batch.finished;
+    if (result.isValid())
     {
-        m_statusLabel->setText(tr("Failed to load raster: %1")
-                                   .arg(err.isEmpty() ? QFileInfo(filePath).fileName() : err));
-        return false;
+        ++m_batch.loaded;
+        m_batch.primaryPath = result.filePath;
+        applyRasterResult(result);
     }
+    else
+    {
+        ++m_batch.failed;
+        m_statusLabel->setText(tr("Failed to load raster: %1")
+                                   .arg(result.error.isEmpty()
+                                            ? QFileInfo(result.filePath).fileName()
+                                            : result.error));
+    }
+
+    appendSkippedNotice();
+    resetLoadBatch();
+    finishLoad(result.isValid() ? result.filePath : QString());
+}
+
+void MainWindow::applyRasterResult(const RasterLoadResult& result)
+{
+    const QString& filePath = result.filePath;
+    const GdalRasterMeta& meta = result.meta;
 
     showPage(PageImage);
 
-    m_imageViewer->loadImage(image.get(), filePath);
+    m_imageViewer->loadImage(result.image.get(), filePath);
     m_currentFilePath = filePath;
     setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(filePath).fileName()));
 
@@ -459,10 +494,9 @@ bool MainWindow::doLoadRaster(const QString& filePath)
     m_stats.extra = meta.dataType;
     updateStatsLabels();
 
-    m_modelInfoDock->showRasterInfo(filePath, meta, image.get());
+    m_modelInfoDock->showRasterInfo(filePath, meta, result.image.get());
     m_statusLabel->setStyleSheet(QString());
     m_statusLabel->setText(tr("Loaded raster: %1").arg(QFileInfo(filePath).fileName()));
-    return true;
 }
 
 void MainWindow::loadVectorBatch(const QStringList& paths, bool append)
@@ -473,58 +507,83 @@ void MainWindow::loadVectorBatch(const QStringList& paths, bool append)
 
     // VectorViewerWidget 只持有单个 GdalVectorData，多文件在 MainWindow 侧
     // 合并要素（GdalFeature::layerName 保留来源区分），不改 viewer 的数据模型
-    std::unique_ptr<GdalVectorData> merged =
-        appendToData ? std::make_unique<GdalVectorData>(*m_currentVectorData)
-                     : std::make_unique<GdalVectorData>();
+    m_vectorBatch.active    = true;
+    m_vectorBatch.remaining = paths.size();
+    m_vectorBatch.crsSeen.clear();
+    m_vectorBatch.merged = appendToData
+        ? std::make_unique<GdalVectorData>(*m_currentVectorData)
+        : std::make_unique<GdalVectorData>();
+    if (!m_vectorBatch.merged->crs.isEmpty())
+        m_vectorBatch.crsSeen.insert(m_vectorBatch.merged->crs);
 
-    QSet<QString> crsSeen;
-    if (!merged->crs.isEmpty())
-        crsSeen.insert(merged->crs);
-
+    // GDAL 在后台线程串行读取，结果逐个回到 onVectorReady
     for (const QString& path : paths)
-    {
-        QString err;
-        auto one = GdalVectorLoader::load(path, &err);
-        if (!one)
-        {
-            ++m_batch.failed;
-            if (m_batch.firstError.isEmpty())
-            {
-                m_batch.firstError = err.isEmpty()
-                    ? tr("Failed to load vector: %1").arg(QFileInfo(path).fileName())
-                    : err;
-            }
-            continue;
-        }
+        m_asyncGdalLoader->requestVector(path);
+}
 
+void MainWindow::onVectorReady(const VectorLoadResult& result)
+{
+    if (!m_vectorBatch.active || !m_vectorBatch.merged)
+        return;   // 批次已结束（取消或重新打开），丢弃迟到的结果
+
+    --m_vectorBatch.remaining;
+
+    if (!result.isValid())
+    {
+        ++m_batch.failed;
+        if (m_batch.firstError.isEmpty())
+        {
+            m_batch.firstError = result.error.isEmpty()
+                ? tr("Failed to load vector: %1").arg(QFileInfo(result.filePath).fileName())
+                : result.error;
+        }
+    }
+    else
+    {
         ++m_batch.loaded;
         if (m_batch.primaryPath.isEmpty())
-            m_batch.primaryPath = one->filePath;
+            m_batch.primaryPath = result.data->filePath;
 
-        if (!one->crs.isEmpty())
-            crsSeen.insert(one->crs);
+        if (!result.data->crs.isEmpty())
+            m_vectorBatch.crsSeen.insert(result.data->crs);
 
         // 第一份直接接管（不做无谓的要素复制）
-        if (merged->filePath.isEmpty())
+        if (m_vectorBatch.merged->filePath.isEmpty())
         {
-            merged = std::move(one);
-            continue;
+            m_vectorBatch.merged = std::make_unique<GdalVectorData>(std::move(*result.data));
         }
+        else
+        {
+            GdalVectorData& merged = *m_vectorBatch.merged;
+            const GdalVectorData& one = *result.data;
 
-        // 后续文件：合并包围盒与计数，不同几何类型标记为混合
-        merged->minX = std::min(merged->minX, one->minX);
-        merged->minY = std::min(merged->minY, one->minY);
-        merged->maxX = std::max(merged->maxX, one->maxX);
-        merged->maxY = std::max(merged->maxY, one->maxY);
-        if (merged->geomType != one->geomType)
-            merged->geomType = tr("Mixed");
+            // 后续文件：合并包围盒与计数，不同几何类型标记为混合
+            merged.minX = std::min(merged.minX, one.minX);
+            merged.minY = std::min(merged.minY, one.minY);
+            merged.maxX = std::max(merged.maxX, one.maxX);
+            merged.maxY = std::max(merged.maxY, one.maxY);
+            if (merged.geomType != one.geomType)
+                merged.geomType = tr("Mixed");
 
-        merged->features += one->features;
-        merged->featureCount   += one->featureCount;
-        merged->displayedCount += one->displayedCount;
-        merged->truncated = merged->truncated || one->truncated;
-        merged->layerCount += one->layerCount;
+            merged.features += one.features;
+            merged.featureCount   += one.featureCount;
+            merged.displayedCount += one.displayedCount;
+            merged.truncated = merged.truncated || one.truncated;
+            merged.layerCount += one.layerCount;
+        }
     }
+
+    if (m_vectorBatch.remaining > 0)
+        return;
+
+    finishVectorBatch();
+}
+
+void MainWindow::finishVectorBatch()
+{
+    std::unique_ptr<GdalVectorData> merged = std::move(m_vectorBatch.merged);
+    const QSet<QString> crsSeen = m_vectorBatch.crsSeen;
+    m_vectorBatch = VectorBatch();
 
     if (m_batch.loaded == 0)
     {

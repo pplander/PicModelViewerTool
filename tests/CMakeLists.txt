@@ -27,6 +27,8 @@ add_test(NAME Pipeline COMMAND tst_pipeline)
 qt_add_executable(tst_features tst_features.cpp
     ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 target_link_libraries(tst_features PRIVATE modelviewer_ui Qt6::Test)
+# 用例内直接用 GDAL C++ API 造一张 GeoTIFF（栅格异步加载）
+target_include_directories(tst_features PRIVATE ${GDAL_INCLUDE_DIR})
 add_test(NAME Features COMMAND tst_features)
 set_tests_properties(Features PROPERTIES TIMEOUT 900)
 

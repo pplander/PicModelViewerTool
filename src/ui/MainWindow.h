@@ -7,6 +7,7 @@
 #include <QLabel>
 #include <QAction>
 #include <QActionGroup>
+#include <QSet>
 #include <QStackedWidget>
 #include <QDockWidget>
 #include <QUndoStack>
@@ -16,6 +17,7 @@
 
 #include <memory>
 
+#include "loader/AsyncGdalLoader.h"
 #include "loader/ModelLoader.h"   // ModelLoadResult（异步加载结果）
 
 class OSGWidget;
@@ -100,12 +102,19 @@ private:
     static QStringList normalizeFiles(const QStringList& filePaths);
 
     bool doLoadImage (const QString& filePath);
-    bool doLoadRaster(const QString& filePath);
+
+    // 栅格：GDAL 读取放到后台线程，结果到达后再应用
+    void requestRasterLoad(const QString& filePath);
+    void applyRasterResult(const RasterLoadResult& result);
+    void onRasterReady(const RasterLoadResult& result);
 
     // 打开 / 导入的统一入口：按类别分组后交给对应的批次
     void loadFiles(const QStringList& filePaths, bool append);
     void loadModelBatch(const QStringList& paths, bool append);
     void loadVectorBatch(const QStringList& paths, bool append);
+    // 矢量结果逐个到达时合并，最后一个结果才做界面收尾
+    void onVectorReady(const VectorLoadResult& result);
+    void finishVectorBatch();
     // 最后一个模型结果到达后统一收尾（取景 / 切页 / 统计 / 导航）
     void finishModelBatch();
     void resetLoadBatch();
@@ -171,6 +180,7 @@ private:
     ImageViewerWidget* m_imageViewer = nullptr;
     VectorViewerWidget* m_vectorViewer = nullptr;
     AsyncModelLoader* m_asyncLoader = nullptr;
+    AsyncGdalLoader*  m_asyncGdalLoader = nullptr;
 
     // Owned vector data for the current vector page (kept alive while displayed)
     std::unique_ptr<GdalVectorData> m_currentVectorData;
@@ -312,6 +322,16 @@ private:
         ModelInfo primaryInfo;
     };
     LoadBatch m_batch;
+
+    // 矢量批量加载：多文件要素在回调里合并（合并完成才一次性刷新界面）
+    struct VectorBatch
+    {
+        bool active = false;
+        int  remaining = 0;
+        std::unique_ptr<GdalVectorData> merged;
+        QSet<QString> crsSeen;
+    };
+    VectorBatch m_vectorBatch;
 
     // File navigation state
     QStringList m_dirFiles;       // model files in current directory

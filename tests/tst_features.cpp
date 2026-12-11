@@ -83,6 +83,8 @@
 #include <osgUtil/IntersectionVisitor>
 #include <osgUtil/LineSegmentIntersector>
 
+#include <gdal_priv.h>
+
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -398,6 +400,38 @@ struct RenderHarness
     }
 };
 
+// 用 GDAL 现场造一张 64x48 单波段 GeoTIFF（栅格异步加载用例的输入）
+QString createGeoTiff(const QString& outDir, const QString& name)
+{
+    GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("GTiff");
+    if (!driver)
+        return QString();
+
+    const QByteArray path = QDir(outDir).filePath(name).toUtf8();
+    GDALDataset* ds = driver->Create(path.constData(), 64, 48, 1, GDT_Byte, nullptr);
+    if (!ds)
+        return QString();
+
+    double geoTransform[6] = { 100.0, 0.5, 0.0, 40.0, 0.0, -0.5 };
+    ds->SetGeoTransform(geoTransform);
+
+    unsigned char row[64];
+    for (int y = 0; y < 48; ++y)
+    {
+        for (int x = 0; x < 64; ++x)
+            row[x] = static_cast<unsigned char>((x + y) % 256);
+        if (ds->GetRasterBand(1)->RasterIO(GF_Write, 0, y, 64, 1, row, 64, 1,
+                                           GDT_Byte, 0, 0) != CE_None)
+        {
+            GDALClose(ds);
+            return QString();
+        }
+    }
+
+    GDALClose(ds);
+    return QString::fromUtf8(path);
+}
+
 } // namespace
 
 class FeatureTest : public QObject
@@ -453,6 +487,7 @@ private slots:
     void openMultipleVectorsMerges();
     void openImagesKeepsFirst();
     void onDemandRenderingStopsWhenIdle();
+    void rasterLoadIsAsync();
 
 private:
     QTemporaryDir m_tmp;
@@ -3218,7 +3253,12 @@ void FeatureTest::openMultipleVectorsMerges()
 
         w.openFiles(QStringList{ firstFile, secondFile });
 
-        QCOMPARE(stack->currentIndex(), int(MainWindow::PageVector));
+        // 矢量为异步加载：等待两个文件都读完并合并完成
+        QVERIFY(QTest::qWaitFor([&] {
+            return stack->currentIndex() == int(MainWindow::PageVector)
+                && anyLabelContains(w, QStringLiteral("Features: 4"));
+        }, 20000));
+
         // 两个文件各 2 个点，合并后要素数应为 4
         QStringList labelTexts;
         for (QLabel* label : w.findChildren<QLabel*>())
@@ -3271,6 +3311,7 @@ void FeatureTest::openImagesKeepsFirst()
     QSettings::setDefaultFormat(savedFormat);
 }
 
+// 按需渲染：静态场景停帧，requestRender / 开关切换要能重新驱动循环
 void FeatureTest::onDemandRenderingStopsWhenIdle()
 {
     OSGWidget w;
@@ -3298,6 +3339,40 @@ void FeatureTest::onDemandRenderingStopsWhenIdle()
 
     w.setOnDemandRenderingEnabled(true);
     QVERIFY(QTest::qWaitFor([&w] { return !w.isRenderLoopActive(); }, 5000));
+}
+
+// 栅格加载必须异步：openFiles 立即返回，结果回到事件循环后自动切页并显示
+void FeatureTest::rasterLoadIsAsync()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    const QString tif = createGeoTiff(m_tmp.path(), QStringLiteral("async_raster.tif"));
+    QVERIFY2(!tif.isEmpty(), "failed to create GeoTIFF fixture");
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* viewer = w.findChild<ImageViewerWidget*>();
+    auto* stack  = w.findChild<QStackedWidget*>();
+    QVERIFY(viewer && stack);
+
+    w.openFiles(QStringList{ tif });
+    // 未经过事件循环：结果尚未到达，不能已经切到图片页
+    QVERIFY(stack->currentIndex() != int(MainWindow::PageImage));
+
+    QVERIFY(QTest::qWaitFor([&] {
+        return stack->currentIndex() == int(MainWindow::PageImage);
+    }, 20000));
+    QCOMPARE(viewer->imageWidth(), 64);
+    QCOMPARE(viewer->imageHeight(), 48);
+    QVERIFY(w.windowTitle().contains(QStringLiteral("async_raster.tif")));
+
+    QSettings::setDefaultFormat(savedFormat);
 }
 
 // 把 OSG notify 输出到 stderr，便于测试中定位着色器/FBO 失败。

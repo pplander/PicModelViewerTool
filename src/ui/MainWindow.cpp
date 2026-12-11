@@ -166,6 +166,8 @@ void MainWindow::setupUI()
 
     // 异步模型加载器（后台线程，避免加载大模型时界面卡死）
     m_asyncLoader = new AsyncModelLoader(this);
+    // 异步栅格 / 矢量加载器（GDAL 读取同样不能阻塞界面线程）
+    m_asyncGdalLoader = new AsyncGdalLoader(this);
 
     setupMenuBar();
     setupStatusBar();

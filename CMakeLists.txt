@@ -138,6 +138,7 @@ set(CORE_SOURCES
     src/core/PathUtils.cpp
     src/core/SettingsService.cpp
     src/loader/AssimpToOSGConverter.cpp
+    src/loader/AsyncGdalLoader.cpp
     src/loader/AsyncModelLoader.cpp
     src/loader/GdalRasterLoader.cpp
     src/loader/GdalVectorLoader.cpp
@@ -158,6 +159,7 @@ set(CORE_HEADERS
     src/core/PathUtils.h
     src/core/SettingsService.h
     src/loader/AssimpToOSGConverter.h
+    src/loader/AsyncGdalLoader.h
     src/loader/AsyncModelLoader.h
     src/loader/GdalRasterLoader.h
     src/loader/GdalVectorLoader.h
