@@ -120,6 +120,9 @@ void MainWindow::setupMenuBar()
     m_editMenu = menuBar()->addMenu(tr("&Edit"));
 
     m_undoStack = new QUndoStack(this);
+    // 简化/材质/纹理类命令保存的是整份快照，不限步数会随操作次数线性涨内存；
+    // 上限取用户设置（默认 100），改动后由 Preferences 立即生效
+    m_undoStack->setUndoLimit(SettingsService::undoLimit());
     m_undoAction = m_undoStack->createUndoAction(this, tr("&Undo"));
     m_undoAction->setShortcut(QKeySequence::Undo);
     m_undoAction->setStatusTip(tr("Undo last edit"));

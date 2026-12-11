@@ -728,9 +728,13 @@ void MainWindow::updateRecentFiles()
 
 void MainWindow::addToRecentFiles(const QString& filePath)
 {
+    const int limit = SettingsService::maxRecentFiles();
+    if (limit <= 0)
+        return;   // 用户在偏好设置里关闭了最近文件记录
+
     m_recentFiles.removeAll(filePath);
     m_recentFiles.prepend(filePath);
-    while (m_recentFiles.size() > MAX_RECENT_FILES)
+    while (m_recentFiles.size() > limit)
     {
         m_recentFiles.removeLast();
     }

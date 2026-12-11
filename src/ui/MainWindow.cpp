@@ -149,6 +149,8 @@ void MainWindow::setupUI()
 
     // Create OSG widget
     m_osgWidget = new OSGWidget(this);
+    // 按需渲染：静态场景停帧（可在偏好设置中关闭以回到常驻满帧）
+    m_osgWidget->setOnDemandRenderingEnabled(SettingsService::onDemandRendering());
     m_stackWidget->addWidget(m_osgWidget);
 
     // Create image viewer (raster + image, page 2)

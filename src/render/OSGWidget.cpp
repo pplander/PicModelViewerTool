@@ -138,6 +138,8 @@ int osgKeyFromEvent(const QKeyEvent* event)
 #include <OpenThreads/Thread>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <typeinfo>
 #include <vector>
 
 OSGWidget::OSGWidget(QWidget* parent)
@@ -155,14 +157,155 @@ OSGWidget::OSGWidget(QWidget* parent)
 
     initViewer();
 
-    // Render timer ~60 FPS
+    // 渲染循环：活动时 16ms；场景静默一段时间后自动停表，避免静态场景也
+    // 常驻满帧重绘（笔记本耗电/风扇/独显常亮的主要原因）。
     connect(&m_timer, &QTimer::timeout, this, QOverload<>::of(&OSGWidget::update));
-    m_timer.start(16);
+    m_idleTimer.setSingleShot(true);
+    connect(&m_idleTimer, &QTimer::timeout, this, &OSGWidget::onRenderIdle);
+    ensureRenderLoop();
+}
+
+// ---------------------------------------------------------------------------
+// 按需渲染调度
+// ---------------------------------------------------------------------------
+// 设计：任何会改变画面的入口调用 requestRender()，它先 update() 保证这一帧
+// 一定画出来，再把“静默计时器”推后。静默计时器到期时，只要没有需要持续
+// 出帧的理由（场景动画 / 前处理后处理特效 / 显式 hold），就把 16ms 定时器
+// 停掉；下一次 requestRender() 再把它唤醒。
+
+void OSGWidget::requestRender()
+{
+    update();
+    ensureRenderLoop();
+}
+
+void OSGWidget::holdContinuousRendering(int milliseconds)
+{
+    if (milliseconds <= 0) return;
+    const qint64 remain = m_continuousHold.hasExpired() ? 0 : m_continuousHold.remainingTime();
+    m_continuousHold.setRemainingTime(std::max<qint64>(0, remain) + milliseconds);
+    ensureRenderLoop();
+}
+
+void OSGWidget::ensureRenderLoop()
+{
+    if (!m_timer.isActive())
+        m_timer.start(16);
+
+    // 按需渲染被关闭时保持常驻满帧（旧行为）
+    if (!m_onDemandRendering)
+    {
+        m_idleTimer.stop();
+        return;
+    }
+
+    // 需要连续出帧时不必反复探测；否则安排一次静默检查
+    if (needsContinuousFrames())
+        m_idleTimer.stop();
+    else
+        m_idleTimer.start(500);
+}
+
+void OSGWidget::setOnDemandRenderingEnabled(bool enabled)
+{
+    m_onDemandRendering = enabled;
+    if (enabled)
+    {
+        ensureRenderLoop();
+        return;
+    }
+
+    m_idleTimer.stop();
+    if (!m_timer.isActive())
+        m_timer.start(16);
+    requestRender();
+}
+
+void OSGWidget::onRenderIdle()
+{
+    if (needsContinuousFrames())
+    {
+        m_idleTimer.start(500);
+        return;
+    }
+
+    // 场景已静止：停掉定时器。注意这里不调用 update()，最后一帧已经呈现。
+    m_timer.stop();
+}
+
+bool OSGWidget::needsContinuousFrames() const
+{
+    // 1) 显式要求（相机路径回放等）
+    if (!m_continuousHold.hasExpired() && m_continuousHold.remainingTime() != 0)
+        return true;
+
+    // 2) 场景自带逐帧动画（osgAnimation 的骨骼/形变/动画管理器）
+    if (m_sceneHasAnimation)
+        return true;
+
+    // 3) 前处理/后处理特效：时间 uniform 逐帧推进，停表会冻住动画
+    if (m_preProcessManager && m_preProcessManager->hasEnabledEffects())
+        return true;
+    if (m_postProcess && m_postProcess->hasEnabledEffects())
+        return true;
+
+    return false;
+}
+
+namespace {
+// 识别 osgAnimation 场景：动画管理器以 update callback 形式挂在节点上，
+// 骨骼/形变几何则是 drawable。用 typeid 名字判断，避免为这里的探测引入
+// osgAnimation 头文件依赖（项目其他部分并不直接使用它）。
+class AnimationDetectVisitor : public osg::NodeVisitor
+{
+public:
+    AnimationDetectVisitor()
+        : osg::NodeVisitor(osg::NodeVisitor::TRAVERSE_ALL_CHILDREN) {}
+
+    void apply(osg::Node& node) override
+    {
+        if (found) return;
+        if (node.getUpdateCallback() && isAnimationType(*node.getUpdateCallback()))
+            found = true;
+        traverse(node);
+    }
+
+    void apply(osg::Geode& geode) override
+    {
+        if (found) return;
+        if (geode.getUpdateCallback() && isAnimationType(*geode.getUpdateCallback()))
+            found = true;
+        for (unsigned int i = 0; i < geode.getNumDrawables() && !found; ++i)
+        {
+            if (isAnimationType(*geode.getDrawable(i)))
+                found = true;
+        }
+        traverse(geode);
+    }
+
+    bool found = false;
+
+private:
+    static bool isAnimationType(const osg::Object& object)
+    {
+        const char* name = typeid(object).name();
+        return name && std::strstr(name, "osgAnimation") != nullptr;
+    }
+};
+} // namespace
+
+bool OSGWidget::detectSceneAnimation(osg::Node* node)
+{
+    if (!node) return false;
+    AnimationDetectVisitor visitor;
+    node->accept(visitor);
+    return visitor.found;
 }
 
 OSGWidget::~OSGWidget()
 {
     m_timer.stop();
+    m_idleTimer.stop();
 
     // 显式拆解视图：Viewer / Camera / 嵌入式窗口互相持有引用，若直接交给
     // 成员析构，osgViewer 会在进程退出阶段才释放，届时观察者集合已失效，
@@ -364,8 +507,11 @@ void OSGWidget::setSceneData(osg::Node* node)
     applyTextureMode();
     applyBackfaceMode();
 
+    // 场景自带逐帧动画时不能停表（否则骨骼/形变会冻住）
+    m_sceneHasAnimation = detectSceneAnimation(m_sceneContent.get());
+
     // Restart rendering
-    m_timer.start(16);
+    requestRender();
 
     // Re-attach pre-process if any effect is enabled
     if (m_preProcessManager && m_preProcessManager->hasEnabledEffects()) {
@@ -422,7 +568,11 @@ void OSGWidget::appendSceneData(osg::Node* node)
         updateDisplayMode();
     }
 
-    m_timer.start(16);
+    // 追加的模型可能带 osgAnimation 内容，需要重新判定是否维持连续出帧
+    m_sceneHasAnimation = m_sceneHasAnimation || detectSceneAnimation(node);
+
+    // Restart rendering
+    requestRender();
     emit sceneChanged();
 }
 
@@ -430,7 +580,7 @@ void OSGWidget::setDisplayMode(DisplayMode mode)
 {
     m_displayMode = mode;
     updateDisplayMode();
-    update();
+    requestRender();
     emit displayModeChanged(mode);
 }
 
@@ -592,6 +742,7 @@ void OSGWidget::setBackgroundColor(const osg::Vec4& color)
     {
         m_viewer->getCamera()->setClearColor(color);
     }
+    requestRender();
 }
 
 osg::Vec4 OSGWidget::backgroundColor() const
@@ -616,7 +767,7 @@ void OSGWidget::resetCamera()
     event->setWindowWidth(std::max(1, width()));
     event->setWindowHeight(std::max(1, height()));
     manipulator->home(*event, *m_viewer);
-    update();
+    requestRender();
 }
 
 void OSGWidget::setManipulatorType(ManipulatorType type)
@@ -639,7 +790,7 @@ void OSGWidget::setManipulatorType(ManipulatorType type)
     m_viewer->setCameraManipulator(manipulator, true);
 
     m_manipulatorType = type;
-    update();
+    requestRender();
     emit manipulatorChanged(type);
 }
 
@@ -699,6 +850,8 @@ void OSGWidget::fitToView()
     // 立即应用新视点，下一帧就能看到完整模型
     if (osg::Camera* cam = m_viewer->getCamera())
         cam->setViewMatrix(manipulator->getMatrix());
+
+    requestRender();
 }
 
 void OSGWidget::setLightEnabled(bool enabled)
@@ -710,7 +863,7 @@ void OSGWidget::setLightEnabled(bool enabled)
         ss->setMode(GL_LIGHTING, enabled ? osg::StateAttribute::ON : osg::StateAttribute::OFF);
         ss->setMode(GL_LIGHT0, enabled ? osg::StateAttribute::ON : osg::StateAttribute::OFF);
     }
-    update();
+    requestRender();
     emit lightEnabledChanged(enabled);
 }
 
@@ -718,7 +871,7 @@ void OSGWidget::setTextureEnabled(bool enabled)
 {
     m_textureEnabled = enabled;
     applyTextureMode();
-    update();
+    requestRender();
     emit textureEnabledChanged(enabled);
 }
 
@@ -743,7 +896,7 @@ void OSGWidget::setBackfaceDrawingEnabled(bool enabled)
 {
     m_backfaceDrawingEnabled = enabled;
     applyBackfaceMode();
-    update();
+    requestRender();
     emit backfaceDrawingEnabledChanged(enabled);
 }
 
@@ -778,7 +931,7 @@ void OSGWidget::setOffscreenFramebufferEnabled(bool enabled)
             m_postProcess->detach(m_sceneWrapper.get());
     }
 
-    update();
+    requestRender();
     emit offscreenFramebufferChanged(enabled);
 }
 
@@ -788,6 +941,7 @@ void OSGWidget::setLightPosition(const osg::Vec4& pos)
     {
         m_light->setPosition(pos);
     }
+    requestRender();
 }
 
 osg::Vec4 OSGWidget::lightPosition() const
@@ -798,6 +952,7 @@ osg::Vec4 OSGWidget::lightPosition() const
 void OSGWidget::setAmbientColor(const osg::Vec4& color)
 {
     if (m_light) m_light->setAmbient(color);
+    requestRender();
 }
 
 osg::Vec4 OSGWidget::ambientColor() const
@@ -808,6 +963,7 @@ osg::Vec4 OSGWidget::ambientColor() const
 void OSGWidget::setDiffuseColor(const osg::Vec4& color)
 {
     if (m_light) m_light->setDiffuse(color);
+    requestRender();
 }
 
 osg::Vec4 OSGWidget::diffuseColor() const
@@ -818,6 +974,7 @@ osg::Vec4 OSGWidget::diffuseColor() const
 void OSGWidget::setSpecularColor(const osg::Vec4& color)
 {
     if (m_light) m_light->setSpecular(color);
+    requestRender();
 }
 
 osg::Vec4 OSGWidget::specularColor() const
@@ -834,6 +991,7 @@ void OSGWidget::setTwoSidedLighting(bool enabled)
         ss->setMode(GL_LIGHT_MODEL_TWO_SIDE,
             enabled ? osg::StateAttribute::ON : osg::StateAttribute::OFF);
     }
+    requestRender();
 }
 
 void OSGWidget::initializeGL()
@@ -868,6 +1026,9 @@ void OSGWidget::resizeGL(int width, int height)
     // 后处理离屏纹理尺寸需与窗口像素同步，否则画面会被拉伸/模糊
     if (m_postProcess && m_postProcess->isInitialized())
         m_postProcess->resize(pixelW, pixelH);
+
+    // 窗口尺寸变化后必须重新出帧（定时器可能已因静默而停摆）
+    requestRender();
 }
 
 void OSGWidget::paintGL()
@@ -949,6 +1110,9 @@ void OSGWidget::mousePressEvent(QMouseEvent* event)
     // Track mouse press position for click detection
     m_mousePressPos = event->pos();
     m_mouseDragged = false;
+
+    // 按下后可能马上进入拖拽/惯性旋转，唤醒渲染循环
+    requestRender();
 }
 
 void OSGWidget::mouseReleaseEvent(QMouseEvent* event)
@@ -974,6 +1138,7 @@ void OSGWidget::mouseReleaseEvent(QMouseEvent* event)
         pickNode(static_cast<int>(event->position().x()), static_cast<int>(event->position().y()));
     }
     m_mouseDragged = false;
+    requestRender();
 }
 
 void OSGWidget::mouseMoveEvent(QMouseEvent* event)
@@ -1005,6 +1170,8 @@ void OSGWidget::mouseMoveEvent(QMouseEvent* event)
     if (!m_mouseDragged)
         reportCursorPosition(static_cast<int>(event->position().x()),
                              static_cast<int>(event->position().y()));
+    else
+        requestRender();   // 拖拽中必须持续出帧，否则相机不动
 }
 
 void OSGWidget::wheelEvent(QWheelEvent* event)
@@ -1019,6 +1186,7 @@ void OSGWidget::wheelEvent(QWheelEvent* event)
         m_graphicsWindow->getEventQueue()->mouseScroll(
             delta > 0 ? osgGA::GUIEventAdapter::SCROLL_UP : osgGA::GUIEventAdapter::SCROLL_DOWN);
     }
+    requestRender();
 }
 
 void OSGWidget::mouseDoubleClickEvent(QMouseEvent* event)
@@ -1028,6 +1196,7 @@ void OSGWidget::mouseDoubleClickEvent(QMouseEvent* event)
     {
         pickNode(static_cast<int>(event->position().x()), static_cast<int>(event->position().y()));
     }
+    requestRender();
     // Pass to base for default handling
     QOpenGLWidget::mouseDoubleClickEvent(event);
 }
@@ -1079,6 +1248,10 @@ void OSGWidget::keyPressEvent(QKeyEvent* event)
     {
         m_graphicsWindow->getEventQueue()->keyPress(
             static_cast<osgGA::GUIEventAdapter::KeySymbol>(osgKey));
+        // 交给 OSG handler 的按键可能触发跳帧动画（路径回放/LOD），
+        // 保证渲染循环在这段时间内不会因静默而停掉
+        holdContinuousRendering(15000);
+        requestRender();
         return;
     }
 
@@ -1123,7 +1296,7 @@ void OSGWidget::ensurePostProcessInitialized()
     const int pixelH = std::max(1, static_cast<int>(height() * dpr));
     m_postProcess->setup(m_sceneWrapper.get(), m_sceneContent->asGroup(),
                          m_viewer.get(), pixelW, pixelH);
-    update();
+    requestRender();
 }
 
 void OSGWidget::forcePostProcessRefresh()
@@ -1139,7 +1312,7 @@ void OSGWidget::forcePostProcessRefresh()
         // 全部效果关闭后拆掉 RTT 链，恢复直接渲染（省一次全屏拷贝）
         m_postProcess->detach(m_sceneWrapper.get());
     }
-    update();
+    requestRender();
 }
 
 void OSGWidget::sendOSGKeyEvent(int key)
@@ -1150,6 +1323,11 @@ void OSGWidget::sendOSGKeyEvent(int key)
             static_cast<osgGA::GUIEventAdapter::KeySymbol>(key));
         m_graphicsWindow->getEventQueue()->keyRelease(
             static_cast<osgGA::GUIEventAdapter::KeySymbol>(key));
+
+        // OSG handler 的响应可能跨多帧（相机路径回放、LOD 渐变等），
+        // 它自己不会再产生 Qt 事件，因此给渲染循环一个保持窗口
+        holdContinuousRendering(15000);
+        requestRender();
     }
 }
 
@@ -1286,6 +1464,7 @@ void OSGWidget::selectNode(osg::Node* node)
     {
         highlightNode(node);
     }
+    requestRender();
 }
 
 void OSGWidget::clearSelection()
@@ -1295,6 +1474,7 @@ void OSGWidget::clearSelection()
         unhighlightNode(m_selectedNode.get());
     }
     m_selectedNode = nullptr;
+    requestRender();
 }
 
 void OSGWidget::highlightNode(osg::Node* node)

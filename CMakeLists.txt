@@ -19,7 +19,7 @@ set(CMAKE_AUTOUIC ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-option(MODELVIEWER_BUILD_TESTS "Build unit tests (requires Qt6 Test)" OFF)
+option(MODELVIEWER_BUILD_TESTS "Build unit tests (requires Qt6 Test)" ON)
 option(MODELVIEWER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -142,9 +142,6 @@ set(CORE_SOURCES
     src/loader/GdalRasterLoader.cpp
     src/loader/GdalVectorLoader.cpp
     src/loader/ModelLoader.cpp
-    src/render/OSGWidget.cpp
-    src/render/PostProcessManager.cpp
-    src/render/PreProcessManager.cpp
     src/converter/ConvertWorker.cpp
     src/converter/ImageConverter.cpp
     src/converter/ModelConverter.cpp
@@ -165,15 +162,25 @@ set(CORE_HEADERS
     src/loader/GdalRasterLoader.h
     src/loader/GdalVectorLoader.h
     src/loader/ModelLoader.h
-    src/render/OSGWidget.h
-    src/render/PostProcessManager.h
-    src/render/PreProcessManager.h
     src/converter/ConvertWorker.h
     src/converter/ImageConverter.h
     src/converter/ModelConverter.h
     src/converter/RasterConverter.h
     src/converter/VectorConverter.h
     src/commands/EditCommand.h
+)
+
+# 渲染层：OSG 视口与前后处理，仅依赖 Qt + OSG，不依赖 core/loader
+set(RENDER_SOURCES
+    src/render/OSGWidget.cpp
+    src/render/PostProcessManager.cpp
+    src/render/PreProcessManager.cpp
+)
+
+set(RENDER_HEADERS
+    src/render/OSGWidget.h
+    src/render/PostProcessManager.h
+    src/render/PreProcessManager.h
 )
 
 set(UI_SOURCES
@@ -253,6 +260,33 @@ target_include_directories(modelviewer_core
 )
 
 # ===========================================================================
+# 渲染静态库：与数据加载/业务逻辑解耦，便于单测与后续复用
+# ===========================================================================
+add_library(modelviewer_render STATIC ${RENDER_SOURCES} ${RENDER_HEADERS})
+
+target_include_directories(modelviewer_render
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${OSG_INCLUDE_DIR}
+)
+
+target_link_libraries(modelviewer_render
+    PUBLIC
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Widgets
+        Qt6::OpenGL
+        Qt6::OpenGLWidgets
+    PRIVATE
+        ${OSG_LIBRARY}
+        ${OSGDB_LIBRARY}
+        ${OSGGA_LIBRARY}
+        ${OSGUTIL_LIBRARY}
+        ${OSGVIEWER_LIBRARY}
+        ${OPENTHREADS_LIBRARY}
+)
+
+# ===========================================================================
 # UI 静态库：主程序与自动化测试（tst_features）共用同一套界面代码
 # ===========================================================================
 add_library(modelviewer_ui STATIC ${UI_SOURCES} ${UI_HEADERS})
@@ -260,6 +294,7 @@ add_library(modelviewer_ui STATIC ${UI_SOURCES} ${UI_HEADERS})
 target_link_libraries(modelviewer_ui
     PUBLIC
         modelviewer_core
+        modelviewer_render
     PRIVATE
         Qt6::Svg
         Qt6::Xml
@@ -304,6 +339,28 @@ if(WIN32)
 endif()
 
 qt_add_executable(PicModelViewerTool ${APP_SOURCES} ${QM_FILES})
+
+# 翻译资源嵌入的是源码目录 translations/*.qm（见 resources.qrc）。构建时
+# 由 qt_create_translation 生成到 build/ 目录，过去必须手动 lrelease 才能
+# 让界面文字更新。这里在编译资源之前把新生成的 .qm 同步回源码目录，
+# 使“改 .ts → 直接构建”即可生效。
+if(Qt6LinguistTools_FOUND AND QM_FILES)
+    set(MODELVIEWER_SYNCED_QM "")
+    foreach(_qm ${QM_FILES})
+        get_filename_component(_qm_name "${_qm}" NAME)
+        set(_qm_dest "${CMAKE_CURRENT_SOURCE_DIR}/translations/${_qm_name}")
+        add_custom_command(
+            OUTPUT "${_qm_dest}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_qm}" "${_qm_dest}"
+            DEPENDS "${_qm}"
+            COMMENT "Syncing ${_qm_name} into source translations/"
+            VERBATIM
+        )
+        list(APPEND MODELVIEWER_SYNCED_QM "${_qm_dest}")
+    endforeach()
+    add_custom_target(sync_translations DEPENDS ${MODELVIEWER_SYNCED_QM})
+    add_dependencies(PicModelViewerTool sync_translations)
+endif()
 
 target_link_libraries(PicModelViewerTool PRIVATE modelviewer_ui)
 

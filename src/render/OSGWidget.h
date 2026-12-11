@@ -2,6 +2,7 @@
 
 #include <QOpenGLWidget>
 #include <QTimer>
+#include <QDeadlineTimer>
 #include <QSizePolicy>
 
 #include <memory>
@@ -121,6 +122,17 @@ public:
     // Send a key event to OSG event handlers (ASCII key code)
     void sendOSGKeyEvent(int key);
 
+    // 按需渲染：所有需要重绘的入口统一走这里（内部 = update() + 唤醒渲染循环）。
+    // 场景静止后渲染定时器会自动停下，不再常驻 60fps 空转。
+    void requestRender();
+    // 在一段时间内强制保持连续出帧（毫秒）。用于相机路径回放这类
+    // “自行随时间推进”的 OSG handler：它们不会再次产生 Qt 事件，
+    // 若渲染循环已停摆，视觉上会卡在中途。多次调用按剩余时间累加。
+    void holdContinuousRendering(int milliseconds);
+    // 关闭按需渲染后恢复常驻满帧（排查显示问题时的兼容开关）
+    void setOnDemandRenderingEnabled(bool enabled);
+    bool isRenderLoopActive() const { return m_timer.isActive(); }
+
 signals:
     void sceneChanged();
     void fpsChanged(double fps);
@@ -164,6 +176,14 @@ private:
     void applyTextureMode();
     void applyBackfaceMode();
     void updateFPS();
+
+    // ---- 按需渲染调度 ----
+    void ensureRenderLoop();
+    void onRenderIdle();
+    bool needsContinuousFrames() const;
+    // 场景里是否有需要逐帧更新的内容（osgAnimation 骨骼/形变/动画管理器）
+    static bool detectSceneAnimation(osg::Node* node);
+
     void pickNode(int x, int y);
     void reportCursorPosition(int x, int y);
     // 将控件坐标反投影成世界射线，并从内容根做求交（绕开嵌套相机）
@@ -192,7 +212,11 @@ private:
     QPoint m_mousePressPos;
     bool m_mouseDragged = false;
 
-    QTimer m_timer;
+    QTimer m_timer;       // 活动帧率（16ms）
+    QTimer m_idleTimer;   // 静默检测（单次触发）：到期且无连续渲染需求时停表
+    QDeadlineTimer m_continuousHold;  // holdContinuousRendering 的截止时间
+    bool m_sceneHasAnimation = false;
+    bool m_onDemandRendering = true;
     DisplayMode m_displayMode = Solid;
     ManipulatorType m_manipulatorType = Trackball;
     bool m_lightEnabled = true;

@@ -289,7 +289,6 @@ private:
     // State
     QStringList m_recentFiles;
     QString m_currentFilePath;
-    static const int MAX_RECENT_FILES = 10;
 
     // 批量加载状态：一次打开/导入的多个模型结果逐个到达，
     // 最后一个结果（finished == total）才做界面收尾

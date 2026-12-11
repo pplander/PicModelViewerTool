@@ -452,6 +452,7 @@ private slots:
     void importModelsAppends();
     void openMultipleVectorsMerges();
     void openImagesKeepsFirst();
+    void onDemandRenderingStopsWhenIdle();
 
 private:
     QTemporaryDir m_tmp;
@@ -3268,6 +3269,35 @@ void FeatureTest::openImagesKeepsFirst()
     QVERIFY(w.windowTitle().contains(QStringLiteral("first_10x6.png")));
 
     QSettings::setDefaultFormat(savedFormat);
+}
+
+void FeatureTest::onDemandRenderingStopsWhenIdle()
+{
+    OSGWidget w;
+    w.resize(320, 240);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    root->addChild(makeCubeGeode(true));
+    w.setSceneData(root);
+
+    // 静态场景：超过静默阈值后渲染循环应自动停止
+    QVERIFY(QTest::qWaitFor([&w] { return !w.isRenderLoopActive(); }, 5000));
+
+    // 请求一帧后重新激活
+    w.requestRender();
+    QVERIFY(w.isRenderLoopActive());
+    QVERIFY(QTest::qWaitFor([&w] { return !w.isRenderLoopActive(); }, 5000));
+
+    // 关闭按需渲染时回到常驻循环
+    w.setOnDemandRenderingEnabled(false);
+    w.requestRender();
+    QTest::qWait(800);
+    QVERIFY(w.isRenderLoopActive());
+
+    w.setOnDemandRenderingEnabled(true);
+    QVERIFY(QTest::qWaitFor([&w] { return !w.isRenderLoopActive(); }, 5000));
 }
 
 // 把 OSG notify 输出到 stderr，便于测试中定位着色器/FBO 失败。

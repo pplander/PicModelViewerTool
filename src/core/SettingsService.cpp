@@ -62,6 +62,59 @@ void SettingsService::setTheme(int theme)
     settings.sync();
 }
 
+int SettingsService::undoLimit()
+{
+    const int value = makeSettings().value(key("UndoLimit"), 100).toInt();
+    return qBound(5, value, 1000);
+}
+
+void SettingsService::setUndoLimit(int steps)
+{
+    QSettings settings = makeSettings();
+    settings.setValue(key("UndoLimit"), qBound(5, steps, 1000));
+    settings.sync();
+}
+
+int SettingsService::maxRecentFiles()
+{
+    const int value = makeSettings().value(key("MaxRecentFiles"), 10).toInt();
+    return qBound(0, value, 50);
+}
+
+void SettingsService::setMaxRecentFiles(int count)
+{
+    QSettings settings = makeSettings();
+    settings.setValue(key("MaxRecentFiles"), qBound(0, count, 50));
+    settings.sync();
+}
+
+QString SettingsService::logDirectory()
+{
+    return makeSettings().value(key("LogDirectory")).toString();
+}
+
+void SettingsService::setLogDirectory(const QString& dir)
+{
+    QSettings settings = makeSettings();
+    if (dir.isEmpty())
+        settings.remove(key("LogDirectory"));
+    else
+        settings.setValue(key("LogDirectory"), dir);
+    settings.sync();
+}
+
+bool SettingsService::onDemandRendering()
+{
+    return makeSettings().value(key("OnDemandRendering"), true).toBool();
+}
+
+void SettingsService::setOnDemandRendering(bool enabled)
+{
+    QSettings settings = makeSettings();
+    settings.setValue(key("OnDemandRendering"), enabled);
+    settings.sync();
+}
+
 QString SettingsService::lastDirectory(const QString& kind)
 {
     return makeSettings().value(QStringLiteral("LastDir/") + kind).toString();
