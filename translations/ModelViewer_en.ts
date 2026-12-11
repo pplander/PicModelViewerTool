@@ -297,103 +297,103 @@
     <name>MainWindow</name>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="59"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="471"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="501"/>
         <source>&amp;File</source>
         <translation>&amp;File</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="61"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="480"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="510"/>
         <source>&amp;Open Data...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="152"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="473"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="156"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="503"/>
         <source>&amp;View</source>
         <translation>&amp;View</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="284"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="474"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="300"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="504"/>
         <source>&amp;Tools</source>
         <translation>&amp;Tools</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="292"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="506"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="308"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="536"/>
         <source>Format Conversion...</source>
         <translation>Format Conversion...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="294"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="507"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="310"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="537"/>
         <source>Convert models, images, vectors and rasters between different formats</source>
         <translation>Convert models, images, vectors and rasters between different formats</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="304"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="529"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="322"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="559"/>
         <source>Toggle on-screen statistics display (S), Shift+S prints to console</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="321"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="536"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="342"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="566"/>
         <source>Increase LOD Scale (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="322"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="537"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="344"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="567"/>
         <source>Increase level-of-detail scale (* or +)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="325"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="538"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="347"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="568"/>
         <source>Decrease LOD Scale (/)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="326"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="539"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="349"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="569"/>
         <source>Decrease level-of-detail scale (/ or -)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="332"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="540"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="355"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="570"/>
         <source>Record Camera Path (Z)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="333"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="541"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="357"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="571"/>
         <source>Start / stop recording the camera path (saved to the temp folder)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="336"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="542"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="360"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="572"/>
         <source>Play Camera Path (Shift+Z)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="337"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="543"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="362"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="573"/>
         <source>Play back the last recorded camera path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="341"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="476"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="366"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="506"/>
         <source>&amp;Language</source>
         <translation>&amp;Language</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="383"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="477"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="413"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="507"/>
         <source>&amp;Help</source>
         <translation>&amp;Help</translation>
     </message>
@@ -406,72 +406,72 @@
         <translation type="vanished">Open a model file</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="98"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="488"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="99"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="518"/>
         <source>&amp;Close</source>
         <translation>&amp;Close</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="101"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="489"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="102"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="519"/>
         <source>Close current model</source>
         <translation>Close current model</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="112"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="494"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="113"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="524"/>
         <source>E&amp;xit</source>
         <translation>E&amp;xit</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="115"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="495"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="116"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="525"/>
         <source>Exit application</source>
         <translation>Exit application</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="154"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="439"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="496"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="158"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="469"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="526"/>
         <source>Reset View</source>
         <translation>Reset View</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="157"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="497"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="161"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="527"/>
         <source>Reset camera to default position</source>
         <translation>Reset camera to default position</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="175"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="442"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="566"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="181"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="472"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="596"/>
         <source>Solid</source>
         <translation>Solid</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="183"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="443"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="567"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="189"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="473"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="597"/>
         <source>Wireframe</source>
         <translation>Wireframe</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="190"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="444"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="568"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="196"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="474"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="598"/>
         <source>Points</source>
         <translation>Points</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="197"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="569"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="203"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="599"/>
         <source>Solid + Wireframe</source>
         <translation>Solid + Wireframe</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="169"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="564"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="174"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="594"/>
         <source>Display Mode</source>
         <translation>Display Mode</translation>
     </message>
@@ -484,293 +484,293 @@
         <translation type="vanished">Scene Tree</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="276"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="447"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="501"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="292"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="477"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="531"/>
         <source>Full Screen</source>
         <translation>Full Screen</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="80"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="484"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="81"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="514"/>
         <source>Previous File</source>
         <translation>Previous File</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="64"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="481"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="511"/>
         <source>Open one or more data files (models, vectors or images)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="67"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="482"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="512"/>
         <source>&amp;Import Data...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="70"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="483"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="513"/>
         <source>Append models or vectors to the current view (images cannot be imported)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="83"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="485"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="84"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="515"/>
         <source>Open previous model file in directory</source>
         <translation>Open previous model file in directory</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="88"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="486"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="89"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="516"/>
         <source>Next File</source>
         <translation>Next File</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="91"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="487"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="92"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="517"/>
         <source>Open next model file in directory</source>
         <translation>Open next model file in directory</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="104"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="491"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="105"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="521"/>
         <source>&amp;Export Scene...</source>
         <translation>&amp;Export Scene...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="107"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="492"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="108"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="522"/>
         <source>Export the current scene to a file</source>
         <translation>Export the current scene to a file</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="119"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="472"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="120"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="502"/>
         <source>&amp;Edit</source>
         <translation>&amp;Edit</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="122"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="514"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="123"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="544"/>
         <source>&amp;Undo</source>
         <translation>&amp;Undo</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="124"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="515"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="125"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="545"/>
         <source>Undo last edit</source>
         <translation>Undo last edit</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="128"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="516"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="129"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="546"/>
         <source>&amp;Redo</source>
         <translation>&amp;Redo</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="130"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="517"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="131"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="547"/>
         <source>Redo last undone edit</source>
         <translation>Redo last undone edit</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="136"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="520"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="137"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="550"/>
         <source>Delete Node</source>
         <translation>Delete Node</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="138"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="521"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="140"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="551"/>
         <source>Delete selected node from scene</source>
         <translation>Delete selected node from scene</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="141"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="522"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="143"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="552"/>
         <source>Hide/Show Node</source>
         <translation>Hide/Show Node</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="143"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="523"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="146"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="553"/>
         <source>Toggle visibility of selected node</source>
         <translation>Toggle visibility of selected node</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="146"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="524"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="149"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="554"/>
         <source>Duplicate Node</source>
         <translation>Duplicate Node</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="148"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="525"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="152"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="555"/>
         <source>Duplicate selected node</source>
         <translation>Duplicate selected node</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="162"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="498"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="166"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="528"/>
         <source>Fit View</source>
         <translation>Fit View</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="164"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="499"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="169"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="529"/>
         <source>Fit the model to the view</source>
         <translation>Fit the model to the view</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="180"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="186"/>
         <source>Render models as filled surfaces</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="187"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="193"/>
         <source>Render models as wireframe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="194"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="200"/>
         <source>Render models as points</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="201"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="207"/>
         <source>Render models solid with a wireframe overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="206"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="570"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="212"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="600"/>
         <source>Cycle Display Mode (W)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="208"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="571"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="215"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="601"/>
         <source>Cycle Solid / Wireframe / Points with the W key in the 3D view</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="213"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="546"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="220"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="576"/>
         <source>Camera Manipulator</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="230"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="547"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="240"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="577"/>
         <source>Trackball</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="231"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="548"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="241"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="578"/>
         <source>Flight</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="232"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="549"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="242"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="579"/>
         <source>Drive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="233"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="550"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="243"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="580"/>
         <source>Terrain</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="236"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="552"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="246"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="582"/>
         <source>Render Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="238"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="553"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="249"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="583"/>
         <source>Lighting (L)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="242"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="554"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="254"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="584"/>
         <source>Toggle scene lighting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="245"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="555"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="257"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="585"/>
         <source>Textures (T)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="249"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="556"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="262"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="586"/>
         <source>Toggle model textures</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="252"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="557"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="265"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="587"/>
         <source>Backface Drawing (B)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="256"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="558"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="270"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="588"/>
         <source>Draw both sides of surfaces (off = cull back faces)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="261"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="559"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="275"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="589"/>
         <source>Offscreen Framebuffer (E)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="264"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="560"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="279"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="590"/>
         <source>Render through the offscreen RTT framebuffer instead of drawing directly</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="272"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="500"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="287"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="530"/>
         <source>Panels</source>
         <translation>Panels</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="280"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="502"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="296"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="532"/>
         <source>Toggle full screen mode</source>
         <translation>Toggle full screen mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="286"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="503"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="302"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="533"/>
         <source>Take Screenshot</source>
         <translation>Take Screenshot</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="289"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="504"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="305"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="534"/>
         <source>Save screenshot to file</source>
         <translation>Save screenshot to file</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="301"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="475"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="317"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="505"/>
         <source>OSG &amp;Handlers</source>
         <translation>OSG &amp;Handlers</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="303"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="528"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="320"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="558"/>
         <source>Toggle Stats (S)</source>
         <translation>Toggle Stats (S)</translation>
     </message>
@@ -779,38 +779,38 @@
         <translation type="vanished">Toggle on-screen statistics display</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="307"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="530"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="325"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="560"/>
         <source>Toggle Help (H)</source>
         <translation>Toggle Help (H)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="308"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="531"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="327"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="561"/>
         <source>Toggle on-screen help display</source>
         <translation>Toggle on-screen help display</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="311"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="532"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="330"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="562"/>
         <source>Screen Capture (C)</source>
         <translation>Screen Capture (C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="312"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="533"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="332"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="563"/>
         <source>Capture screenshot via OSG handler</source>
         <translation>Capture screenshot via OSG handler</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="317"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="534"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="337"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="564"/>
         <source>Cycle Threading Model (M)</source>
         <translation>Cycle Threading Model (M)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="318"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="535"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="339"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="565"/>
         <source>Change OSG threading model</source>
         <translation>Change OSG threading model</translation>
     </message>
@@ -839,75 +839,75 @@
         <translation type="vanished">Toggle fullscreen via OSG handler</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="346"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="576"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="371"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="606"/>
         <source>中文</source>
         <translation>Chinese</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="351"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="577"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="376"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="607"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="356"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="478"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="382"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="508"/>
         <source>&amp;Theme</source>
         <translation>&amp;Theme</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="435"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="465"/>
         <source>Open</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="436"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="466"/>
         <source>Import</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="437"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="467"/>
         <source>Previous</source>
         <translation>Previous</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="438"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="468"/>
         <source>Next</source>
         <translation>Next</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="440"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="470"/>
         <source>Undo</source>
         <translation>Undo</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="441"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="471"/>
         <source>Redo</source>
         <translation>Redo</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="445"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="475"/>
         <source>Solid + Wire</source>
         <translation>Solid + Wire</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="446"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="476"/>
         <source>Screenshot</source>
         <translation>Screenshot</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="448"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="478"/>
         <source>Convert</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="449"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="479"/>
         <source>Effects</source>
         <translation>Effects</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="450"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="480"/>
         <source>Filters</source>
         <translation>Filters</translation>
     </message>
@@ -917,14 +917,14 @@
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="216"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="600"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="630"/>
         <location filename="../src/ui/MainWindowNav.cpp" line="91"/>
         <source>X: --  Y: --  Z: --</source>
         <translation>X: --  Y: --  Z: --</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="217"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="601"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="631"/>
         <source>World position under the cursor</source>
         <translation>World position under the cursor</translation>
     </message>
@@ -934,69 +934,69 @@
         <translation> (truncated)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="340"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="594"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="595"/>
+        <location filename="../src/ui/MainWindow.cpp" line="341"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="624"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="625"/>
         <source>History</source>
         <translation>History</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="362"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="597"/>
+        <location filename="../src/ui/MainWindow.cpp" line="363"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="627"/>
         <source>No operations yet</source>
         <translation>No operations yet</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="472"/>
-        <location filename="../src/ui/MainWindow.cpp" line="476"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="361"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="579"/>
+        <location filename="../src/ui/MainWindow.cpp" line="474"/>
+        <location filename="../src/ui/MainWindow.cpp" line="478"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="387"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="609"/>
         <source>Dark</source>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="473"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="367"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="580"/>
+        <location filename="../src/ui/MainWindow.cpp" line="475"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="394"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="610"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="474"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="372"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="581"/>
+        <location filename="../src/ui/MainWindow.cpp" line="476"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="400"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="611"/>
         <source>Nord</source>
         <translation>Nord</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="475"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="377"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="582"/>
+        <location filename="../src/ui/MainWindow.cpp" line="477"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="406"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="612"/>
         <source>Solarized</source>
         <translation>Solarized</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="388"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="509"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="418"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="539"/>
         <source>About</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="390"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="460"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="510"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="420"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="490"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="540"/>
         <source>About PicModelViewer</source>
         <translation>About PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="396"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="426"/>
         <source>Main Toolbar</source>
         <translation>Main Toolbar</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="211"/>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="102"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="585"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="615"/>
         <source>Ready</source>
         <translation>Ready</translation>
     </message>
@@ -1057,7 +1057,7 @@
     <message>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="348"/>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="433"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="586"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="616"/>
         <source>Loaded: %1</source>
         <translation>Loaded: %1</translation>
     </message>
@@ -1210,17 +1210,17 @@
         <translation>Failed to save screenshot</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="461"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="491"/>
         <source>Universal 3D Model Viewer</source>
         <translation>Universal 3D Model Viewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="462"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="492"/>
         <source>Version</source>
         <translation>Version</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="463"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="493"/>
         <source>A universal 3D model viewer based on Qt, OSG and Assimp.</source>
         <translation>A universal 3D model viewer based on Qt, OSG and Assimp.</translation>
     </message>
@@ -1233,7 +1233,7 @@
         <translation type="vanished">Pre-Process Effects</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="510"/>
+        <location filename="../src/ui/MainWindow.cpp" line="512"/>
         <source>Theme: %1</source>
         <translation>Theme: %1</translation>
     </message>
@@ -1244,13 +1244,13 @@
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="73"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="562"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="592"/>
         <source>&amp;Recent Files</source>
         <translation>&amp;Recent Files</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="75"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="563"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="593"/>
         <source>Clear Recent</source>
         <translation>Clear Recent</translation>
     </message>

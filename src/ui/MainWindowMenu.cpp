@@ -73,6 +73,7 @@ void MainWindow::setupMenuBar()
     m_recentFilesMenu = m_fileMenu->addMenu(tr("&Recent Files"));
     setThemedIcon(m_recentFilesMenu, QStringLiteral(":/icons/recent.svg"));
     m_clearRecentAction = new QAction(tr("Clear Recent"), this);
+    setThemedIcon(m_clearRecentAction, QStringLiteral(":/icons/clear-recent.svg"));
     m_recentFilesMenu->addAction(m_clearRecentAction);
 
     m_fileMenu->addSeparator();
@@ -134,16 +135,19 @@ void MainWindow::setupMenuBar()
     m_editMenu->addSeparator();
 
     m_deleteNodeAction = new QAction(tr("Delete Node"), this);
+    setThemedIcon(m_deleteNodeAction, QStringLiteral(":/icons/delete-node.svg"));
     m_deleteNodeAction->setShortcut(QKeySequence::Delete);
     m_deleteNodeAction->setStatusTip(tr("Delete selected node from scene"));
     m_editMenu->addAction(m_deleteNodeAction);
 
     m_hideNodeAction = new QAction(tr("Hide/Show Node"), this);
+    setThemedIcon(m_hideNodeAction, QStringLiteral(":/icons/hide-node.svg"));
     m_hideNodeAction->setShortcut(QKeySequence("Ctrl+H"));
     m_hideNodeAction->setStatusTip(tr("Toggle visibility of selected node"));
     m_editMenu->addAction(m_hideNodeAction);
 
     m_duplicateNodeAction = new QAction(tr("Duplicate Node"), this);
+    setThemedIcon(m_duplicateNodeAction, QStringLiteral(":/icons/duplicate-node.svg"));
     m_duplicateNodeAction->setShortcut(QKeySequence("Ctrl+D"));
     m_duplicateNodeAction->setStatusTip(tr("Duplicate selected node"));
     m_editMenu->addAction(m_duplicateNodeAction);
@@ -160,6 +164,7 @@ void MainWindow::setupMenuBar()
     // OSGWidget::fitToView() 早已实现（加载后自动调用），但此前没有手动入口，
     // 模型被相机裁切时用户只能反复滚轮试探；补一个菜单项与快捷键
     m_fitViewAction = new QAction(tr("Fit View"), this);
+    setThemedIcon(m_fitViewAction, QStringLiteral(":/icons/fit-view.svg"));
     m_fitViewAction->setShortcut(QKeySequence("Ctrl+F"));
     m_fitViewAction->setStatusTip(tr("Fit the model to the view"));
     m_viewMenu->addAction(m_fitViewAction);
@@ -167,6 +172,7 @@ void MainWindow::setupMenuBar()
     m_viewMenu->addSeparator();
 
     m_displayModeMenu = m_viewMenu->addMenu(tr("Display Mode"));
+    setThemedIcon(m_displayModeMenu, QStringLiteral(":/icons/display-mode.svg"));
     m_displayModeGroup = new QActionGroup(this);
     m_displayModeGroup->setExclusive(true);
 
@@ -205,19 +211,23 @@ void MainWindow::setupMenuBar()
 
     m_cycleDisplayModeAction = new QAction(tr("Cycle Display Mode (W)"), this);
     m_cycleDisplayModeAction->setObjectName(QStringLiteral("actCycleDisplayMode"));
+    setThemedIcon(m_cycleDisplayModeAction, QStringLiteral(":/icons/cycle.svg"));
     m_cycleDisplayModeAction->setStatusTip(tr("Cycle Solid / Wireframe / Points with the W key in the 3D view"));
     m_displayModeMenu->addAction(m_cycleDisplayModeAction);
 
     // 相机操纵器：数字键 1-4 与 osgViewer 示例一致。快捷键挂在 OSG 控件上
     // （Qt::WidgetShortcut），因此只在 3D 视图获得焦点时生效。
     m_cameraManipulatorMenu = m_viewMenu->addMenu(tr("Camera Manipulator"));
+    setThemedIcon(m_cameraManipulatorMenu, QStringLiteral(":/icons/camera.svg"));
     m_manipulatorGroup = new QActionGroup(this);
     m_manipulatorGroup->setExclusive(true);
 
     auto addManipulatorAction = [this](const QString& objectName, const QString& text,
-                                       const QString& key, OSGWidget::ManipulatorType type) {
+                                       const QString& key, const QString& iconPath,
+                                       OSGWidget::ManipulatorType type) {
         QAction* action = new QAction(text, m_manipulatorGroup);
         action->setObjectName(objectName);
+        setThemedIcon(action, iconPath);
         action->setCheckable(true);
         action->setChecked(type == OSGWidget::Trackball);
         action->setShortcut(QKeySequence(key));
@@ -227,16 +237,18 @@ void MainWindow::setupMenuBar()
         m_osgWidget->addAction(action);
         return action;
     };
-    m_trackballManipulatorAction = addManipulatorAction(QStringLiteral("actTrackballManipulator"), tr("Trackball"), QStringLiteral("1"), OSGWidget::Trackball);
-    m_flightManipulatorAction    = addManipulatorAction(QStringLiteral("actFlightManipulator"),    tr("Flight"),    QStringLiteral("2"), OSGWidget::Flight);
-    m_driveManipulatorAction     = addManipulatorAction(QStringLiteral("actDriveManipulator"),     tr("Drive"),     QStringLiteral("3"), OSGWidget::Drive);
-    m_terrainManipulatorAction   = addManipulatorAction(QStringLiteral("actTerrainManipulator"),   tr("Terrain"),   QStringLiteral("4"), OSGWidget::Terrain);
+    m_trackballManipulatorAction = addManipulatorAction(QStringLiteral("actTrackballManipulator"), tr("Trackball"), QStringLiteral("1"), QStringLiteral(":/icons/trackball.svg"), OSGWidget::Trackball);
+    m_flightManipulatorAction    = addManipulatorAction(QStringLiteral("actFlightManipulator"),    tr("Flight"),    QStringLiteral("2"), QStringLiteral(":/icons/flight.svg"),    OSGWidget::Flight);
+    m_driveManipulatorAction     = addManipulatorAction(QStringLiteral("actDriveManipulator"),     tr("Drive"),     QStringLiteral("3"), QStringLiteral(":/icons/drive.svg"),     OSGWidget::Drive);
+    m_terrainManipulatorAction   = addManipulatorAction(QStringLiteral("actTerrainManipulator"),   tr("Terrain"),   QStringLiteral("4"), QStringLiteral(":/icons/terrain.svg"),   OSGWidget::Terrain);
 
     // 渲染开关：与键盘 l/t/b/e 共用同一份状态（OSGWidget 发出信号后同步勾选）
     m_renderOptionsMenu = m_viewMenu->addMenu(tr("Render Options"));
+    setThemedIcon(m_renderOptionsMenu, QStringLiteral(":/icons/render-options.svg"));
 
     m_lightingAction = new QAction(tr("Lighting (L)"), this);
     m_lightingAction->setObjectName(QStringLiteral("actLighting"));
+    setThemedIcon(m_lightingAction, QStringLiteral(":/icons/light.svg"));
     m_lightingAction->setCheckable(true);
     m_lightingAction->setChecked(true);
     m_lightingAction->setStatusTip(tr("Toggle scene lighting"));
@@ -244,6 +256,7 @@ void MainWindow::setupMenuBar()
 
     m_texturesAction = new QAction(tr("Textures (T)"), this);
     m_texturesAction->setObjectName(QStringLiteral("actTextures"));
+    setThemedIcon(m_texturesAction, QStringLiteral(":/icons/handler-texture.svg"));
     m_texturesAction->setCheckable(true);
     m_texturesAction->setChecked(true);
     m_texturesAction->setStatusTip(tr("Toggle model textures"));
@@ -251,6 +264,7 @@ void MainWindow::setupMenuBar()
 
     m_backfaceAction = new QAction(tr("Backface Drawing (B)"), this);
     m_backfaceAction->setObjectName(QStringLiteral("actBackfaceDrawing"));
+    setThemedIcon(m_backfaceAction, QStringLiteral(":/icons/backface.svg"));
     m_backfaceAction->setCheckable(true);
     m_backfaceAction->setChecked(true);
     m_backfaceAction->setStatusTip(tr("Draw both sides of surfaces (off = cull back faces)"));
@@ -260,6 +274,7 @@ void MainWindow::setupMenuBar()
 
     m_offscreenFramebufferAction = new QAction(tr("Offscreen Framebuffer (E)"), this);
     m_offscreenFramebufferAction->setObjectName(QStringLiteral("actOffscreenFramebuffer"));
+    setThemedIcon(m_offscreenFramebufferAction, QStringLiteral(":/icons/framebuffer.svg"));
     m_offscreenFramebufferAction->setCheckable(true);
     m_offscreenFramebufferAction->setStatusTip(tr("Render through the offscreen RTT framebuffer instead of drawing directly"));
     m_renderOptionsMenu->addAction(m_offscreenFramebufferAction);
@@ -270,6 +285,7 @@ void MainWindow::setupMenuBar()
     // setupDockWidgets 中填充）。此前 6 个开关平铺在 View 菜单里，
     // 与相机/显示操作混在一起且会随面板增多无限变长。
     m_panelsMenu = m_viewMenu->addMenu(tr("Panels"));
+    setThemedIcon(m_panelsMenu, QStringLiteral(":/icons/panels.svg"));
 
     m_viewMenu->addSeparator();
 
@@ -299,30 +315,37 @@ void MainWindow::setupMenuBar()
     // 给 osgViewer 内置 handler，QAction 若也抢同一个键，会先把事件吃掉，
     // 导致 'S'/'Z'/'<'/'>' 等大小写或符号键永远到不了 handler。
     m_handlerMenu = m_toolsMenu->addMenu(tr("OSG &Handlers"));
+    setThemedIcon(m_handlerMenu, QStringLiteral(":/icons/handlers.svg"));
 
     m_toggleStatsAction = new QAction(tr("Toggle Stats (S)"), this);
+    setThemedIcon(m_toggleStatsAction, QStringLiteral(":/icons/handler-stats.svg"));
     m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display (S), Shift+S prints to console"));
     m_handlerMenu->addAction(m_toggleStatsAction);
 
     m_toggleHelpAction = new QAction(tr("Toggle Help (H)"), this);
+    setThemedIcon(m_toggleHelpAction, QStringLiteral(":/icons/help.svg"));
     m_toggleHelpAction->setStatusTip(tr("Toggle on-screen help display"));
     m_handlerMenu->addAction(m_toggleHelpAction);
 
     m_captureScreenAction = new QAction(tr("Screen Capture (C)"), this);
+    setThemedIcon(m_captureScreenAction, QStringLiteral(":/icons/handler-screencapture.svg"));
     m_captureScreenAction->setStatusTip(tr("Capture screenshot via OSG handler"));
     m_handlerMenu->addAction(m_captureScreenAction);
 
     m_handlerMenu->addSeparator();
 
     m_cycleThreadingAction = new QAction(tr("Cycle Threading Model (M)"), this);
+    setThemedIcon(m_cycleThreadingAction, QStringLiteral(":/icons/handler-threading.svg"));
     m_cycleThreadingAction->setStatusTip(tr("Change OSG threading model"));
     m_handlerMenu->addAction(m_cycleThreadingAction);
 
     m_increaseLODAction = new QAction(tr("Increase LOD Scale (*)"), this);
+    setThemedIcon(m_increaseLODAction, QStringLiteral(":/icons/lod-increase.svg"));
     m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale (* or +)"));
     m_handlerMenu->addAction(m_increaseLODAction);
 
     m_decreaseLODAction = new QAction(tr("Decrease LOD Scale (/)"), this);
+    setThemedIcon(m_decreaseLODAction, QStringLiteral(":/icons/lod-decrease.svg"));
     m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale (/ or -)"));
     m_handlerMenu->addAction(m_decreaseLODAction);
 
@@ -330,25 +353,28 @@ void MainWindow::setupMenuBar()
 
     // 相机路径动画：Z 开始/结束录制，Shift+Z 回放（录到临时目录里的 .path）
     m_recordCameraPathAction = new QAction(tr("Record Camera Path (Z)"), this);
+    setThemedIcon(m_recordCameraPathAction, QStringLiteral(":/icons/record.svg"));
     m_recordCameraPathAction->setStatusTip(tr("Start / stop recording the camera path (saved to the temp folder)"));
     m_handlerMenu->addAction(m_recordCameraPathAction);
 
     m_playCameraPathAction = new QAction(tr("Play Camera Path (Shift+Z)"), this);
+    setThemedIcon(m_playCameraPathAction, QStringLiteral(":/icons/play.svg"));
     m_playCameraPathAction->setStatusTip(tr("Play back the last recorded camera path"));
     m_handlerMenu->addAction(m_playCameraPathAction);
 
     // Language menu (under Help)
     m_languageMenu = new QMenu(tr("&Language"), this);
-    setThemedIcon(m_languageMenu, QStringLiteral(":/icons/light.svg"));
+    setThemedIcon(m_languageMenu, QStringLiteral(":/icons/language.svg"));
     m_languageGroup = new QActionGroup(this);
     m_languageGroup->setExclusive(true);
 
     m_chineseAction = new QAction(tr("\u4e2d\u6587"), m_languageGroup);
-    setThemedIcon(m_chineseAction, QStringLiteral(":/icons/light.svg"));
+    setThemedIcon(m_chineseAction, QStringLiteral(":/icons/lang-zh.svg"));
     m_chineseAction->setCheckable(true);
     m_languageMenu->addAction(m_chineseAction);
 
     m_englishAction = new QAction(tr("English"), m_languageGroup);
+    setThemedIcon(m_englishAction, QStringLiteral(":/icons/lang-en.svg"));
     m_englishAction->setCheckable(true);
     m_languageMenu->addAction(m_englishAction);
 
@@ -359,22 +385,26 @@ void MainWindow::setupMenuBar()
     m_themeGroup->setExclusive(true);
 
     m_darkThemeAction = new QAction(tr("Dark"), m_themeGroup);
+    setThemedIcon(m_darkThemeAction, QStringLiteral(":/icons/theme-dark.svg"));
     m_darkThemeAction->setCheckable(true);
     m_darkThemeAction->setChecked(true);
     m_darkThemeAction->setData(static_cast<int>(Dark));
     m_themeMenu->addAction(m_darkThemeAction);
 
     m_lightThemeAction = new QAction(tr("Light"), m_themeGroup);
+    setThemedIcon(m_lightThemeAction, QStringLiteral(":/icons/light.svg"));
     m_lightThemeAction->setCheckable(true);
     m_lightThemeAction->setData(static_cast<int>(Light));
     m_themeMenu->addAction(m_lightThemeAction);
 
     m_nordThemeAction = new QAction(tr("Nord"), m_themeGroup);
+    setThemedIcon(m_nordThemeAction, QStringLiteral(":/icons/theme-nord.svg"));
     m_nordThemeAction->setCheckable(true);
     m_nordThemeAction->setData(static_cast<int>(Nord));
     m_themeMenu->addAction(m_nordThemeAction);
 
     m_solarizedThemeAction = new QAction(tr("Solarized"), m_themeGroup);
+    setThemedIcon(m_solarizedThemeAction, QStringLiteral(":/icons/theme-solarized.svg"));
     m_solarizedThemeAction->setCheckable(true);
     m_solarizedThemeAction->setData(static_cast<int>(Solarized));
     m_themeMenu->addAction(m_solarizedThemeAction);

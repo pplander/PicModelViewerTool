@@ -303,6 +303,7 @@ void MainWindow::setupDockWidgets()
     m_sceneTreeDock->setObjectName(QStringLiteral("sceneTreeDock"));
     m_sceneTreeDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     setThemedIcon(m_sceneTreeDock, QStringLiteral(":/icons/scene-tree.svg"));
+    setThemedIcon(m_sceneTreeDock->toggleViewAction(), QStringLiteral(":/icons/scene-tree.svg"));
     addDockWidget(Qt::LeftDockWidgetArea, m_sceneTreeDock);
     m_panelsMenu->addAction(m_sceneTreeDock->toggleViewAction());
 
@@ -374,6 +375,7 @@ void MainWindow::setupDockWidgets()
     addDockWidget(Qt::LeftDockWidgetArea, m_historyDock);
     tabifyDockWidget(m_sceneTreeDock, m_historyDock);
     m_panelsMenu->addAction(m_historyDock->toggleViewAction());
+    setThemedIcon(m_historyDock->toggleViewAction(), QStringLiteral(":/icons/history.svg"));
 
     // 停靠面板最小宽度：避免恢复旧布局后右侧面板被挤成一条看不清内容的窄条
     m_sceneTreeDock->setMinimumWidth(200);

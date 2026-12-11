@@ -49,5 +49,34 @@
         <file alias="icons/history.svg">icons/history.svg</file>
         <file alias="icons/undo.svg">icons/undo.svg</file>
         <file alias="icons/redo.svg">icons/redo.svg</file>
+        <file alias="icons/clear-recent.svg">icons/clear-recent.svg</file>
+        <file alias="icons/file.svg">icons/file.svg</file>
+        <file alias="icons/delete-node.svg">icons/delete-node.svg</file>
+        <file alias="icons/hide-node.svg">icons/hide-node.svg</file>
+        <file alias="icons/duplicate-node.svg">icons/duplicate-node.svg</file>
+        <file alias="icons/fit-view.svg">icons/fit-view.svg</file>
+        <file alias="icons/display-mode.svg">icons/display-mode.svg</file>
+        <file alias="icons/cycle.svg">icons/cycle.svg</file>
+        <file alias="icons/camera.svg">icons/camera.svg</file>
+        <file alias="icons/trackball.svg">icons/trackball.svg</file>
+        <file alias="icons/flight.svg">icons/flight.svg</file>
+        <file alias="icons/drive.svg">icons/drive.svg</file>
+        <file alias="icons/terrain.svg">icons/terrain.svg</file>
+        <file alias="icons/render-options.svg">icons/render-options.svg</file>
+        <file alias="icons/backface.svg">icons/backface.svg</file>
+        <file alias="icons/framebuffer.svg">icons/framebuffer.svg</file>
+        <file alias="icons/panels.svg">icons/panels.svg</file>
+        <file alias="icons/handlers.svg">icons/handlers.svg</file>
+        <file alias="icons/help.svg">icons/help.svg</file>
+        <file alias="icons/lod-increase.svg">icons/lod-increase.svg</file>
+        <file alias="icons/lod-decrease.svg">icons/lod-decrease.svg</file>
+        <file alias="icons/record.svg">icons/record.svg</file>
+        <file alias="icons/play.svg">icons/play.svg</file>
+        <file alias="icons/language.svg">icons/language.svg</file>
+        <file alias="icons/lang-zh.svg">icons/lang-zh.svg</file>
+        <file alias="icons/lang-en.svg">icons/lang-en.svg</file>
+        <file alias="icons/theme-dark.svg">icons/theme-dark.svg</file>
+        <file alias="icons/theme-nord.svg">icons/theme-nord.svg</file>
+        <file alias="icons/theme-solarized.svg">icons/theme-solarized.svg</file>
     </qresource>
 </RCC>

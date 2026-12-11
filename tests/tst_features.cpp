@@ -23,6 +23,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QSet>
@@ -443,6 +444,7 @@ private slots:
     void themesAndTranslations();
     void mainWindowDockLayoutRestore();
     void languageSwitchRetranslatesUi();
+    void menuItemsHaveIcons();
     void welcomePageDropOpensFile();
     void viewerKeyboardShortcuts();
     void mainWindowKeyboardMenuSync();
@@ -2721,6 +2723,46 @@ void FeatureTest::languageSwitchRetranslatesUi()
         QVERIFY(infoTree);
         QCOMPARE(infoTree->headerItem()->text(0), QString::fromUtf8("属性"));
     }
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 回归：主菜单及其各级子菜单中的可点击项必须都带图标。
+// 早期版本大量菜单项只有文字没有图标（清除最近、删除/隐藏/复制节点、
+// 适应视图、显示模式、相机操纵器、渲染开关、OSG 处理器、语言与主题等），
+// 新增菜单项漏配图标时这里会直接报出“哪一级菜单 > 哪一项”。
+void FeatureTest::menuItemsHaveIcons()
+{
+    // 隔离 QSettings，避免读到用户真实的窗口布局/最近文件
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    QStringList missing;
+    auto visit = [&missing](auto&& self, QMenu* menu) -> void {
+        for (QAction* action : menu->actions())
+        {
+            if (action->isSeparator() || !action->isEnabled())
+                continue;
+            if (action->icon().isNull())
+                missing << menu->title() + QStringLiteral(" > ") + action->text();
+            if (action->menu())
+                self(self, action->menu());
+        }
+    };
+    // 顶层菜单栏（文件/编辑/视图…）按惯例不显示图标，只检查其下拉内容
+    for (QAction* top : w.menuBar()->actions())
+        if (top->menu())
+            visit(visit, top->menu());
+
+    QVERIFY2(missing.isEmpty(), qPrintable(
+        QStringLiteral("以下菜单项缺少图标:\n") + missing.join(QLatin1Char('\n'))));
 
     QSettings::setDefaultFormat(savedFormat);
 }

@@ -711,6 +711,7 @@ void MainWindow::updateRecentFiles()
         for (const QString& file : m_recentFiles)
         {
             QAction* action = m_recentFilesMenu->addAction(QFileInfo(file).fileName());
+            setThemedIcon(action, QStringLiteral(":/icons/file.svg"));
             action->setToolTip(file);
             action->setData(file);
             connect(action, &QAction::triggered, this, &MainWindow::openRecentFile);
