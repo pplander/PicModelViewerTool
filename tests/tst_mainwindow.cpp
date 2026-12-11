@@ -5,6 +5,16 @@
 // 事件注入与几何构造工具见 FeatureTestSupport.h。
 #include "FeatureTestBase.h"
 
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QSpinBox>
+
+#include "core/SettingsService.h"
+#include "ui/ModelInfoDock.h"
+#include "ui/PreferencesDialog.h"
+#include "ui/ThemeController.h"
+
 class MainWindowFeatureTest : public FeatureTestBase
 {
     Q_OBJECT
@@ -20,12 +30,14 @@ private slots:
     void themesAndTranslations();
     void mainWindowDockLayoutRestore();
     void languageSwitchRetranslatesUi();
+    void infoDockRebuildAfterLanguageSwitch();
     void menuItemsHaveIcons();
     void mainWindowKeyboardMenuSync();
     void openMultipleModels();
     void importModelsAppends();
     void openMultipleVectorsMerges();
     void openImagesKeepsFirst();
+    void preferencesDialogRoundTrip();
 };
 
 // 回归：真实主窗口内切换“启用材质”不得引发栈溢出。
@@ -445,6 +457,70 @@ void MainWindowFeatureTest::languageSwitchRetranslatesUi()
     QSettings::setDefaultFormat(savedFormat);
 }
 
+// 回归：Info 面板在语言切换时依赖“重建函数”重画整棵树。重建函数一开头
+// 就会 clearInfo()，即把自身 m_rebuild 置空；早期实现直接调用 m_rebuild()，
+// 回调对象在执行途中被析构，捕获的 filePath / ModelInfo 随之释放，之后
+// 继续读取即 use-after-free（随机 0xC0000005，栈在 QFileInfo 构造）。
+void MainWindowFeatureTest::infoDockRebuildAfterLanguageSwitch()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    const QString imagePath = QDir(settingsDir.path()).filePath(QStringLiteral("info_rebuild.png"));
+    {
+        QImage img(8, 4, QImage::Format_RGB32);
+        img.fill(Qt::green);
+        QVERIFY(img.save(imagePath));
+    }
+
+    I18nManager::instance().setLanguage(I18nManager::English);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto settle = []() {
+        for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
+    };
+
+    w.loadModel(imagePath);
+    settle();
+
+    auto* infoDock = w.findChild<ModelInfoDock*>();
+    QVERIFY(infoDock);
+    QTreeWidget* tree = infoDock->findChild<QTreeWidget*>();
+    QVERIFY(tree);
+
+    auto treeHasValue = [tree](const QString& value) {
+        for (int g = 0; g < tree->topLevelItemCount(); ++g)
+        {
+            const QTreeWidgetItem* group = tree->topLevelItem(g);
+            for (int r = 0; r < group->childCount(); ++r)
+                if (group->child(r)->text(1) == value) return true;
+        }
+        return false;
+    };
+
+    QVERIFY2(treeHasValue(QStringLiteral("8")), "加载图像后 Info 面板未显示图像宽度");
+    QVERIFY2(treeHasValue(QStringLiteral("4")), "加载图像后 Info 面板未显示图像高度");
+
+    // 往返切换语言：每次都会走 Info 面板的重建路径
+    I18nManager::instance().setLanguage(I18nManager::Chinese);
+    settle();
+    QVERIFY2(treeHasValue(QStringLiteral("8")), "切中文后 Info 面板未能重建图像信息");
+    QCOMPARE(tree->headerItem()->text(0), QString::fromUtf8("属性"));
+
+    I18nManager::instance().setLanguage(I18nManager::English);
+    settle();
+    QVERIFY2(treeHasValue(QStringLiteral("8")), "切回英文后 Info 面板未能重建图像信息");
+    QCOMPARE(tree->headerItem()->text(0), QStringLiteral("Property"));
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
 // 回归：主菜单及其各级子菜单中的可点击项必须都带图标。
 // 早期版本大量菜单项只有文字没有图标（清除最近、删除/隐藏/复制节点、
 // 适应视图、显示模式、相机操纵器、渲染开关、OSG 处理器、语言与主题等），
@@ -803,6 +879,66 @@ void MainWindowFeatureTest::openImagesKeepsFirst()
     QVERIFY(w.windowTitle().contains(QStringLiteral("first_10x6.png")));
 
     QSettings::setDefaultFormat(savedFormat);
+}
+
+// 偏好设置：对话框回显当前设置，接受后写回 SettingsService；
+// 主窗口工具菜单里应有入口且已带图标。
+//
+// 注意：本项目没有可用的 QSettings 隔离手段（setPath 对已构造的服务无效），
+// 用例会读写真实用户配置，因此先记下原值，结束时全部写回。
+void MainWindowFeatureTest::preferencesDialogRoundTrip()
+{
+    const int     originalTheme     = SettingsService::theme();
+    const int     originalUndoLimit = SettingsService::undoLimit();
+    const int     originalMaxRecent = SettingsService::maxRecentFiles();
+    const bool    originalOnDemand  = SettingsService::onDemandRendering();
+    const QString originalLogDir    = SettingsService::logDirectory();
+
+    {
+        PreferencesDialog dialog;
+        auto* themeCombo = dialog.findChild<QComboBox*>(QStringLiteral("cmbPreferencesTheme"));
+        auto* undoSpin   = dialog.findChild<QSpinBox*>(QStringLiteral("spinUndoLimit"));
+        auto* recentSpin = dialog.findChild<QSpinBox*>(QStringLiteral("spinMaxRecentFiles"));
+        auto* onDemand   = dialog.findChild<QCheckBox*>(QStringLiteral("chkOnDemandRendering"));
+        auto* logEdit    = dialog.findChild<QLineEdit*>(QStringLiteral("editLogDirectory"));
+        QVERIFY(themeCombo && undoSpin && recentSpin && onDemand && logEdit);
+
+        // 打开时应回显当前配置
+        QCOMPARE(themeCombo->currentData().toInt(), originalTheme);
+        QCOMPARE(undoSpin->value(), originalUndoLimit);
+        QCOMPARE(recentSpin->value(), originalMaxRecent);
+        QCOMPARE(onDemand->isChecked(), originalOnDemand);
+        QCOMPARE(logEdit->text(), originalLogDir);
+
+        const int nordIndex = themeCombo->findData(int(ThemeController::Nord));
+        QVERIFY(nordIndex >= 0);
+        themeCombo->setCurrentIndex(nordIndex);
+        undoSpin->setValue(42);
+        recentSpin->setValue(3);
+        onDemand->setChecked(false);
+        logEdit->setText(QStringLiteral("D:/modelviewer-logs"));
+        dialog.accept();
+    }
+
+    QCOMPARE(SettingsService::theme(), int(ThemeController::Nord));
+    QCOMPARE(SettingsService::undoLimit(), 42);
+    QCOMPARE(SettingsService::maxRecentFiles(), 3);
+    QCOMPARE(SettingsService::onDemandRendering(), false);
+    QCOMPARE(SettingsService::logDirectory(), QStringLiteral("D:/modelviewer-logs"));
+
+    // 主窗口入口：工具菜单里的 Preferences 动作必须有图标（与菜单风格一致）
+    MainWindow w;
+    auto* prefs = w.findChild<QAction*>(QStringLiteral("actPreferences"));
+    QVERIFY(prefs);
+    QVERIFY(!prefs->text().isEmpty());
+    QVERIFY(!prefs->icon().isNull());
+
+    // 恢复用户原配置
+    SettingsService::setTheme(originalTheme);
+    SettingsService::setUndoLimit(originalUndoLimit);
+    SettingsService::setMaxRecentFiles(originalMaxRecent);
+    SettingsService::setOnDemandRendering(originalOnDemand);
+    SettingsService::setLogDirectory(originalLogDir);
 }
 
 int main(int argc, char** argv)

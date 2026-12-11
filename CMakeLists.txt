@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(PicModelViewerTool
-    VERSION 1.5.0
+    VERSION 1.6.1
     DESCRIPTION "Universal viewer for 3D models, images, rasters and vectors"
     LANGUAGES CXX
 )
@@ -197,6 +197,7 @@ set(UI_SOURCES
     src/ui/MainWindowFileOps.cpp
     src/ui/MainWindowMenu.cpp
     src/ui/MainWindowNav.cpp
+    src/ui/MainWindowRetranslate.cpp
     src/ui/ModelInfoDock.cpp
     src/ui/NodeEditorDock.cpp
     src/ui/editor/MaterialPage.cpp
@@ -207,6 +208,7 @@ set(UI_SOURCES
     src/ui/PostProcessDock.cpp
     src/ui/MaterialPreviewWidget.cpp
     src/ui/PreProcessDock.cpp
+    src/ui/PreferencesDialog.cpp
     src/ui/RecentFiles.cpp
     src/ui/RenderOptionsBinder.cpp
     src/ui/SceneTreeDock.cpp
@@ -232,6 +234,7 @@ set(UI_HEADERS
     src/ui/PostProcessDock.h
     src/ui/MaterialPreviewWidget.h
     src/ui/PreProcessDock.h
+    src/ui/PreferencesDialog.h
     src/ui/RecentFiles.h
     src/ui/RenderOptionsBinder.h
     src/ui/SceneTreeDock.h

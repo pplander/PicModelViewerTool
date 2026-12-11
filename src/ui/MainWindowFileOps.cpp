@@ -59,7 +59,7 @@ void MainWindow::openFile()
     // 多选：模型 / 矢量可一次选多个，图片/栅格只取第一张
     const QStringList paths = QFileDialog::getOpenFileNames(this,
         tr("Open Data"), SettingsService::lastDirectory(QStringLiteral("open")),
-        allSupportedFilter());
+        FormatRegistry::allSupportedFilter());
 
     if (paths.isEmpty())
         return;
@@ -612,42 +612,6 @@ void MainWindow::finishVectorBatch()
         m_silentLoad = false;
         updateFileNavState();
     }
-}
-
-// ===== File type helpers（统一委托 FormatRegistry）=====
-QStringList MainWindow::imageExtensions()
-{
-    return FormatRegistry::importExtensions(FileCategory::Image);
-}
-
-bool MainWindow::isImageExt(const QString& ext)
-{
-    return FormatRegistry::isImage(ext);
-}
-
-bool MainWindow::isRasterExt(const QString& ext)
-{
-    return FormatRegistry::isRaster(ext);
-}
-
-bool MainWindow::isVectorExt(const QString& ext)
-{
-    return FormatRegistry::isVector(ext);
-}
-
-bool MainWindow::isModelExt(const QString& ext)
-{
-    return FormatRegistry::isModel(ext);
-}
-
-QStringList MainWindow::allSupportedExtensions()
-{
-    return FormatRegistry::allExtensions();
-}
-
-QString MainWindow::allSupportedFilter()
-{
-    return FormatRegistry::allSupportedFilter();
 }
 
 void MainWindow::takeScreenshot()

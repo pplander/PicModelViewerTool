@@ -23,6 +23,7 @@ QString           s_filePath;
 QtMessageHandler  s_prevQtHandler   = nullptr;
 bool              s_installed       = false;
 std::atomic<bool> s_fatalOsgIssue{ false };
+Logger::Sink      s_sink;
 
 constexpr qint64 kMaxLogBytes = 8 * 1024 * 1024;
 
@@ -168,8 +169,27 @@ QString Logger::logFilePath()
     return s_filePath;
 }
 
+void Logger::setSink(Sink sink)
+{
+    QMutexLocker lock(&s_mutex);
+    s_sink = std::move(sink);
+}
+
 void Logger::writeLine(const char* level, const QString& message)
 {
+    // 注入的落盘器在锁外调用：它自己也可能写日志（或弹窗），
+    // 持锁回调会直接死锁。
+    Sink sink;
+    {
+        QMutexLocker lock(&s_mutex);
+        sink = s_sink;
+    }
+    if (sink)
+    {
+        sink(QString::fromUtf8(level), message);
+        return;
+    }
+
     QMutexLocker lock(&s_mutex);
 
     if (s_filePath.isEmpty())

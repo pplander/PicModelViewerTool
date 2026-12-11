@@ -300,104 +300,116 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="59"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="501"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="64"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="20"/>
         <source>&amp;File</source>
         <translation>文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="61"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="510"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="66"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="29"/>
         <source>&amp;Open Data...</source>
         <translation>打开数据(&amp;O)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="156"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="503"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="164"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="22"/>
         <source>&amp;View</source>
         <translation>视图(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="300"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="504"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="275"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="23"/>
         <source>&amp;Tools</source>
         <translation>工具(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="308"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="536"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="283"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="55"/>
         <source>Format Conversion...</source>
         <translation>格式转换...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="310"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="537"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="285"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="56"/>
         <source>Convert models, images, vectors and rasters between different formats</source>
         <translation>在不同格式之间转换模型、图片、矢量和栅格数据</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="322"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="559"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="289"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="59"/>
+        <source>Preferences...</source>
+        <translation>偏好设置...</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="294"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="60"/>
+        <source>Configure theme, undo steps, recent files and logging</source>
+        <translation>配置主题、撤销步数、最近文件与日志</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="307"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="82"/>
         <source>Toggle on-screen statistics display (S), Shift+S prints to console</source>
         <translation>开关屏幕统计信息 (S)，Shift+S 输出到控制台</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="342"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="566"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="327"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="89"/>
         <source>Increase LOD Scale (*)</source>
         <translation>增大 LOD 比例 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="344"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="567"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="329"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="90"/>
         <source>Increase level-of-detail scale (* or +)</source>
         <translation>增大细节层次比例（* 或 +）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="347"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="568"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="332"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="91"/>
         <source>Decrease LOD Scale (/)</source>
         <translation>减小 LOD 比例 (/)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="349"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="569"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="334"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="92"/>
         <source>Decrease level-of-detail scale (/ or -)</source>
         <translation>减小细节层次比例（/ 或 -）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="355"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="570"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="340"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="93"/>
         <source>Record Camera Path (Z)</source>
         <translation>记录相机路径 (Z)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="357"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="571"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="342"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="94"/>
         <source>Start / stop recording the camera path (saved to the temp folder)</source>
         <translation>开始 / 停止记录相机路径（保存到临时文件夹）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="360"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="572"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="345"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="95"/>
         <source>Play Camera Path (Shift+Z)</source>
         <translation>播放相机路径 (Shift+Z)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="362"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="573"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="347"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="96"/>
         <source>Play back the last recorded camera path</source>
         <translation>回放最近记录的相机路径</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="366"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="506"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="351"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="25"/>
         <source>&amp;Language</source>
         <translation>语言(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="413"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="507"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="398"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="26"/>
         <source>&amp;Help</source>
         <translation>帮助(&amp;H)</translation>
     </message>
@@ -410,72 +422,72 @@
         <translation type="vanished">打开模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="99"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="518"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="104"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="37"/>
         <source>&amp;Close</source>
         <translation>关闭(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="102"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="519"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="107"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="38"/>
         <source>Close current model</source>
         <translation>关闭当前模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="113"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="524"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="118"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="43"/>
         <source>E&amp;xit</source>
         <translation>退出(&amp;X)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="116"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="525"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="121"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="44"/>
         <source>Exit application</source>
         <translation>退出应用程序</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="158"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="469"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="526"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="166"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="454"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="45"/>
         <source>Reset View</source>
         <translation>重置视图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="161"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="527"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="169"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="46"/>
         <source>Reset camera to default position</source>
         <translation>重置相机到默认位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="181"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="472"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="596"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="189"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="457"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="114"/>
         <source>Solid</source>
         <translation>实体</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="189"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="473"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="597"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="197"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="458"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="115"/>
         <source>Wireframe</source>
         <translation>线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="196"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="474"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="598"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="204"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="459"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="116"/>
         <source>Points</source>
         <translation>点云</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="203"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="599"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="211"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="117"/>
         <source>Solid + Wireframe</source>
         <translation>实体+线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="174"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="594"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="182"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="112"/>
         <source>Display Mode</source>
         <translation>显示模式</translation>
     </message>
@@ -488,15 +500,15 @@
         <translation type="vanished">场景树</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="292"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="477"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="531"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="267"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="462"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="50"/>
         <source>Full Screen</source>
         <translation>全屏</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="81"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="514"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="86"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="33"/>
         <source>Previous File</source>
         <translation>上一个文件</translation>
     </message>
@@ -505,280 +517,262 @@
         <translation type="vanished">打开数据...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="64"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="511"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="69"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="30"/>
         <source>Open one or more data files (models, vectors or images)</source>
         <translation>打开一个或多个数据文件（模型、矢量或图片）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="67"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="512"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="72"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="31"/>
         <source>&amp;Import Data...</source>
         <translation>导入数据(&amp;I)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="70"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="513"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="75"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="32"/>
         <source>Append models or vectors to the current view (images cannot be imported)</source>
         <translation>把模型或矢量追加到当前视图（图片不支持导入）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="84"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="515"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="89"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="34"/>
         <source>Open previous model file in directory</source>
         <translation>打开目录中上一个模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="89"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="516"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="94"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="35"/>
         <source>Next File</source>
         <translation>下一个文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="92"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="517"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="97"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="36"/>
         <source>Open next model file in directory</source>
         <translation>打开目录中下一个模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="105"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="521"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="110"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="40"/>
         <source>&amp;Export Scene...</source>
         <translation>导出场景(&amp;E)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="108"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="522"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="113"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="41"/>
         <source>Export the current scene to a file</source>
         <translation>将当前场景导出为文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="120"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="502"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="125"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="21"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="123"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="544"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="131"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="67"/>
         <source>&amp;Undo</source>
         <translation>撤销(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="125"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="545"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="133"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="68"/>
         <source>Undo last edit</source>
         <translation>撤销上次编辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="129"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="546"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="137"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="69"/>
         <source>&amp;Redo</source>
         <translation>重做(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="131"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="547"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="139"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="70"/>
         <source>Redo last undone edit</source>
         <translation>重做上次撤销的编辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="137"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="550"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="145"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="73"/>
         <source>Delete Node</source>
         <translation>删除节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="140"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="551"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="148"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="74"/>
         <source>Delete selected node from scene</source>
         <translation>从场景中删除选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="143"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="552"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="151"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="75"/>
         <source>Hide/Show Node</source>
         <translation>隐藏/显示节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="146"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="553"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="154"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="76"/>
         <source>Toggle visibility of selected node</source>
         <translation>切换选中节点的可见性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="149"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="554"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="157"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="77"/>
         <source>Duplicate Node</source>
         <translation>复制节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="152"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="555"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="160"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="78"/>
         <source>Duplicate selected node</source>
         <translation>复制选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="166"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="528"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="174"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="47"/>
         <source>Fit View</source>
         <translation>适应视图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="169"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="529"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="177"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="48"/>
         <source>Fit the model to the view</source>
         <translation>让模型自适应视图范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="186"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="194"/>
         <source>Render models as filled surfaces</source>
         <translation>以实体表面渲染模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="193"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="201"/>
         <source>Render models as wireframe</source>
         <translation>以线框渲染模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="200"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="208"/>
         <source>Render models as points</source>
         <translation>以点渲染模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="207"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="215"/>
         <source>Render models solid with a wireframe overlay</source>
         <translation>实体渲染模型并叠加线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="212"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="600"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="220"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="118"/>
         <source>Cycle Display Mode (W)</source>
         <translation>循环切换显示模式 (W)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="215"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="601"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="223"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="119"/>
         <source>Cycle Solid / Wireframe / Points with the W key in the 3D view</source>
         <translation>在三维视图中按 W 键在实体 / 线框 / 点之间循环</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="220"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="576"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="228"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="99"/>
         <source>Camera Manipulator</source>
         <translation>相机操纵器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="240"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="577"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="248"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="100"/>
         <source>Trackball</source>
         <translation>轨迹球</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="241"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="578"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="249"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="101"/>
         <source>Flight</source>
         <translation>飞行</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="242"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="579"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="250"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="102"/>
         <source>Drive</source>
         <translation>驾驶</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="243"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="580"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="251"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="103"/>
         <source>Terrain</source>
         <translation>地形</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="246"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="582"/>
         <source>Render Options</source>
-        <translation>渲染选项</translation>
+        <translation type="vanished">渲染选项</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="249"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="583"/>
         <source>Lighting (L)</source>
-        <translation>光照 (L)</translation>
+        <translation type="vanished">光照 (L)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="254"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="584"/>
         <source>Toggle scene lighting</source>
-        <translation>开关场景光照</translation>
+        <translation type="vanished">开关场景光照</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="257"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="585"/>
         <source>Textures (T)</source>
-        <translation>纹理 (T)</translation>
+        <translation type="vanished">纹理 (T)</translation>
+    </message>
+    <message>
+        <source>Toggle model textures</source>
+        <translation type="vanished">开关模型纹理</translation>
+    </message>
+    <message>
+        <source>Backface Drawing (B)</source>
+        <translation type="vanished">背面绘制 (B)</translation>
+    </message>
+    <message>
+        <source>Draw both sides of surfaces (off = cull back faces)</source>
+        <translation type="vanished">绘制表面正反两面（关闭时剔除背面）</translation>
+    </message>
+    <message>
+        <source>Offscreen Framebuffer (E)</source>
+        <translation type="vanished">离屏帧缓冲 (E)</translation>
+    </message>
+    <message>
+        <source>Render through the offscreen RTT framebuffer instead of drawing directly</source>
+        <translation type="vanished">通过离屏 RTT 帧缓冲渲染，而不是直接绘制到窗口</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="262"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="586"/>
-        <source>Toggle model textures</source>
-        <translation>开关模型纹理</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="265"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="587"/>
-        <source>Backface Drawing (B)</source>
-        <translation>背面绘制 (B)</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="270"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="588"/>
-        <source>Draw both sides of surfaces (off = cull back faces)</source>
-        <translation>绘制表面正反两面（关闭时剔除背面）</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="275"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="589"/>
-        <source>Offscreen Framebuffer (E)</source>
-        <translation>离屏帧缓冲 (E)</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="279"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="590"/>
-        <source>Render through the offscreen RTT framebuffer instead of drawing directly</source>
-        <translation>通过离屏 RTT 帧缓冲渲染，而不是直接绘制到窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="287"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="530"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="49"/>
         <source>Panels</source>
         <translation>面板</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="296"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="532"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="271"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="51"/>
         <source>Toggle full screen mode</source>
         <translation>切换全屏模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="302"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="533"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="277"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="52"/>
         <source>Take Screenshot</source>
         <translation>截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="305"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="534"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="280"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="53"/>
         <source>Save screenshot to file</source>
         <translation>保存截图到文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="317"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="505"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="302"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="24"/>
         <source>OSG &amp;Handlers</source>
         <translation>OSG处理器(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="320"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="558"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="305"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="81"/>
         <source>Toggle Stats (S)</source>
         <translation>切换统计信息 (S)</translation>
     </message>
@@ -787,38 +781,38 @@
         <translation type="vanished">切换屏幕统计信息显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="325"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="560"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="310"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="83"/>
         <source>Toggle Help (H)</source>
         <translation>切换帮助 (H)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="327"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="561"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="312"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="84"/>
         <source>Toggle on-screen help display</source>
         <translation>切换屏幕帮助显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="330"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="562"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="315"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="85"/>
         <source>Screen Capture (C)</source>
         <translation>屏幕截图 (C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="332"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="563"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="317"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="86"/>
         <source>Capture screenshot via OSG handler</source>
         <translation>通过OSG处理器截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="337"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="564"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="322"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="87"/>
         <source>Cycle Threading Model (M)</source>
         <translation>切换线程模型 (M)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="339"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="565"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="324"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="88"/>
         <source>Change OSG threading model</source>
         <translation>更改OSG线程模型</translation>
     </message>
@@ -847,75 +841,75 @@
         <translation type="vanished">通过OSG处理器切换全屏</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="371"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="606"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="356"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="124"/>
         <source>中文</source>
         <translation>中文</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="376"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="607"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="361"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="125"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="382"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="508"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="367"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="27"/>
         <source>&amp;Theme</source>
         <translation>主题(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="465"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="450"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="466"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="451"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="467"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="452"/>
         <source>Previous</source>
         <translation>上一个</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="468"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="453"/>
         <source>Next</source>
         <translation>下一个</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="470"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="455"/>
         <source>Undo</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="471"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="456"/>
         <source>Redo</source>
         <translation>重做</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="475"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="460"/>
         <source>Solid + Wire</source>
         <translation>实体 + 线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="476"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="461"/>
         <source>Screenshot</source>
         <translation>截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="478"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="463"/>
         <source>Convert</source>
         <translation>转换</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="479"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="464"/>
         <source>Effects</source>
         <translation>特效</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="480"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="465"/>
         <source>Filters</source>
         <translation>滤镜</translation>
     </message>
@@ -924,183 +918,183 @@
         <translation type="vanished">后处理滤镜</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="216"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="630"/>
-        <location filename="../src/ui/MainWindowNav.cpp" line="91"/>
+        <location filename="../src/ui/MainWindow.cpp" line="242"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="90"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="148"/>
         <source>X: --  Y: --  Z: --</source>
         <translation>X: --  Y: --  Z: --</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="217"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="631"/>
+        <location filename="../src/ui/MainWindow.cpp" line="243"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="149"/>
         <source>World position under the cursor</source>
         <translation>光标处的世界坐标</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="275"/>
+        <location filename="../src/ui/MainWindow.cpp" line="301"/>
         <source> (truncated)</source>
         <translation>（已截断）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="341"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="624"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="625"/>
+        <location filename="../src/ui/MainWindow.cpp" line="367"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="142"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="143"/>
         <source>History</source>
         <translation>历史记录</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="363"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="627"/>
+        <location filename="../src/ui/MainWindow.cpp" line="389"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="145"/>
         <source>No operations yet</source>
         <translation>暂无操作记录</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="474"/>
         <location filename="../src/ui/MainWindow.cpp" line="478"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="387"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="609"/>
+        <location filename="../src/ui/MainWindow.cpp" line="482"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="372"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="127"/>
         <source>Dark</source>
         <translation>暗色</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="475"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="394"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="610"/>
+        <location filename="../src/ui/MainWindow.cpp" line="479"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="379"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="128"/>
         <source>Light</source>
         <translation>亮色</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="476"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="400"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="611"/>
+        <location filename="../src/ui/MainWindow.cpp" line="480"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="385"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="129"/>
         <source>Nord</source>
         <translation>北欧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="477"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="406"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="612"/>
+        <location filename="../src/ui/MainWindow.cpp" line="481"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="391"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="130"/>
         <source>Solarized</source>
         <translation>日晒</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="418"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="539"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="403"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="62"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="420"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="490"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="540"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="405"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="506"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="63"/>
         <source>About PicModelViewer</source>
         <translation>关于 PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="426"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="411"/>
         <source>Main Toolbar</source>
         <translation>主工具栏</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="211"/>
+        <location filename="../src/ui/MainWindow.cpp" line="237"/>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="102"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="615"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="133"/>
         <source>Ready</source>
         <translation>就绪</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="213"/>
-        <location filename="../src/ui/MainWindow.cpp" line="280"/>
+        <location filename="../src/ui/MainWindow.cpp" line="239"/>
+        <location filename="../src/ui/MainWindow.cpp" line="306"/>
         <source>Vertices: 0</source>
         <translation>顶点数: 0</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="214"/>
-        <location filename="../src/ui/MainWindow.cpp" line="281"/>
+        <location filename="../src/ui/MainWindow.cpp" line="240"/>
+        <location filename="../src/ui/MainWindow.cpp" line="307"/>
         <source>Faces: 0</source>
         <translation>面数: 0</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="246"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="419"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="227"/>
         <source>Loading: %1</source>
         <translation>正在加载：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="318"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="541"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="642"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="298"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="564"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="629"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="356"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="342"/>
         <source>Info</source>
         <translation>信息</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="356"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="342"/>
         <source>Cannot delete the root node.</source>
         <translation>无法删除根节点。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="164"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="166"/>
         <source>Loading...</source>
         <translation>加载中...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="296"/>
         <source>Failed to load: %1</source>
-        <translation>加载失败：%1</translation>
+        <translation type="vanished">加载失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="260"/>
+        <location filename="../src/ui/MainWindow.cpp" line="286"/>
         <source>Vertices: %1</source>
         <translation>顶点数: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="261"/>
+        <location filename="../src/ui/MainWindow.cpp" line="287"/>
         <source>Faces: %1</source>
         <translation>面数: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="348"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="433"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="616"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="328"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="413"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="134"/>
         <source>Loaded: %1</source>
         <translation>已加载：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="409"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="389"/>
         <source>Failed to load image: %1</source>
         <translation>图像加载失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="264"/>
+        <location filename="../src/ui/MainWindow.cpp" line="290"/>
         <source>Image: %1 x %2</source>
         <translation>图像：%1 x %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="444"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="438"/>
         <source>Failed to load raster: %1</source>
         <translation>栅格加载失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="268"/>
+        <location filename="../src/ui/MainWindow.cpp" line="294"/>
         <source>Raster: %1x%2  bands=%3</source>
         <translation>栅格：%1x%2  波段数=%3</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="464"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="468"/>
         <source>Loaded raster: %1</source>
         <translation>已加载栅格：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="494"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="504"/>
         <source>Failed to load vector: %1</source>
         <translation>矢量加载失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="273"/>
+        <location filename="../src/ui/MainWindow.cpp" line="299"/>
         <source>Features: %1%2</source>
         <translation>要素数：%1%2</translation>
     </message>
@@ -1115,81 +1109,81 @@
         <translation>导入数据</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="187"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="189"/>
         <source>Nothing to import: only models and vectors can be imported</source>
         <translation>没有可导入的内容：仅支持导入模型与矢量</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="312"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="535"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="292"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="558"/>
         <source>Failed to load %1 file(s)</source>
         <translation>加载失败：%1 个文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="347"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="327"/>
         <source>Loaded %1 models</source>
         <translation>已加载 %1 个模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="350"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="572"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="330"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="595"/>
         <source>(%1 failed)</source>
         <translation>（%1 个失败）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="380"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="360"/>
         <source>(%1 file(s) skipped)</source>
         <translation>（已忽略 %1 个文件）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="520"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="530"/>
         <source>Mixed</source>
         <translation>混合</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="569"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="592"/>
         <source>Loaded %1 vector files</source>
         <translation>已加载 %1 个矢量文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="570"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="593"/>
         <source>Loaded vector: %1</source>
         <translation>已加载矢量：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="575"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="598"/>
         <source>(different CRS, positions may be misaligned)</source>
         <translation>（坐标系不同，位置可能错位）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="658"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="645"/>
         <source>No model to export</source>
         <translation>没有可导出的模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="669"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="656"/>
         <source>OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)</source>
         <translation>OSG 二进制 (*.osgb);;OSG 文本 (*.osgt);;OSG 原生 (*.osg);;Wavefront OBJ (*.obj);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="671"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="658"/>
         <source>Export Scene</source>
         <translation>导出场景</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="684"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="671"/>
         <source>Export Failed</source>
         <translation>导出失败</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="685"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="672"/>
         <source>Could not write scene to:
 %1</source>
         <translation>无法写入场景：
 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="691"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="678"/>
         <source>Scene exported: %1</source>
         <translation>场景已导出：%1</translation>
     </message>
@@ -1198,37 +1192,37 @@
         <translation type="obsolete">所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="633"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="620"/>
         <source>Save Screenshot</source>
         <translation>保存截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="634"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="621"/>
         <source>PNG Image (*.png);;JPEG Image (*.jpg);;BMP Image (*.bmp)</source>
         <translation>PNG图片 (*.png);;JPEG图片 (*.jpg);;BMP图片 (*.bmp)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="647"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="634"/>
         <source>Screenshot saved: %1</source>
         <translation>截图已保存: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="642"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="629"/>
         <source>Failed to save screenshot</source>
         <translation>截图保存失败</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="491"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="507"/>
         <source>Universal 3D Model Viewer</source>
         <translation>万能3D模型浏览器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="492"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="508"/>
         <source>Version</source>
         <translation>版本</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="493"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="509"/>
         <source>A universal 3D model viewer based on Qt, OSG and Assimp.</source>
         <translation>基于Qt、OSG和Assimp的万能3D模型浏览器。</translation>
     </message>
@@ -1241,31 +1235,30 @@
         <translation type="vanished">前处理特效</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="512"/>
+        <location filename="../src/ui/MainWindow.cpp" line="508"/>
         <source>Theme: %1</source>
         <translation>主题: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="527"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="513"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="73"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="592"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="78"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="110"/>
         <source>&amp;Recent Files</source>
         <translation>最近文件(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="75"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="593"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="80"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="111"/>
         <source>Clear Recent</source>
         <translation>清除最近记录</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="706"/>
         <source>No recent files</source>
-        <translation>无最近文件</translation>
+        <translation type="vanished">无最近文件</translation>
     </message>
 </context>
 <context>
@@ -1380,354 +1373,354 @@
     <name>ModelInfoDock</name>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="15"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="48"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="52"/>
         <source>Info</source>
         <translation>属性</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="23"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="53"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="57"/>
         <source>Property</source>
         <translation>属性</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="23"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="53"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="57"/>
         <source>Value</source>
         <translation>值</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="131"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="217"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="247"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="299"/>
-        <source>File Info</source>
-        <translation>文件信息</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="132"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="218"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="248"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="300"/>
-        <source>File Name</source>
-        <translation>文件名</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="133"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="219"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="249"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="301"/>
-        <source>File Path</source>
-        <translation>文件路径</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="134"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="220"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="250"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="302"/>
-        <source>File Size</source>
-        <translation>文件大小</translation>
     </message>
     <message>
         <location filename="../src/ui/ModelInfoDock.cpp" line="135"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="221"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="251"/>
         <location filename="../src/ui/ModelInfoDock.cpp" line="303"/>
+        <source>File Info</source>
+        <translation>文件信息</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="136"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="222"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="252"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="304"/>
+        <source>File Name</source>
+        <translation>文件名</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="137"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="223"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="253"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="305"/>
+        <source>File Path</source>
+        <translation>文件路径</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="138"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="224"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="254"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="306"/>
+        <source>File Size</source>
+        <translation>文件大小</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="139"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="225"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="255"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="307"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="136"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="252"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="304"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="140"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="256"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="308"/>
         <source>Loader</source>
         <translation>加载器</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="138"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="339"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="142"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="343"/>
         <source>Geometry</source>
         <translation>几何信息</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="139"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="189"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="143"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="193"/>
         <source>Vertices</source>
         <translation>顶点数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="140"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="190"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="144"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="194"/>
         <source>Faces</source>
         <translation>面数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="141"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="145"/>
         <source>Meshes</source>
         <translation>网格数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="142"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="146"/>
         <source>Materials</source>
         <translation>材质数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="143"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="147"/>
         <source>Textures</source>
         <translation>纹理数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="145"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="149"/>
         <source>Bounding Box</source>
         <translation>包围盒</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="146"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="150"/>
         <source>Min</source>
         <translation>最小值</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="150"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="154"/>
         <source>Max</source>
         <translation>最大值</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="154"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="158"/>
         <source>Size</source>
         <translation>尺寸</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="171"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="175"/>
         <source>Selected Node</source>
         <translation>选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="174"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="178"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="178"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="182"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="181"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="185"/>
         <source>Children</source>
         <translation>子节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="183"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="187"/>
         <source>Node Mask</source>
         <translation>节点掩码</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="196"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="200"/>
         <source>BBox Min</source>
         <translation>包围盒最小点</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="198"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="202"/>
         <source>BBox Max</source>
         <translation>包围盒最大点</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="200"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="204"/>
         <source>BBox Size</source>
         <translation>包围盒尺寸</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="223"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="227"/>
         <source>Image</source>
         <translation>图像</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="226"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="255"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="266"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="321"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="230"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="259"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="270"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="325"/>
         <source>Width</source>
         <translation>宽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="227"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="256"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="267"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="322"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="231"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="260"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="271"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="326"/>
         <source>Height</source>
         <translation>高度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="228"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="268"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="232"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="272"/>
         <source>Pixel Format</source>
         <translation>像素格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="229"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="233"/>
         <source>Pixel Size</source>
         <translation>像素大小</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="230"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="269"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="234"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="273"/>
         <source>Image Size</source>
         <translation>图像尺寸</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="234"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="238"/>
         <source>Status</source>
         <translation>状态</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="234"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="238"/>
         <source>(no image)</source>
         <translation>（无图像）</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="254"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="258"/>
         <source>Raster</source>
         <translation>栅格</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="257"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="261"/>
         <source>Bands</source>
         <translation>波段数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="258"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="262"/>
         <source>Data Type</source>
         <translation>数据类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="259"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="263"/>
         <source>Pixel Size X</source>
         <translation>像素大小 X</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="260"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="264"/>
         <source>Pixel Size Y</source>
         <translation>像素大小 Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="261"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="314"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="265"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="318"/>
         <source>CRS</source>
         <translation>坐标参考系</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="261"/>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="314"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="265"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="318"/>
         <source>(none)</source>
         <translation>（无）</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="265"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="269"/>
         <source>Display</source>
         <translation>显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="306"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="310"/>
         <source>Vector</source>
         <translation>矢量</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="307"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="311"/>
         <source>Geometry Type</source>
         <translation>几何类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="308"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="312"/>
         <source>Layer Count</source>
         <translation>图层数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="309"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="313"/>
         <source>Feature Count</source>
         <translation>要素数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="310"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="314"/>
         <source>Displayed Count</source>
         <translation>显示数量</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="312"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="316"/>
         <source>%1 (truncated)</source>
         <translation>%1（已截断）</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="316"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="320"/>
         <source>Extent</source>
         <translation>范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="317"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="321"/>
         <source>Min X</source>
         <translation>最小 X</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="318"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="322"/>
         <source>Min Y</source>
         <translation>最小 Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="319"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="323"/>
         <source>Max X</source>
         <translation>最大 X</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="320"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="324"/>
         <source>Max Y</source>
         <translation>最大 Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="332"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="336"/>
         <source>Selected Feature</source>
         <translation>选中的要素</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="334"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="338"/>
         <source>FID</source>
         <translation>要素 ID</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="335"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="339"/>
         <source>(unknown)</source>
         <translation>（未知）</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="337"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="341"/>
         <source>Layer</source>
         <translation>图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="343"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="347"/>
         <source>Coord</source>
         <translation>坐标</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="350"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="354"/>
         <source>Rings</source>
         <translation>环数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="351"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="355"/>
         <source>Points</source>
         <translation>点</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="356"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="360"/>
         <source>Attributes</source>
         <translation>属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="188"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="192"/>
         <source>Drawables</source>
         <translation>绘制体</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelInfoDock.cpp" line="175"/>
+        <location filename="../src/ui/ModelInfoDock.cpp" line="179"/>
         <source>(unnamed)</source>
         <translation>(未命名)</translation>
     </message>
@@ -1758,816 +1751,803 @@
 <context>
     <name>NodeEditorDock</name>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="55"/>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="147"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="31"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="135"/>
         <source>Node Editor</source>
         <translation>模型编辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="131"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="119"/>
         <source>Transform</source>
         <translation>变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="132"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="120"/>
         <source>Material</source>
         <translation>材质</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="133"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="121"/>
         <source>Texture</source>
         <translation>纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="135"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="123"/>
         <source>Scene</source>
         <translation>场景</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="268"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="237"/>
         <source>(unnamed)</source>
         <translation>(未命名)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="269"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="238"/>
         <source>Edit target: %1 (%2)</source>
         <translation>编辑目标：%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="274"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="243"/>
         <source>No node selected — select a node in the tree or 3D view to enable editing.</source>
         <translation>未选中节点 — 请在场景树或 3D 视图中选择节点以启用编辑。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="61"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="65"/>
         <source>Cannot edit transform of the scene root node.</source>
         <translation>无法编辑场景根节点的变换。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="85"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="89"/>
         <source>Position</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="97"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="101"/>
         <source>Rotation (H/P/R)</source>
         <translation>旋转 (H/P/R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="109"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="113"/>
         <source>Scale</source>
         <translation>缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="111"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="115"/>
         <source>Uniform Scale</source>
         <translation>等比缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="115"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="119"/>
         <source>Reset Transform</source>
         <translation>重置变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTransform.cpp" line="473"/>
+        <location filename="../src/ui/editor/TransformPage.cpp" line="481"/>
         <source>Edit Transform</source>
         <translation>编辑变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="145"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="149"/>
         <source>Enable Material</source>
         <translation>启用材质</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="159"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="164"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="169"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="174"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="163"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="168"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="173"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="178"/>
         <source>Click to Pick</source>
         <translation>点击选择</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="154"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="162"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="158"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="166"/>
         <source>Ambient</source>
         <translation>环境光</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="155"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="167"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="159"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="171"/>
         <source>Diffuse</source>
         <translation>漫反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="156"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="172"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="160"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="176"/>
         <source>Specular</source>
         <translation>镜面反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="153"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="177"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="157"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="181"/>
         <source>Emission</source>
         <translation>自发光</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="184"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="188"/>
         <source>Shininess</source>
         <translation>光泽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="198"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="202"/>
         <source>Alpha</source>
         <translation>透明度</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="152"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="211"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="156"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="215"/>
         <source>Off</source>
         <translation>关</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="134"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="122"/>
         <source>Mesh</source>
         <translation>网格</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="98"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="102"/>
         <source>Material Presets</source>
         <translation>材质预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="104"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="108"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="105"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="109"/>
         <source>Gold</source>
         <translation>金色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="106"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="110"/>
         <source>Silver</source>
         <translation>银色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="107"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="111"/>
         <source>Copper</source>
         <translation>铜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="108"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="112"/>
         <source>Bronze</source>
         <translation>青铜</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="109"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="113"/>
         <source>Chrome</source>
         <translation>铬色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="110"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="114"/>
         <source>Ruby</source>
         <translation>红宝石</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="111"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="115"/>
         <source>Emerald</source>
         <translation>祖母绿</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="112"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="116"/>
         <source>Jade</source>
         <translation>翡翠</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="113"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="117"/>
         <source>Glass</source>
         <translation>玻璃</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="114"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="118"/>
         <source>Plastic Red</source>
         <translation>塑料红</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="115"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="119"/>
         <source>Plastic Green</source>
         <translation>塑料绿</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="116"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="120"/>
         <source>Plastic Blue</source>
         <translation>塑料蓝</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="117"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="121"/>
         <source>Plastic White</source>
         <translation>塑料白</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="118"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="122"/>
         <source>Rubber Black</source>
         <translation>橡胶黑</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="119"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="123"/>
         <source>Rubber Red</source>
         <translation>橡胶红</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="120"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="124"/>
         <source>Ceramic</source>
         <translation>陶瓷</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="121"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="125"/>
         <source>Preset</source>
         <translation>预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="128"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="132"/>
         <source>Scope</source>
         <translation>范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="133"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="137"/>
         <source>This Node Only</source>
         <translation>仅此节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="134"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="138"/>
         <source>Entire Subtree</source>
         <translation>整个子树</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="135"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="139"/>
         <source>Apply To</source>
         <translation>应用范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="141"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="145"/>
         <source>Material Properties</source>
         <translation>材质属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="151"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="155"/>
         <source>Ambient and Diffuse</source>
         <translation>环境光与漫反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="157"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="161"/>
         <source>Color Mode</source>
         <translation>颜色模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="205"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="209"/>
         <source>Transparency</source>
         <translation>透明</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="212"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="216"/>
         <source>Standard Alpha</source>
         <translation>标准透明</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="213"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="217"/>
         <source>Additive</source>
         <translation>叠加</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="214"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="218"/>
         <source>Blend Mode</source>
         <translation>混合模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="216"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="220"/>
         <source>Depth Write</source>
         <translation>深度写入</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="226"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="230"/>
         <source>Rendering Options</source>
         <translation>渲染选项</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="232"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="236"/>
         <source>Back</source>
         <translation>背面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="233"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="237"/>
         <source>Off (Two-Sided)</source>
         <translation>关闭（双面）</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="234"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="238"/>
         <source>Front</source>
         <translation>正面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="235"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="239"/>
         <source>Front and Back</source>
         <translation>正面和背面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="236"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="240"/>
         <source>Cull Face</source>
         <translation>裁剪面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="240"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="244"/>
         <source>Smooth</source>
         <translation>平滑</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="241"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="245"/>
         <source>Flat</source>
         <translation>平面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="242"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="246"/>
         <source>Shade Model</source>
         <translation>着色模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="246"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="250"/>
         <source>Fill</source>
         <translation>填充</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="247"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="251"/>
         <source>Wireframe</source>
         <translation>线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="248"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="252"/>
         <source>Point</source>
         <translation>点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="249"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="253"/>
         <source>Polygon Mode</source>
         <translation>多边形模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="257"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="261"/>
         <source>Line Width</source>
         <translation>线宽</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="265"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="269"/>
         <source>Point Size</source>
         <translation>点大小</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="280"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="284"/>
         <source>F:</source>
         <translation>F:</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="282"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="286"/>
         <source>U:</source>
         <translation>U:</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="284"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="288"/>
         <source>Polygon Offset</source>
         <translation>多边形偏移</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="628"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="636"/>
         <source>Select Color</source>
         <translation>选择颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1123"/>
-        <location filename="../src/ui/NodeEditorDockMaterial.cpp" line="1129"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="1131"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="1137"/>
         <source>Change Material</source>
         <translation>修改材质</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="66"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="70"/>
         <source>Enable Texture</source>
         <translation>启用纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="74"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="78"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="77"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="81"/>
         <source>Texture File</source>
         <translation>纹理文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="84"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="684"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="88"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="686"/>
         <source>No Texture</source>
         <translation>无纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="85"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="89"/>
         <source>Preview</source>
         <translation>预览</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="90"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="97"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="94"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="101"/>
         <source>Repeat</source>
         <translation>重复</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="91"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="98"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="95"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="102"/>
         <source>Clamp to Edge</source>
         <translation>边缘夹紧</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="92"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="99"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="96"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="103"/>
         <source>Mirror Repeat</source>
         <translation>镜像重复</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="93"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="97"/>
         <source>Wrap S</source>
         <translation>S方向包裹</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="100"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="104"/>
         <source>Wrap T</source>
         <translation>T方向包裹</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="105"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="109"/>
         <source>Nearest</source>
         <translation>最近</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="106"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="110"/>
         <source>Linear</source>
         <translation>线性</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="107"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="111"/>
         <source>MipMap (Trilinear)</source>
         <translation>MipMap（三线性）</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="108"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="112"/>
         <source>Filter</source>
         <translation>过滤</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="119"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="123"/>
         <source>U: </source>
         <translation>U：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="126"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="130"/>
         <source>V: </source>
         <translation>V：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="129"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="133"/>
         <source>UV Scale</source>
         <translation>UV 缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="139"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="143"/>
         <source>U+: </source>
         <translation>U+：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="146"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="150"/>
         <source>V+: </source>
         <translation>V+：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="149"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="153"/>
         <source>UV Offset</source>
         <translation>UV 偏移</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="160"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="164"/>
         <source>Remove Texture</source>
         <translation>移除纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="450"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="452"/>
         <source>No UV coordinates on the target geometry (scanned %1). UV scaling has no effect until the model is unwrapped.</source>
         <translation>目标几何体没有 UV 坐标（已扫描 %1 个）。模型展开 UV 之前，UV 缩放不会生效。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="464"/>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="861"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="466"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="863"/>
         <source>Model has no native UV on %1 geometry; planar UVs were auto-generated. Scaling may look stretched on non-planar shapes.</source>
         <translation>模型在 %1 个几何体上没有原生 UV，已自动生成平面 UV。非平面形状上可能出现拉伸。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="673"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="675"/>
         <source>Preview N/A</source>
         <translation>预览不可用</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="677"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="679"/>
         <source>No Preview</source>
         <translation>无预览</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="792"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="794"/>
         <source>Image Files (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;All Files (*)</source>
         <translation>图片文件 (*.png *.jpg *.jpeg *.bmp *.tga *.tiff *.tif *.gif *.psd);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="793"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="795"/>
         <source>Select Texture</source>
         <translation>选择纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="818"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="820"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="818"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="820"/>
         <source>Failed to load texture: %1</source>
         <translation>纹理加载失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockTexture.cpp" line="848"/>
+        <location filename="../src/ui/editor/TexturePage.cpp" line="850"/>
         <source>Change Texture</source>
         <translation type="unfinished">修改纹理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="63"/>
         <source>Light Settings</source>
-        <translation>光照设置</translation>
+        <translation type="vanished">光照设置</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="66"/>
         <source>Enable Lighting</source>
-        <translation>启用光照</translation>
+        <translation type="vanished">启用光照</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="75"/>
         <source>Two-sided Lighting</source>
-        <translation>双面光照</translation>
+        <translation type="vanished">双面光照</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="93"/>
         <source>Select Ambient Color</source>
-        <translation>选择环境光颜色</translation>
+        <translation type="vanished">选择环境光颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="100"/>
         <source>Ambient:</source>
-        <translation>环境光：</translation>
+        <translation type="vanished">环境光：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="108"/>
         <source>Select Diffuse Color</source>
-        <translation>选择漫反射颜色</translation>
+        <translation type="vanished">选择漫反射颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="115"/>
         <source>Diffuse:</source>
-        <translation>漫反射：</translation>
+        <translation type="vanished">漫反射：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="123"/>
         <source>Select Specular Color</source>
-        <translation>选择镜面反射颜色</translation>
+        <translation type="vanished">选择镜面反射颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="130"/>
         <source>Specular:</source>
-        <translation>镜面反射：</translation>
+        <translation type="vanished">镜面反射：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="135"/>
         <source>Light Position</source>
-        <translation>光源位置</translation>
+        <translation type="vanished">光源位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="165"/>
         <source>Background</source>
-        <translation>背景</translation>
+        <translation type="vanished">背景</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="173"/>
         <source>Select Background Color</source>
-        <translation>选择背景颜色</translation>
+        <translation type="vanished">选择背景颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="180"/>
         <source>Color:</source>
-        <translation>颜色：</translation>
+        <translation type="vanished">颜色：</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="439"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="262"/>
         <source>Mesh Statistics</source>
         <translation>网格统计</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="441"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="571"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="264"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="392"/>
         <source>No node selected</source>
         <translation>未选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="447"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="621"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="629"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="708"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="270"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="442"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="450"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="529"/>
         <source>Simplify</source>
         <translation>简化</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="465"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="288"/>
         <source>Target Ratio</source>
         <translation>目标比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="468"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="602"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="291"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="423"/>
         <source>Target: -</source>
         <translation>目标：-</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="502"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="325"/>
         <source>Crease Angle</source>
         <translation>折痕角</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="513"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="336"/>
         <source>Alignment &amp; Cleanup</source>
         <translation>对齐与清理</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="515"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="338"/>
         <source>Alignment moves the selected subtree; cleanup rebuilds its geometry.</source>
         <translation>对齐会移动所选子树，清理会重建其几何体。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="520"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="343"/>
         <source>Center at Origin</source>
         <translation>居中到原点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="524"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="347"/>
         <source>Drop to Ground (Z = 0)</source>
         <translation>落地到地面 (Z = 0)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="528"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="904"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="971"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="975"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="351"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="725"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="792"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="796"/>
         <source>Flip Normals</source>
         <translation>翻转法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="532"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="1058"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="355"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="879"/>
         <source>Merge Coincident Vertices</source>
         <translation>合并重合顶点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="610"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="431"/>
         <source>Target: ~%1 vertices, ~%2 triangles (%3%)</source>
         <translation>目标：约 %1 顶点，约 %2 三角面（%3%）</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="621"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="442"/>
         <source>Ratio is 100%, nothing to simplify.</source>
         <translation>比例为 100%，无需简化。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="646"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="467"/>
         <source>Simplifying geometry...</source>
         <translation>正在简化几何体…</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="741"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="562"/>
         <source>Recomputing normals...</source>
         <translation>正在重建法线…</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="793"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="614"/>
         <source>Processed %1 geometry, welded %2 (vertices: %3 → %4).</source>
         <translation>已处理 %1 个几何体，焊接顶点 %2 个（顶点数：%3 → %4）。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="820"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="828"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="840"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="641"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="649"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="661"/>
         <source>Alignment</source>
         <translation>对齐</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="821"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="642"/>
         <source>The scene root node cannot be moved. Select a child node instead.</source>
         <translation>场景根节点不能移动，请改选其子节点。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="841"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="662"/>
         <source>The selected subtree is already aligned.</source>
         <translation>所选子树已经处于对齐状态。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="855"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="676"/>
         <source>Center Model</source>
         <translation>居中模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="855"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="676"/>
         <source>Drop to Ground</source>
         <translation>落地到地面</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="916"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="737"/>
         <source>Flipping normals...</source>
         <translation>正在翻转法线…</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="989"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="1053"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="1062"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="810"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="874"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="883"/>
         <source>Merge Vertices</source>
         <translation>合并顶点</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="1003"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="824"/>
         <source>Merging vertices...</source>
         <translation>正在合并顶点…</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="1054"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="875"/>
         <source>No coincident vertices were found.</source>
         <translation>未发现重合顶点。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="1063"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="884"/>
         <source>Merged %1 geometry (vertices: %2 → %3).</source>
         <translation>已合并 %1 个几何体（顶点：%2 → %3）。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="473"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="296"/>
         <source>Recompute smooth normals after simplify</source>
         <translation>简化后重新计算平滑法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="477"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="300"/>
         <source>Apply Simplify</source>
         <translation>应用简化</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="484"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="307"/>
         <source>Normals</source>
         <translation>法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="486"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="309"/>
         <source>Recompute smooth per-vertex normals to fix shading artifacts.</source>
         <translation>重新计算逐顶点的平滑法线，用于修复渲染异常。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="507"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="726"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="784"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="788"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="792"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="330"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="547"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="605"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="609"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="613"/>
         <source>Recompute Normals</source>
         <translation>重算法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="586"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="407"/>
         <source>Vertices: %1
 Triangles: %2</source>
         <translation>顶点数：%1
 三角面数：%2</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="629"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="726"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="829"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="904"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="989"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="450"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="547"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="650"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="725"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="810"/>
         <source>Selected node contains no geometry.</source>
         <translation>所选节点不包含几何体。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="708"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="529"/>
         <source>No geometry available to simplify.</source>
         <translation>没有可简化的几何体。</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="784"/>
-        <location filename="../src/ui/NodeEditorDockSceneMesh.cpp" line="971"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="605"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="792"/>
         <source>No geometry available to process.</source>
         <translation>没有可处理的几何体。</translation>
     </message>
@@ -3222,6 +3202,119 @@ Triangles: %2</source>
         <location filename="../src/ui/PreProcessDock.cpp" line="373"/>
         <source>Select Color</source>
         <translation>选择颜色</translation>
+    </message>
+</context>
+<context>
+    <name>PreferencesDialog</name>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="32"/>
+        <source>Preferences</source>
+        <translation>偏好设置</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="38"/>
+        <source>Appearance</source>
+        <translation>外观</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="43"/>
+        <source>Dark</source>
+        <translation>暗色</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="44"/>
+        <source>Light</source>
+        <translation>亮色</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="45"/>
+        <source>Nord</source>
+        <translation>北欧</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="46"/>
+        <source>Solarized</source>
+        <translation>日晒</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="47"/>
+        <source>Theme:</source>
+        <translation>主题：</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="52"/>
+        <source>Editing</source>
+        <translation>编辑</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="59"/>
+        <source>Simplification and material edits store full snapshots; higher values use more memory.</source>
+        <translation>简化与材质编辑保存的是整份快照，数值越大占用内存越多。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="61"/>
+        <source>Undo steps:</source>
+        <translation>撤销步数：</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="66"/>
+        <source>Disabled</source>
+        <translation>已禁用</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="67"/>
+        <source>Recent files:</source>
+        <translation>最近文件数量：</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="72"/>
+        <source>Rendering</source>
+        <translation>渲染</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="75"/>
+        <source>On-demand rendering</source>
+        <translation>按需渲染</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="77"/>
+        <source>Stop the render loop while the scene is idle to save GPU time; turn it off when investigating display issues.</source>
+        <translation>场景静止时停止渲染以节省 GPU；排查显示问题时可以关闭。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="84"/>
+        <source>Logging</source>
+        <translation>日志</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="93"/>
+        <source>Default location (system temp)</source>
+        <translation>默认位置（系统临时目录）</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="97"/>
+        <source>Browse...</source>
+        <translation>浏览...</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="101"/>
+        <source>Log directory:</source>
+        <translation>日志目录：</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="103"/>
+        <source>Log directory changes take effect after restart.</source>
+        <translation>日志目录改动将在下次启动后生效。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="112"/>
+        <source>Restore Defaults</source>
+        <translation>恢复默认值</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/PreferencesDialog.cpp" line="166"/>
+        <source>Select Log Directory</source>
+        <translation>选择日志目录</translation>
     </message>
 </context>
 <context>

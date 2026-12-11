@@ -36,9 +36,13 @@ void ModelInfoDock::changeEvent(QEvent* event)
     if (event && event->type() == QEvent::LanguageChange)
     {
         retranslateUI();
-        // 树内分组名/字段名都是建树时写入的 tr() 结果，必须重建
-        if (m_rebuild)
-            m_rebuild();
+        // 树内分组名/字段名都是建树时写入的 tr() 结果，必须重建。
+        // 注意：重建函数内部首先会 clearInfo()，它会把 m_rebuild 置空——
+        // 若直接调用 m_rebuild()，回调对象会在执行途中被析构，捕获的
+        // filePath / info / observer_ptr 随之释放，后续读取即 use-after-free。
+        // 因此先拷贝一份到局部变量，保证执行期间捕获数据有效。
+        if (auto rebuild = m_rebuild)
+            rebuild();
     }
     QDockWidget::changeEvent(event);
 }

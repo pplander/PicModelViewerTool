@@ -85,15 +85,6 @@ private:
     void importData();
     void closeModel();
 
-    // File type dispatch helpers
-    static QStringList imageExtensions();
-    static QStringList allSupportedExtensions();
-    static QString     allSupportedFilter();
-    static bool isImageExt (const QString& ext);
-    static bool isRasterExt(const QString& ext);
-    static bool isVectorExt(const QString& ext);
-    static bool isModelExt (const QString& ext);
-
     // 拖放：从拖拽数据里收集全部受支持的本地文件（无则忽略本次拖放）
     static QStringList droppedFiles(const QMimeData* mimeData);
     // 去重并转为绝对路径；不过滤扩展名（“所有文件”过滤器的选择会尝试当模型打开）
@@ -137,6 +128,8 @@ private:
     void batchConvert();
     void switchLanguage();
     void showAbout();
+    // 偏好设置：对话框写回 SettingsService，这里负责立即生效的部分
+    void showPreferences();
 
     void prevFile();
     void nextFile();
@@ -208,6 +201,7 @@ private:
     QAction* m_screenshotAction = nullptr;
     QAction* m_exportSceneAction = nullptr;
     QAction* m_batchConvertAction = nullptr;
+    QAction* m_preferencesAction = nullptr;
     QAction* m_aboutAction = nullptr;
     QAction* m_clearRecentAction = nullptr;
     QAction* m_prevFileAction = nullptr;

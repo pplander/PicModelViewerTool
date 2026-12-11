@@ -19,7 +19,7 @@
 #endif
 
 #ifndef MODELVIEWER_VERSION
-#  define MODELVIEWER_VERSION "1.5.0"
+#  define MODELVIEWER_VERSION "1.6.1"
 #endif
 
 int main(int argc, char* argv[])
@@ -50,7 +50,8 @@ int main(int argc, char* argv[])
         app.installEventFilter(new WindowChrome::TitleBarThemeFilter(&app));
 
         // 统一日志：Qt 消息 + OSG notify 落盘，便于事后排查崩溃/加载失败
-        Logger::init();
+        // 目录取用户在偏好设置里指定的值，空则用系统临时目录下的默认位置
+        Logger::init(SettingsService::logDirectory());
 
         // OSG 插件与 GDAL/PROJ 数据目录：均位于可执行文件同级目录
         const QString appDir = QCoreApplication::applicationDirPath();

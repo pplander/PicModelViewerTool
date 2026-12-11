@@ -207,6 +207,9 @@ void MainWindow::setupConnections()
     // Help
     connect(m_aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
 
+    // Preferences
+    connect(m_preferencesAction, &QAction::triggered, this, &MainWindow::showPreferences);
+
     // FPS
     connect(m_osgWidget, &OSGWidget::fpsChanged, [this](double fps) {
         m_fpsLabel->setText(QString("FPS: %1").arg(fps, 0, 'f', 1));
@@ -455,7 +458,7 @@ void MainWindow::scanDirectoryFiles(const QString& filePath)
     QDir dir = fileInfo.absoluteDir();
 
     // Get all supported extensions (models + images + raster + vector)
-    QStringList supportedExts = allSupportedExtensions();
+    QStringList supportedExts = FormatRegistry::allExtensions();
     QStringList nameFilters;
     for (const QString& ext : supportedExts)
     {

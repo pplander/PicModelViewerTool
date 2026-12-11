@@ -1,5 +1,6 @@
-// 菜单栏、工具栏、语言切换与文字重译
-// 由 MainWindow.cpp 按职责拆分（纯成员函数搬迁，无逻辑改动）
+// 菜单栏、工具栏、语言/主题切换与偏好设置入口
+// 由 MainWindow.cpp 按职责拆分（纯成员函数搬迁，无逻辑改动）；
+// 语言切换后的文本重译在 MainWindowRetranslate.cpp。
 
 #include "ui/MainWindow.h"
 #include "render/OSGWidget.h"
@@ -21,6 +22,7 @@
 #include "ui/ThemeController.h"
 #include "ui/RecentFiles.h"
 #include "ui/BatchConvertDialog.h"
+#include "ui/PreferencesDialog.h"
 #include "ui/ImageViewerWidget.h"
 #include "ui/VectorViewerWidget.h"
 #include "loader/GdalRasterLoader.h"
@@ -283,6 +285,16 @@ void MainWindow::setupMenuBar()
     m_batchConvertAction->setStatusTip(tr("Convert models, images, vectors and rasters between different formats"));
     m_toolsMenu->addAction(m_batchConvertAction);
 
+    // 偏好设置：主题 / 撤销上限 / 最近文件 / 按需渲染 / 日志目录集中在此
+    m_preferencesAction = new QAction(tr("Preferences..."), this);
+    m_preferencesAction->setObjectName(QStringLiteral("actPreferences"));
+    ThemeController::setThemedIcon(m_preferencesAction, QStringLiteral(":/icons/preferences.svg"));
+    m_preferencesAction->setShortcut(QKeySequence::Preferences);
+    m_preferencesAction->setMenuRole(QAction::PreferencesRole);
+    m_preferencesAction->setStatusTip(tr("Configure theme, undo steps, recent files and logging"));
+    m_toolsMenu->addSeparator();
+    m_toolsMenu->addAction(m_preferencesAction);
+
     // OSG Handler menu under Tools。
     // 这些菜单项不再声明 Qt 快捷键：按键统一由 OSGWidget::keyPressEvent 转发
     // 给 osgViewer 内置 handler，QAction 若也抢同一个键，会先把事件吃掉，
@@ -458,164 +470,41 @@ void MainWindow::switchLanguage()
     // Handled by action group
 }
 
+void MainWindow::showPreferences()
+{
+    PreferencesDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    // 主题：走 setTheme 才能同步菜单勾选、图标着色与 3D 视口背景
+    setTheme(static_cast<Theme>(dialog.theme()));
+
+    // 撤销上限：QUndoStack 会立即按新上限裁剪历史
+    m_undoStack->setUndoLimit(dialog.undoLimit());
+
+    // 按需渲染：不用重启即可来回切换
+    if (m_osgWidget)
+        m_osgWidget->setOnDemandRenderingEnabled(dialog.onDemandRendering());
+
+    // 最近文件条数：缩小上限时同步裁剪现有列表并落盘
+    if (m_recent)
+    {
+        const int limit = qMax(0, dialog.maxRecentFiles());
+        QStringList files = m_recent->files();
+        if (files.size() > limit)
+            files = files.mid(0, limit);
+        m_recent->setFiles(files);
+        m_recent->rebuildMenu();
+        m_recent->save();
+        if (m_welcomeWidget)
+            m_welcomeWidget->setRecentFiles(files);
+    }
+}
+
 void MainWindow::showAbout()
 {
     QMessageBox::about(this, tr("About PicModelViewer"),
         tr("Universal 3D Model Viewer") + "\n\n" +
         tr("Version") + ": " + QCoreApplication::applicationVersion() + "\n\n" +
         tr("A universal 3D model viewer based on Qt, OSG and Assimp."));
-}
-
-void MainWindow::changeEvent(QEvent* event)
-{
-    if (event->type() == QEvent::LanguageChange)
-    {
-        // Retranslate all UI elements
-        m_fileMenu->setTitle(tr("&File"));
-        m_editMenu->setTitle(tr("&Edit"));
-        m_viewMenu->setTitle(tr("&View"));
-        m_toolsMenu->setTitle(tr("&Tools"));
-        m_handlerMenu->setTitle(tr("OSG &Handlers"));
-        m_languageMenu->setTitle(tr("&Language"));
-        m_helpMenu->setTitle(tr("&Help"));
-        m_themeMenu->setTitle(tr("&Theme"));
-
-        m_openAction->setText(tr("&Open Data..."));
-        m_openAction->setStatusTip(tr("Open one or more data files (models, vectors or images)"));
-        m_importAction->setText(tr("&Import Data..."));
-        m_importAction->setStatusTip(tr("Append models or vectors to the current view (images cannot be imported)"));
-        m_prevFileAction->setText(tr("Previous File"));
-        m_prevFileAction->setStatusTip(tr("Open previous model file in directory"));
-        m_nextFileAction->setText(tr("Next File"));
-        m_nextFileAction->setStatusTip(tr("Open next model file in directory"));
-        m_closeAction->setText(tr("&Close"));
-        m_closeAction->setStatusTip(tr("Close current model"));
-        if (m_exportSceneAction) {
-            m_exportSceneAction->setText(tr("&Export Scene..."));
-            m_exportSceneAction->setStatusTip(tr("Export the current scene to a file"));
-        }
-        m_exitAction->setText(tr("E&xit"));
-        m_exitAction->setStatusTip(tr("Exit application"));
-        m_resetViewAction->setText(tr("Reset View"));
-        m_resetViewAction->setStatusTip(tr("Reset camera to default position"));
-        m_fitViewAction->setText(tr("Fit View"));
-        m_fitViewAction->setStatusTip(tr("Fit the model to the view"));
-        m_panelsMenu->setTitle(tr("Panels"));
-        m_fullScreenAction->setText(tr("Full Screen"));
-        m_fullScreenAction->setStatusTip(tr("Toggle full screen mode"));
-        m_screenshotAction->setText(tr("Take Screenshot"));
-        m_screenshotAction->setStatusTip(tr("Save screenshot to file"));
-        if (m_batchConvertAction) {
-            m_batchConvertAction->setText(tr("Format Conversion..."));
-            m_batchConvertAction->setStatusTip(tr("Convert models, images, vectors and rasters between different formats"));
-        }
-        m_aboutAction->setText(tr("About"));
-        m_aboutAction->setStatusTip(tr("About PicModelViewer"));
-
-        // 撤销/重做动作文本由 QUndoStack 管理，语言切换时需要重置前缀；
-        // 下一次 undo 栈变化会重新拼出“撤销 <命令名>”的完整文本
-        m_undoAction->setText(tr("&Undo"));
-        m_undoAction->setStatusTip(tr("Undo last edit"));
-        m_redoAction->setText(tr("&Redo"));
-        m_redoAction->setStatusTip(tr("Redo last undone edit"));
-
-        // 节点编辑动作
-        m_deleteNodeAction->setText(tr("Delete Node"));
-        m_deleteNodeAction->setStatusTip(tr("Delete selected node from scene"));
-        m_hideNodeAction->setText(tr("Hide/Show Node"));
-        m_hideNodeAction->setStatusTip(tr("Toggle visibility of selected node"));
-        m_duplicateNodeAction->setText(tr("Duplicate Node"));
-        m_duplicateNodeAction->setStatusTip(tr("Duplicate selected node"));
-
-        // OSG Handlers 子菜单
-        m_toggleStatsAction->setText(tr("Toggle Stats (S)"));
-        m_toggleStatsAction->setStatusTip(tr("Toggle on-screen statistics display (S), Shift+S prints to console"));
-        m_toggleHelpAction->setText(tr("Toggle Help (H)"));
-        m_toggleHelpAction->setStatusTip(tr("Toggle on-screen help display"));
-        m_captureScreenAction->setText(tr("Screen Capture (C)"));
-        m_captureScreenAction->setStatusTip(tr("Capture screenshot via OSG handler"));
-        m_cycleThreadingAction->setText(tr("Cycle Threading Model (M)"));
-        m_cycleThreadingAction->setStatusTip(tr("Change OSG threading model"));
-        m_increaseLODAction->setText(tr("Increase LOD Scale (*)"));
-        m_increaseLODAction->setStatusTip(tr("Increase level-of-detail scale (* or +)"));
-        m_decreaseLODAction->setText(tr("Decrease LOD Scale (/)"));
-        m_decreaseLODAction->setStatusTip(tr("Decrease level-of-detail scale (/ or -)"));
-        m_recordCameraPathAction->setText(tr("Record Camera Path (Z)"));
-        m_recordCameraPathAction->setStatusTip(tr("Start / stop recording the camera path (saved to the temp folder)"));
-        m_playCameraPathAction->setText(tr("Play Camera Path (Shift+Z)"));
-        m_playCameraPathAction->setStatusTip(tr("Play back the last recorded camera path"));
-
-        // 相机操纵器子菜单
-        m_cameraManipulatorMenu->setTitle(tr("Camera Manipulator"));
-        m_trackballManipulatorAction->setText(tr("Trackball"));
-        m_flightManipulatorAction->setText(tr("Flight"));
-        m_driveManipulatorAction->setText(tr("Drive"));
-        m_terrainManipulatorAction->setText(tr("Terrain"));
-
-        // 渲染开关子菜单（标题与各项文本由绑定对象统一重译）
-        if (m_renderOptions)
-            m_renderOptions->retranslate();
-
-
-        m_recentFilesMenu->setTitle(tr("&Recent Files"));
-        m_clearRecentAction->setText(tr("Clear Recent"));
-        m_displayModeMenu->setTitle(tr("Display Mode"));
-
-        m_solidAction->setText(tr("Solid"));
-        m_wireframeAction->setText(tr("Wireframe"));
-        m_pointsAction->setText(tr("Points"));
-        m_solidWireframeAction->setText(tr("Solid + Wireframe"));
-        m_cycleDisplayModeAction->setText(tr("Cycle Display Mode (W)"));
-        m_cycleDisplayModeAction->setStatusTip(tr("Cycle Solid / Wireframe / Points with the W key in the 3D view"));
-
-        // 工具栏短标题跟随语言切换
-        updateToolBarTexts();
-
-        m_chineseAction->setText(tr("\u4e2d\u6587"));
-        m_englishAction->setText(tr("English"));
-
-        m_darkThemeAction->setText(tr("Dark"));
-        m_lightThemeAction->setText(tr("Light"));
-        m_nordThemeAction->setText(tr("Nord"));
-        m_solarizedThemeAction->setText(tr("Solarized"));
-
-        m_statusLabel->setText(m_currentFilePath.isEmpty()
-                                   ? tr("Ready")
-                                   : tr("Loaded: %1").arg(QFileInfo(m_currentFilePath).fileName()));
-        updateStatsLabels();
-
-        // Retranslate dock widgets
-        // 各 Dock 在自身 changeEvent 中重译标题与 View 菜单项（使用各自上下文）；
-        // 这里只处理由 MainWindow 创建的普通 Dock
-        if (m_historyDock)
-        {
-            m_historyDock->setWindowTitle(tr("History"));
-            m_historyDock->toggleViewAction()->setText(tr("History"));
-            if (m_historyEmpty)
-                m_historyEmpty->setText(tr("No operations yet"));
-        }
-        if (m_coordLabel) {
-            m_coordLabel->setText(tr("X: --  Y: --  Z: --"));
-            m_coordLabel->setToolTip(tr("World position under the cursor"));
-        }
-
-        // Update recent files menu
-        if (m_recent)
-            m_recent->rebuildMenu();
-
-        // Update file nav label
-        updateFileNavState();
-
-        // Retranslate welcome page
-        if (m_welcomeWidget)
-            m_welcomeWidget->retranslateUI();
-    }
-    QMainWindow::changeEvent(event);
-}
-
-void MainWindow::retranslateUI()
-{
-    // Qt automatically sends LanguageChange event when translator is installed/removed.
-    // The changeEvent handler will process the translation update.
-    // No need to manually send the event again.
 }

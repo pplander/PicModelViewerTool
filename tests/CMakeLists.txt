@@ -15,6 +15,11 @@ qt_add_executable(tst_settingsservice tst_settingsservice.cpp)
 target_link_libraries(tst_settingsservice PRIVATE modelviewer_core Qt6::Test)
 add_test(NAME SettingsService COMMAND tst_settingsservice)
 
+# 日志落盘器注入：不碰真实日志文件即可验证 Sink 行为
+qt_add_executable(tst_logger tst_logger.cpp)
+target_link_libraries(tst_logger PRIVATE modelviewer_core Qt6::Test)
+add_test(NAME Logger COMMAND tst_logger)
+
 # 端到端管线：真实模型/矢量/栅格文件 → 加载器 / 转换器
 qt_add_executable(tst_pipeline tst_pipeline.cpp)
 target_link_libraries(tst_pipeline PRIVATE modelviewer_core Qt6::Test)
@@ -77,7 +82,7 @@ set(_mv_test_env_gui
     "PROJ_DATA=${GDAL_ROOT}/share/proj"
 )
 
-set_tests_properties(FormatRegistry PathUtils SettingsService Pipeline PROPERTIES
+set_tests_properties(FormatRegistry PathUtils SettingsService Logger Pipeline PROPERTIES
     ENVIRONMENT "${_mv_test_env}"
     ENVIRONMENT_MODIFICATION "${_mv_path_mods}"
 )
