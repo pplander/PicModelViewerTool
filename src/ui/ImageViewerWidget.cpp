@@ -39,6 +39,8 @@ void ImageViewerWidget::setupViewer() {
 
     osg::Camera* cam = m_viewer->getCamera();
     cam->setClearColor(osg::Vec4(0.12f, 0.12f, 0.14f, 1.0f));
+    // QOpenGLWidget 渲染目标是 Qt 管理的 FBO，GL_BACK 无效，需指定颜色附件 0。
+    cam->setDrawBuffer(GL_COLOR_ATTACHMENT0);
     cam->setProjectionMatrixAsOrtho2D(0, fbw, 0, fbh);
     cam->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
     cam->setViewMatrix(osg::Matrix::identity());
@@ -61,6 +63,11 @@ void ImageViewerWidget::initializeGL() {
 
 void ImageViewerWidget::paintGL() {
     if (!m_viewer) return;
+
+    // 每帧同步 Qt 懒创建的默认 FBO id，避免 OSG 绑回陈旧 FBO。
+    if (auto* gw = dynamic_cast<osgViewer::GraphicsWindowEmbedded*>(
+            m_viewer->getCamera()->getGraphicsContext()))
+        gw->setDefaultFboId(static_cast<GLuint>(defaultFramebufferObject()));
 
     GLint vp[4] = {0, 0, 1, 1};
     if (auto* ctx = QOpenGLContext::currentContext())

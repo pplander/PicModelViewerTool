@@ -136,6 +136,11 @@ void OSGWidget::initViewer()
     m_viewer->getCamera()->setGraphicsContext(m_graphicsWindow.get());
     m_viewer->getCamera()->setViewport(new osg::Viewport(0, 0, 1, 1));
 
+    // QOpenGLWidget 的渲染目标是 Qt 管理的 FBO 而非原生后缓冲，GL_BACK 在
+    // 该 FBO 上无效（每帧 INVALID_ENUM 导致渲染被丢弃、交互卡死），必须
+    // 显式指定颜色附件 0。
+    m_viewer->getCamera()->setDrawBuffer(GL_COLOR_ATTACHMENT0);
+
     // Default background color
     m_viewer->getCamera()->setClearColor(osg::Vec4(0.2f, 0.2f, 0.25f, 1.0f));
 
@@ -616,6 +621,12 @@ void OSGWidget::paintGL()
 {
     if (m_viewer)
     {
+        // Qt 管理的默认 FBO 是懒创建的，且窗口重建/调整大小时会更换 id：
+        // 必须每帧同步给 OSG，否则离屏渲染结束后 RenderStage 会绑回陈旧的
+        // FBO id（初始为 0），后续渲染全部落到 QOpenGLWidget 之外，画面错乱。
+        if (m_graphicsWindow)
+            m_graphicsWindow->setDefaultFboId(static_cast<GLuint>(defaultFramebufferObject()));
+
         // Ensure the viewport matches the actual widget pixel size
         qreal pixelRatio = devicePixelRatioF();
         int pixelW = static_cast<int>(this->width() * pixelRatio);

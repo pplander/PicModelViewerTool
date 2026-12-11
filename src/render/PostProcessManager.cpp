@@ -6,6 +6,7 @@
 #include <osg/StateAttribute>
 #include <osg/CullSettings>
 #include <osg/Matrix>
+#include <osg/FrameBufferObject>
 
 #include <algorithm>
 
@@ -410,6 +411,9 @@ void PostProcessManager::setup(osg::Group* sceneWrapper, osg::Group* contentToRe
     m_postCamera->setName("PostProcessOverlay");
     m_postCamera->setRenderOrder(osg::Camera::POST_RENDER, 1000);
     m_postCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER);
+    // 渲染目标是 QOpenGLWidget 管理的 FBO，GL_BACK 无效，必须指定颜色附件 0，
+    // 否则全屏 quad 的绘制被丢弃并产生 GL 错误。
+    m_postCamera->setDrawBuffer(GL_COLOR_ATTACHMENT0_EXT);
     m_postCamera->setViewMatrix(osg::Matrix::identity());
     m_postCamera->setProjectionMatrixAsOrtho2D(0.0, 1.0, 0.0, 1.0);
     m_postCamera->setViewport(0, 0, w, h);
