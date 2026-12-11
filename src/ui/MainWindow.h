@@ -19,6 +19,8 @@
 
 #include "loader/AsyncGdalLoader.h"
 #include "loader/ModelLoader.h"   // ModelLoadResult（异步加载结果）
+#include "ui/LoadCoordinator.h"
+#include "ui/ThemeController.h"
 
 class OSGWidget;
 class AsyncModelLoader;
@@ -30,6 +32,8 @@ class PreProcessDock;
 class PostProcessDock;
 class ImageViewerWidget;
 class VectorViewerWidget;
+class RecentFiles;
+class RenderOptionsBinder;
 class QMimeData;
 struct GdalVectorData;
 
@@ -38,14 +42,8 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    enum Theme
-    {
-        Dark = 0,
-        Light,
-        Nord,
-        Solarized
-    };
-    Q_ENUM(Theme)
+    // 主题枚举统一由 ThemeController 提供，避免两处定义逐渐不同步
+    using Theme = ThemeController::Theme;
 
     // 中央堆叠页索引（避免散落的 setCurrentIndex(0/1/2/3) 魔法数字）
     enum PageIndex
@@ -146,25 +144,7 @@ private:
     void scanDirectoryFiles(const QString& filePath);
 
     void setTheme(Theme theme);
-    void loadStyleSheet(const QString& path);
-    QString themeStyleSheetPath(Theme theme) const;
     QString themeName(Theme theme) const;
-    QString themeAccentColor(Theme theme) const;
-    QString themeIconColor(Theme theme) const;
-    void updateWindowIcon();
-    void applyWindowChrome();
-
-    // 主题化图标：记录资源路径后可按主题重着色，切换主题时统一刷新
-    void setThemedIcon(QAction* action, const QString& resourcePath);
-    void setThemedIcon(QMenu* menu, const QString& resourcePath);
-    void setThemedIcon(QDockWidget* dock, const QString& resourcePath);
-    void refreshThemedIcons();
-
-    void updateRecentFiles();
-    void addToRecentFiles(const QString& filePath);
-    void clearRecentFiles();
-    void openRecentFile();
-
     // 状态栏两个统计标签按 m_stats 语义重建（加载时写入，语言切换时重译）
     void updateStatsLabels();
 
@@ -208,7 +188,6 @@ private:
     QMenu* m_recentFilesMenu = nullptr;
     QMenu* m_displayModeMenu = nullptr;
     QMenu* m_cameraManipulatorMenu = nullptr;
-    QMenu* m_renderOptionsMenu = nullptr;
     QMenu* m_panelsMenu = nullptr;
     QMenu* m_themeMenu = nullptr;
     QMenu* m_handlerMenu = nullptr;
@@ -245,11 +224,8 @@ private:
     QAction* m_playCameraPathAction = nullptr;
 
     // 渲染开关（键盘 w/l/t/b/e 与菜单共用同一套状态）
+    // 光照 / 贴图 / 双面 / 离屏帧缓冲四项由 RenderOptionsBinder 创建并双向绑定
     QAction* m_cycleDisplayModeAction = nullptr;
-    QAction* m_lightingAction = nullptr;
-    QAction* m_texturesAction = nullptr;
-    QAction* m_backfaceAction = nullptr;
-    QAction* m_offscreenFramebufferAction = nullptr;
 
     // 相机操纵器（1 轨迹球 / 2 Flight / 3 Drive / 4 Terrain）
     QActionGroup* m_manipulatorGroup = nullptr;
@@ -297,31 +273,10 @@ private:
     StatsSnapshot m_stats;
 
     // State
-    QStringList m_recentFiles;
     QString m_currentFilePath;
 
-    // 批量加载状态：一次打开/导入的多个模型结果逐个到达，
-    // 最后一个结果（finished == total）才做界面收尾
-    struct LoadBatch
-    {
-        bool    active = false;
-        bool    append = false;      // 导入：追加到现有场景
-        bool    silent = false;      // 静默加载（prev/next，不弹窗）
-        bool    navigate = true;     // 是否更新目录导航与最近文件
-        bool    sceneReady = false;  // 已有结果写入过场景
-        int     total = 0;
-        int     finished = 0;
-        int     loaded = 0;
-        int     failed = 0;
-        int     skipped = 0;         // 类别不符 / 导入不支持而被忽略的文件数
-        int     vertexCount = 0;
-        int     faceCount = 0;
-        qint64  fileSize = 0;
-        QString primaryPath;         // 第一个成功加载的文件
-        QString firstError;
-        ModelInfo primaryInfo;
-    };
-    LoadBatch m_batch;
+    // 一次打开/导入的批次状态（计数、主文件、错误与场景写入进度）
+    LoadCoordinator m_load;
 
     // 矢量批量加载：多文件要素在回调里合并（合并完成才一次性刷新界面）
     struct VectorBatch
@@ -333,10 +288,15 @@ private:
     };
     VectorBatch m_vectorBatch;
 
+    // 协作对象：主题、最近文件、渲染开关与加载批次
+    ThemeController* m_themeController = nullptr;
+    RecentFiles* m_recent = nullptr;
+    RenderOptionsBinder* m_renderOptions = nullptr;
+
     // File navigation state
     QStringList m_dirFiles;       // model files in current directory
     int m_currentFileIndex = -1;  // index in m_dirFiles
-    Theme m_currentTheme = Dark;
+    Theme m_currentTheme = ThemeController::Dark;
     bool m_silentLoad = false;
     bool m_loading = false;          // 任一类型加载进行中
     bool m_screenClamped = false;    // 首次显示后已校正好窗口位置与尺寸

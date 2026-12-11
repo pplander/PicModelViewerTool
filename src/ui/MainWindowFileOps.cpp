@@ -154,9 +154,11 @@ void MainWindow::loadFiles(const QStringList& filePaths, bool append)
     }
 
     resetLoadBatch();
-    m_batch.append   = append;
-    m_batch.silent   = m_silentLoad;
-    m_batch.navigate = !append;   // 导入不重扫目录、不记最近文件
+    LoadCoordinator::Options loadOptions;
+    loadOptions.append   = append;
+    loadOptions.silent   = m_silentLoad;
+    loadOptions.navigate = !append;   // 导入不重扫目录、不记最近文件
+    m_load.begin(loadOptions);
 
     m_loading = true;
     m_pendingFilePath = paths.first();
@@ -168,18 +170,18 @@ void MainWindow::loadFiles(const QStringList& filePaths, bool append)
     if (append)
     {
         // 导入只支持模型 / 矢量：图片与栅格只能打开，直接忽略
-        m_batch.skipped += pictures.size();
+        m_load.noteSkipped(pictures.size());
 
         // 按当前页决定追加到哪一类：矢量页 → 矢量，否则 → 模型
         const bool onVectorPage = m_stackWidget->currentIndex() == PageVector;
         if (onVectorPage && !vectors.isEmpty())
         {
-            m_batch.skipped += models.size();   // 矢量页里没有模型的显示位置
+            m_load.noteSkipped(models.size());   // 矢量页里没有模型的显示位置
             loadVectorBatch(vectors, true);
             return;
         }
 
-        m_batch.skipped += vectors.size();
+        m_load.noteSkipped(vectors.size());
         if (models.isEmpty())
         {
             m_loading = false;
@@ -198,35 +200,32 @@ void MainWindow::loadFiles(const QStringList& filePaths, bool append)
     // ---- 打开：模型组 > 矢量组 > 图片/栅格第一张（一次只显示一类） ----
     if (!models.isEmpty())
     {
-        m_batch.skipped += vectors.size() + pictures.size();
+        m_load.noteSkipped(vectors.size() + pictures.size());
         loadModelBatch(models, false);
         return;
     }
 
     if (!vectors.isEmpty())
     {
-        m_batch.skipped += pictures.size();
+        m_load.noteSkipped(pictures.size());
         loadVectorBatch(vectors, false);
         return;
     }
 
     // 只剩图片 / 栅格：只打开第一张
-    m_batch.skipped += pictures.size() - 1;
+    m_load.noteSkipped(pictures.size() - 1);
     const QString first = pictures.first();
 
     if (FormatRegistry::isRaster(first))
     {
         // 栅格走后台线程，批次计数在 onRasterReady 里补全
-        m_batch.active = true;
-        m_batch.total  = 1;
+        m_load.setTotal(1);
         requestRasterLoad(first);
         return;
     }
 
     const bool ok = doLoadImage(first);
-    m_batch.loaded      = ok ? 1 : 0;
-    m_batch.failed      = ok ? 0 : 1;
-    m_batch.primaryPath = ok ? first : QString();
+    m_load.recordRasterResult(ok, ok ? first : QString(), QString());
     appendSkippedNotice();
     resetLoadBatch();
     finishLoad(ok ? first : QString());
@@ -239,9 +238,8 @@ void MainWindow::loadModelBatch(const QStringList& paths, bool append)
         && m_stackWidget->currentIndex() == PageModel
         && m_osgWidget->getSceneData() != nullptr;
 
-    m_batch.append = appendToScene;
-    m_batch.total  = paths.size();
-    m_batch.active = true;
+    m_load.setTotal(paths.size());
+    m_load.setAppend(appendToScene);
 
     if (!appendToScene)
     {
@@ -266,64 +264,37 @@ void MainWindow::onModelLoadFinished(const ModelLoadResult& result)
 
 void MainWindow::applyModelResult(const ModelLoadResult& result)
 {
-    // 防御：没有批次上下文（例如实现变动导致的意外结果）按单文件处理
-    if (!m_batch.active)
-    {
-        resetLoadBatch();
-        m_batch.active = true;
-        m_batch.total  = 1;
-    }
-
-    ++m_batch.finished;
+    // 该结果是否替换场景（第一个结果替换，其余追加；导入时全部追加）
+    const bool replaceScene = m_load.recordModelResult(result);
 
     if (result.isValid())
     {
-        ++m_batch.loaded;
-        m_batch.vertexCount += result.info.vertexCount;
-        m_batch.faceCount   += result.info.faceCount;
-        m_batch.fileSize    += result.info.fileSize;
-
-        if (m_batch.primaryPath.isEmpty())
-        {
-            m_batch.primaryPath = result.filePath;
-            m_batch.primaryInfo = result.info;
-        }
-
-        // 第一个结果替换场景（打开语义），其余追加；导入时全部追加
-        if (m_batch.sceneReady || m_batch.append)
-            m_osgWidget->appendSceneData(result.node.get());
-        else
+        if (replaceScene)
             m_osgWidget->setSceneData(result.node.get());
-        m_batch.sceneReady = true;
-    }
-    else
-    {
-        ++m_batch.failed;
-        if (m_batch.firstError.isEmpty())
-        {
-            m_batch.firstError = result.error.isEmpty()
-                ? tr("Failed to load: %1").arg(QFileInfo(result.filePath).fileName())
-                : result.error;
-        }
+        else
+            m_osgWidget->appendSceneData(result.node.get());
+        m_load.markSceneReady();
     }
 
-    if (m_batch.finished >= m_batch.total)
+    if (m_load.allResultsArrived())
         finishModelBatch();
 }
 
 void MainWindow::finishModelBatch()
 {
-    m_batch.active = false;
+    m_load.markFinished();
 
-    if (m_batch.loaded == 0)
+    const LoadCoordinator::Options options = m_load.options();
+
+    if (m_load.loaded() == 0)
     {
-        const QString msg = m_batch.firstError.isEmpty()
-            ? tr("Failed to load %1 file(s)").arg(m_batch.failed)
-            : m_batch.firstError;
+        const QString msg = m_load.firstError().isEmpty()
+            ? tr("Failed to load %1 file(s)").arg(m_load.failed())
+            : m_load.firstError();
         m_statusLabel->setStyleSheet("color: #ff6b6b; font-weight: bold;");
         m_statusLabel->setText(msg);
 
-        if (!m_batch.silent)
+        if (!options.silent)
             QMessageBox::warning(this, tr("Error"), msg);
 
         QTimer::singleShot(4000, this, [this]() { m_statusLabel->setStyleSheet(QString()); });
@@ -338,29 +309,29 @@ void MainWindow::finishModelBatch()
     m_nodeEditorDock->setNode(nullptr);
 
     // 信息面板展示主文件的真实文件信息；状态栏统计展示整个场景的合计
-    m_modelInfoDock->updateInfo(m_batch.primaryInfo);
+    m_modelInfoDock->updateInfo(m_load.primaryInfo());
 
     m_stats.kind = StatsSnapshot::Model;
-    m_stats.a = m_batch.vertexCount;
-    m_stats.b = m_batch.faceCount;
+    m_stats.a = m_load.vertexCount();
+    m_stats.b = m_load.faceCount();
     m_stats.extra.clear();
     updateStatsLabels();
 
-    m_currentFilePath = m_batch.primaryPath;
-    setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(m_batch.primaryPath).fileName()));
+    m_currentFilePath = m_load.primaryPath();
+    setWindowTitle(QString("PicModelViewer - %1").arg(QFileInfo(m_load.primaryPath()).fileName()));
 
     showPage(PageModel);
 
     m_statusLabel->setStyleSheet(QString());
-    m_statusLabel->setText(m_batch.loaded > 1
-        ? tr("Loaded %1 models").arg(m_batch.loaded)
-        : tr("Loaded: %1").arg(QFileInfo(m_batch.primaryPath).fileName()));
-    if (m_batch.failed > 0)
-        m_statusLabel->setText(m_statusLabel->text() + "  " + tr("(%1 failed)").arg(m_batch.failed));
+    m_statusLabel->setText(m_load.loaded() > 1
+        ? tr("Loaded %1 models").arg(m_load.loaded())
+        : tr("Loaded: %1").arg(QFileInfo(m_load.primaryPath()).fileName()));
+    if (m_load.failed() > 0)
+        m_statusLabel->setText(m_statusLabel->text() + "  " + tr("(%1 failed)").arg(m_load.failed()));
     appendSkippedNotice();
 
-    const bool navigate = m_batch.navigate;
-    const QString primary = m_batch.primaryPath;
+    const bool navigate = options.navigate;
+    const QString primary = m_load.primaryPath();
     resetLoadBatch();
 
     if (navigate)
@@ -378,15 +349,15 @@ void MainWindow::finishModelBatch()
 
 void MainWindow::resetLoadBatch()
 {
-    m_batch = LoadBatch();
+    m_load.reset();
 }
 
 void MainWindow::appendSkippedNotice()
 {
-    if (m_batch.skipped <= 0 || !m_statusLabel)
+    if (m_load.skipped() <= 0 || !m_statusLabel)
         return;
 
-    const QString suffix = tr("(%1 file(s) skipped)").arg(m_batch.skipped);
+    const QString suffix = tr("(%1 file(s) skipped)").arg(m_load.skipped());
     const QString text = m_statusLabel->text();
     m_statusLabel->setText(text.isEmpty() ? suffix : QStringLiteral("%1  %2").arg(text, suffix));
 }
@@ -452,23 +423,21 @@ void MainWindow::requestRasterLoad(const QString& filePath)
 void MainWindow::onRasterReady(const RasterLoadResult& result)
 {
     // 不在批次中（加载被取消或窗口即将关闭）时丢弃迟到的结果
-    if (!m_batch.active)
+    if (!m_load.isActive())
         return;
 
-    ++m_batch.finished;
     if (result.isValid())
     {
-        ++m_batch.loaded;
-        m_batch.primaryPath = result.filePath;
+        m_load.recordRasterResult(true, result.filePath, QString());
         applyRasterResult(result);
     }
     else
     {
-        ++m_batch.failed;
-        m_statusLabel->setText(tr("Failed to load raster: %1")
-                                   .arg(result.error.isEmpty()
-                                            ? QFileInfo(result.filePath).fileName()
-                                            : result.error));
+        m_load.recordRasterResult(false, result.filePath,
+            result.error.isEmpty()
+                ? tr("Failed to load raster: %1").arg(QFileInfo(result.filePath).fileName())
+                : result.error);
+        m_statusLabel->setText(m_load.firstError());
     }
 
     appendSkippedNotice();
@@ -530,19 +499,14 @@ void MainWindow::onVectorReady(const VectorLoadResult& result)
 
     if (!result.isValid())
     {
-        ++m_batch.failed;
-        if (m_batch.firstError.isEmpty())
-        {
-            m_batch.firstError = result.error.isEmpty()
+        m_load.recordVectorResult(false, result.filePath,
+            result.error.isEmpty()
                 ? tr("Failed to load vector: %1").arg(QFileInfo(result.filePath).fileName())
-                : result.error;
-        }
+                : result.error);
     }
     else
     {
-        ++m_batch.loaded;
-        if (m_batch.primaryPath.isEmpty())
-            m_batch.primaryPath = result.data->filePath;
+        m_load.recordVectorResult(true, result.data->filePath, QString());
 
         if (!result.data->crs.isEmpty())
             m_vectorBatch.crsSeen.insert(result.data->crs);
@@ -585,18 +549,18 @@ void MainWindow::finishVectorBatch()
     const QSet<QString> crsSeen = m_vectorBatch.crsSeen;
     m_vectorBatch = VectorBatch();
 
-    if (m_batch.loaded == 0)
+    if (m_load.loaded() == 0)
     {
         m_loading = false;
         m_pendingFilePath.clear();
 
-        const QString msg = m_batch.firstError.isEmpty()
-            ? tr("Failed to load %1 file(s)").arg(m_batch.failed)
-            : m_batch.firstError;
+        const QString msg = m_load.firstError().isEmpty()
+            ? tr("Failed to load %1 file(s)").arg(m_load.failed())
+            : m_load.firstError();
         m_statusLabel->setStyleSheet("color: #ff6b6b; font-weight: bold;");
         m_statusLabel->setText(msg);
 
-        if (!m_batch.silent)
+        if (!m_load.options().silent)
             QMessageBox::warning(this, tr("Error"), msg);
 
         QTimer::singleShot(4000, this, [this]() { m_statusLabel->setStyleSheet(QString()); });
@@ -624,19 +588,19 @@ void MainWindow::finishVectorBatch()
 
     m_modelInfoDock->showVectorInfo(*m_currentVectorData);
     m_statusLabel->setStyleSheet(QString());
-    m_statusLabel->setText(m_batch.loaded > 1
-        ? tr("Loaded %1 vector files").arg(m_batch.loaded)
+    m_statusLabel->setText(m_load.loaded() > 1
+        ? tr("Loaded %1 vector files").arg(m_load.loaded())
         : tr("Loaded vector: %1").arg(QFileInfo(m_currentFilePath).fileName()));
-    if (m_batch.failed > 0)
-        m_statusLabel->setText(m_statusLabel->text() + "  " + tr("(%1 failed)").arg(m_batch.failed));
+    if (m_load.failed() > 0)
+        m_statusLabel->setText(m_statusLabel->text() + "  " + tr("(%1 failed)").arg(m_load.failed()));
     if (crsSeen.size() > 1)
         m_statusLabel->setText(m_statusLabel->text() + "  "
             + tr("(different CRS, positions may be misaligned)"));
     appendSkippedNotice();
 
-    const bool navigate = m_batch.navigate;
-    const QString primary = m_batch.primaryPath.isEmpty() ? m_currentFilePath
-                                                          : m_batch.primaryPath;
+    const bool navigate = m_load.options().navigate;
+    const QString primary = m_load.primaryPath().isEmpty() ? m_currentFilePath
+                                                           : m_load.primaryPath();
     resetLoadBatch();
 
     if (navigate)
@@ -754,74 +718,6 @@ void MainWindow::batchConvert()
 {
     BatchConvertDialog dialog(this);
     dialog.exec();
-}
-
-void MainWindow::updateRecentFiles()
-{
-    m_recentFilesMenu->clear();
-
-    if (m_recentFiles.isEmpty())
-    {
-        QAction* emptyAction = m_recentFilesMenu->addAction(tr("No recent files"));
-        emptyAction->setEnabled(false);
-    }
-    else
-    {
-        for (const QString& file : m_recentFiles)
-        {
-            QAction* action = m_recentFilesMenu->addAction(QFileInfo(file).fileName());
-            setThemedIcon(action, QStringLiteral(":/icons/file.svg"));
-            action->setToolTip(file);
-            action->setData(file);
-            connect(action, &QAction::triggered, this, &MainWindow::openRecentFile);
-        }
-        m_recentFilesMenu->addSeparator();
-    }
-
-    m_recentFilesMenu->addAction(m_clearRecentAction);
-
-    // Update welcome page recent files
-    if (m_welcomeWidget)
-        m_welcomeWidget->setRecentFiles(m_recentFiles);
-}
-
-void MainWindow::addToRecentFiles(const QString& filePath)
-{
-    const int limit = SettingsService::maxRecentFiles();
-    if (limit <= 0)
-        return;   // 用户在偏好设置里关闭了最近文件记录
-
-    m_recentFiles.removeAll(filePath);
-    m_recentFiles.prepend(filePath);
-    while (m_recentFiles.size() > limit)
-    {
-        m_recentFiles.removeLast();
-    }
-    updateRecentFiles();
-
-    // 立即落盘：即使随后发生崩溃，也能保留最近文件记录
-    SettingsService::setRecentFiles(m_recentFiles);
-    SettingsService::setLastDirectory(QStringLiteral("open"), QFileInfo(filePath).absolutePath());
-}
-
-void MainWindow::clearRecentFiles()
-{
-    m_recentFiles.clear();
-    updateRecentFiles();
-    SettingsService::setRecentFiles(m_recentFiles);
-}
-
-void MainWindow::openRecentFile()
-{
-    QAction* action = qobject_cast<QAction*>(sender());
-    if (action)
-    {
-        QString filePath = action->data().toString();
-        if (!filePath.isEmpty())
-        {
-            loadModel(filePath);
-        }
-    }
 }
 
 QStringList MainWindow::droppedFiles(const QMimeData* mimeData)

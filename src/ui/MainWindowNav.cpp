@@ -60,7 +60,6 @@ void MainWindow::setupConnections()
     connect(m_importAction, &QAction::triggered, this, &MainWindow::importData);
     connect(m_closeAction, &QAction::triggered, this, &MainWindow::closeModel);
     connect(m_exitAction, &QAction::triggered, this, &QMainWindow::close);
-    connect(m_clearRecentAction, &QAction::triggered, this, &MainWindow::clearRecentFiles);
     connect(m_prevFileAction, &QAction::triggered, this, &MainWindow::prevFile);
     connect(m_nextFileAction, &QAction::triggered, this, &MainWindow::nextFile);
 
@@ -183,32 +182,11 @@ void MainWindow::setupConnections()
         }
     });
 
-    // 渲染开关：菜单勾选与键盘 l/t/b/e 双向同步
-    connect(m_lightingAction, &QAction::toggled, m_osgWidget, &OSGWidget::setLightEnabled);
-    connect(m_osgWidget, &OSGWidget::lightEnabledChanged, this, [this](bool enabled) {
-        QSignalBlocker blocker(m_lightingAction);
-        m_lightingAction->setChecked(enabled);
+    // 渲染开关：菜单项由 RenderOptionsBinder 创建并双向绑定（见 setupMenuBar），
+    // 这里只补它与节点编辑器 Scene 页签的联动
+    connect(m_osgWidget, &OSGWidget::lightEnabledChanged, m_nodeEditorDock, [this](bool) {
         // 节点编辑器的 Scene 页签里也有同一个开关，需要跟着改
         m_nodeEditorDock->syncSceneOptions();
-    });
-
-    connect(m_texturesAction, &QAction::toggled, m_osgWidget, &OSGWidget::setTextureEnabled);
-    connect(m_osgWidget, &OSGWidget::textureEnabledChanged, this, [this](bool enabled) {
-        QSignalBlocker blocker(m_texturesAction);
-        m_texturesAction->setChecked(enabled);
-    });
-
-    connect(m_backfaceAction, &QAction::toggled, m_osgWidget, &OSGWidget::setBackfaceDrawingEnabled);
-    connect(m_osgWidget, &OSGWidget::backfaceDrawingEnabledChanged, this, [this](bool enabled) {
-        QSignalBlocker blocker(m_backfaceAction);
-        m_backfaceAction->setChecked(enabled);
-    });
-
-    connect(m_offscreenFramebufferAction, &QAction::toggled,
-            m_osgWidget, &OSGWidget::setOffscreenFramebufferEnabled);
-    connect(m_osgWidget, &OSGWidget::offscreenFramebufferChanged, this, [this](bool enabled) {
-        QSignalBlocker blocker(m_offscreenFramebufferAction);
-        m_offscreenFramebufferAction->setChecked(enabled);
     });
 
     // Language

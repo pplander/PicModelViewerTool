@@ -192,6 +192,7 @@ set(RENDER_HEADERS
 set(UI_SOURCES
     src/ui/BatchConvertDialog.cpp
     src/ui/ImageViewerWidget.cpp
+    src/ui/LoadCoordinator.cpp
     src/ui/MainWindow.cpp
     src/ui/MainWindowFileOps.cpp
     src/ui/MainWindowMenu.cpp
@@ -205,7 +206,10 @@ set(UI_SOURCES
     src/ui/PostProcessDock.cpp
     src/ui/MaterialPreviewWidget.cpp
     src/ui/PreProcessDock.cpp
+    src/ui/RecentFiles.cpp
+    src/ui/RenderOptionsBinder.cpp
     src/ui/SceneTreeDock.cpp
+    src/ui/ThemeController.cpp
     src/ui/ThemeIcons.cpp
     src/ui/VectorViewerWidget.cpp
     src/ui/WelcomeWidget.cpp
@@ -214,13 +218,17 @@ set(UI_SOURCES
 set(UI_HEADERS
     src/ui/BatchConvertDialog.h
     src/ui/ImageViewerWidget.h
+    src/ui/LoadCoordinator.h
     src/ui/MainWindow.h
     src/ui/ModelInfoDock.h
     src/ui/NodeEditorDock.h
     src/ui/PostProcessDock.h
     src/ui/MaterialPreviewWidget.h
     src/ui/PreProcessDock.h
+    src/ui/RecentFiles.h
+    src/ui/RenderOptionsBinder.h
     src/ui/SceneTreeDock.h
+    src/ui/ThemeController.h
     src/ui/ThemeIcons.h
     src/ui/VectorViewerWidget.h
     src/ui/WelcomeWidget.h
