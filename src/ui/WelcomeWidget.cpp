@@ -1,11 +1,46 @@
 ﻿#include "ui/WelcomeWidget.h"
 
+#include "core/FormatRegistry.h"
+
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QFont>
 #include <QFile>
 #include <QFrame>
 #include <QScrollArea>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
+#include <QMimeData>
+#include <QResizeEvent>
+#include <QUrl>
+
+namespace {
+
+// 从拖拽数据里取第一个真正能打开的本地文件：文件夹、快捷方式与不支持的
+// 扩展名一律跳过，避免松手后把无效路径交给加载器弹出错误对话框。
+QString firstSupportedLocalFile(const QMimeData* mimeData)
+{
+    if (!mimeData || !mimeData->hasUrls())
+        return QString();
+
+    const QList<QUrl> urls = mimeData->urls();
+    for (const QUrl& url : urls)
+    {
+        if (!url.isLocalFile())
+            continue;
+        const QString path = url.toLocalFile();
+        if (!QFileInfo(path).isFile())
+            continue;
+        if (!FormatRegistry::isSupported(path))
+            continue;
+        return path;
+    }
+    return QString();
+}
+
+} // namespace
 
 WelcomeWidget::WelcomeWidget(QWidget* parent)
     : QWidget(parent)
@@ -145,6 +180,39 @@ void WelcomeWidget::setupUI()
     mainLayout->addWidget(m_tipLabel);
 
     setAcceptDrops(true);
+
+    // 拖拽覆盖提示：覆盖在整页之上，透明鼠标事件避免改变拖放目标判定。
+    // 欢迎页自己 acceptDrops(true) 后必须处理拖放事件，否则 Qt 不会把
+    // 事件继续传给 MainWindow，拖到启动页会毫无反应。
+    m_dropOverlay = new QFrame(this);
+    m_dropOverlay->setObjectName(QStringLiteral("dropOverlay"));
+    m_dropOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_dropOverlay->setStyleSheet(QStringLiteral(
+        "QFrame#dropOverlay {"
+        " background-color: rgba(18, 20, 24, 150);"
+        " border: 2px dashed rgba(255, 255, 255, 150);"
+        " border-radius: 14px; }"
+        "QFrame#dropOverlay QLabel { color: #ffffff; background: transparent; }"));
+
+    QVBoxLayout* overlayLayout = new QVBoxLayout(m_dropOverlay);
+    overlayLayout->setContentsMargins(24, 24, 24, 24);
+    overlayLayout->setSpacing(8);
+    overlayLayout->addStretch(1);
+
+    m_dropHintLabel = new QLabel(tr("Release to open the file"), m_dropOverlay);
+    m_dropHintLabel->setAlignment(Qt::AlignCenter);
+    QFont hintFont = m_dropHintLabel->font();
+    hintFont.setPointSizeF(hintFont.pointSizeF() + 6.0);
+    hintFont.setBold(true);
+    m_dropHintLabel->setFont(hintFont);
+    overlayLayout->addWidget(m_dropHintLabel);
+
+    m_dropSubLabel = new QLabel(tr("Models / Images / Vectors / Rasters"), m_dropOverlay);
+    m_dropSubLabel->setAlignment(Qt::AlignCenter);
+    overlayLayout->addWidget(m_dropSubLabel);
+
+    overlayLayout->addStretch(1);
+    m_dropOverlay->hide();
 }
 
 void WelcomeWidget::setRecentFiles(const QStringList& files)
@@ -204,4 +272,65 @@ void WelcomeWidget::retranslateUI()
     if (m_recentEmptyLabel)
         m_recentEmptyLabel->setText(tr("No recent files yet"));
     m_tipLabel->setText(tr("Ctrl+O to open  ·  Drag files into the window  ·  Home to reset view"));
+    if (m_dropHintLabel)
+        m_dropHintLabel->setText(tr("Release to open the file"));
+    if (m_dropSubLabel)
+        m_dropSubLabel->setText(tr("Models / Images / Vectors / Rasters"));
+}
+
+void WelcomeWidget::dragEnterEvent(QDragEnterEvent* event)
+{
+    if (firstSupportedLocalFile(event->mimeData()).isEmpty())
+        return;   // 未接受：光标显示禁止，不会误触发加载
+
+    event->acceptProposedAction();
+    setDropActive(true);
+}
+
+void WelcomeWidget::dragMoveEvent(QDragMoveEvent* event)
+{
+    if (firstSupportedLocalFile(event->mimeData()).isEmpty())
+        return;
+
+    event->acceptProposedAction();
+}
+
+void WelcomeWidget::dragLeaveEvent(QDragLeaveEvent* event)
+{
+    Q_UNUSED(event);
+    setDropActive(false);
+}
+
+void WelcomeWidget::dropEvent(QDropEvent* event)
+{
+    setDropActive(false);
+
+    const QString filePath = firstSupportedLocalFile(event->mimeData());
+    if (filePath.isEmpty())
+        return;
+
+    event->acceptProposedAction();
+    emit fileDropped(filePath);
+}
+
+void WelcomeWidget::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    if (m_dropOverlay)
+        m_dropOverlay->setGeometry(rect());
+}
+
+void WelcomeWidget::setDropActive(bool active)
+{
+    if (m_dropActive == active)
+        return;
+
+    m_dropActive = active;
+    if (!m_dropOverlay)
+        return;
+
+    m_dropOverlay->setGeometry(rect());
+    m_dropOverlay->setVisible(active);
+    if (active)
+        m_dropOverlay->raise();
 }

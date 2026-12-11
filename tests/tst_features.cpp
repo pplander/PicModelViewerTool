@@ -14,22 +14,28 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFile>
 #include <QFileInfo>
+#include <QFrame>
 #include <QImage>
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QSet>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QSurfaceFormat>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QTreeView>
 #include <QTreeWidget>
+#include <QUrl>
 
 #include "commands/EditCommand.h"
 
@@ -58,6 +64,7 @@
 #include "ui/NodeEditorDock.h"
 #include "ui/SceneTreeDock.h"
 #include "ui/VectorViewerWidget.h"
+#include "ui/WelcomeWidget.h"
 
 #include <osg/ComputeBoundsVisitor>
 #include <osg/CopyOp>
@@ -422,6 +429,7 @@ private slots:
     void themesAndTranslations();
     void mainWindowDockLayoutRestore();
     void languageSwitchRetranslatesUi();
+    void welcomePageDropOpensFile();
 
 private:
     QTemporaryDir m_tmp;
@@ -2202,6 +2210,88 @@ void FeatureTest::materialToggleAfterTreeSelection()
                             .arg(stack->count())));
 
     dock->setNode(nullptr);
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 启动页拖放：欢迎页自己 acceptDrops(true)，若不同时实现拖放事件，Qt 不会
+// 把事件冒泡到 MainWindow，拖到启动页会毫无反应。同时验证只接受本应用支持的
+// 格式，并且图片/模型都按 FormatRegistry 分发到对应页面。
+void FeatureTest::welcomePageDropOpensFile()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* welcome = w.findChild<WelcomeWidget*>();
+    auto* stackWidget = w.findChild<QStackedWidget*>();
+    QVERIFY(welcome && stackWidget);
+    QCOMPARE(stackWidget->currentIndex(), int(MainWindow::PageWelcome));
+
+    // 拖拽进行中的“松开即可打开”遮罩默认隐藏
+    auto* overlay = welcome->findChild<QFrame*>(QStringLiteral("dropOverlay"));
+    QVERIFY(overlay);
+    QVERIFY(!overlay->isVisible());
+
+    const QDir tmpDir(settingsDir.path());
+
+    // 1) 不支持的格式：拒绝拖放，且松手也不能切页
+    const QString txtPath = tmpDir.filePath(QStringLiteral("note.txt"));
+    {
+        QFile f(txtPath);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("not a model");
+    }
+    {
+        QMimeData mime;
+        mime.setUrls({QUrl::fromLocalFile(txtPath)});
+        QDragEnterEvent enter(QPoint(20, 20), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(welcome, &enter);
+        QVERIFY2(!enter.isAccepted(), "不支持的扩展名不应接受拖放");
+
+        QDropEvent drop(QPointF(20, 20), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(welcome, &drop);
+    }
+    QCOMPARE(stackWidget->currentIndex(), int(MainWindow::PageWelcome));
+
+    // 2) 支持的图片：拖到欢迎页松手 -> 直接切到图片页
+    QImage image(16, 16, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    const QString pngPath = tmpDir.filePath(QStringLiteral("dropped.png"));
+    QVERIFY(image.save(pngPath));
+    {
+        QMimeData mime;
+        mime.setUrls({QUrl::fromLocalFile(pngPath)});
+        QDragEnterEvent enter(QPoint(20, 20), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(welcome, &enter);
+        QVERIFY2(enter.isAccepted(), "受支持格式应接受拖放");
+        QVERIFY2(overlay->isVisible(), "拖入受支持文件时应显示松开提示");
+
+        QDropEvent drop(QPointF(20, 20), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(welcome, &drop);
+    }
+    QTRY_COMPARE(stackWidget->currentIndex(), int(MainWindow::PageImage));
+    QVERIFY(!overlay->isVisible());
+    QVERIFY(w.windowTitle().contains(QStringLiteral("dropped.png")));
+
+    // 3) 支持的模型：拖到主窗口本体（非欢迎页）同样能打开
+    {
+        QMimeData mime;
+        mime.setUrls({QUrl::fromLocalFile(m_cubeFile)});
+        QDragEnterEvent enter(QPoint(40, 40), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&w, &enter);
+        QVERIFY2(enter.isAccepted(), "模型文件应接受拖放");
+
+        QDropEvent drop(QPointF(40, 40), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&w, &drop);
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(stackWidget->currentIndex(), int(MainWindow::PageModel), 15000);
+
     QSettings::setDefaultFormat(savedFormat);
 }
 

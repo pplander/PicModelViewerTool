@@ -233,6 +233,8 @@ void MainWindow::setupConnections()
     connect(m_welcomeWidget, &WelcomeWidget::openClicked, this, &MainWindow::openFile);
     connect(m_welcomeWidget, &WelcomeWidget::convertClicked, this, &MainWindow::batchConvert);
     connect(m_welcomeWidget, &WelcomeWidget::recentFileClicked, this, &MainWindow::loadModel);
+    // 文件拖到启动页上：与“打开文件”走同一条格式分发
+    connect(m_welcomeWidget, &WelcomeWidget::fileDropped, this, &MainWindow::loadModel);
 
     // Vector viewer: show selected feature info in the info dock
     connect(m_vectorViewer, &VectorViewerWidget::featureSelected, this, [this](int index) {

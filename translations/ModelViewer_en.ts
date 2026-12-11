@@ -414,7 +414,7 @@
         <translation>Display Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="59"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="60"/>
         <source>Open File</source>
         <translation>Open File</translation>
     </message>
@@ -803,7 +803,7 @@
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="223"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="79"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="80"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="500"/>
         <source>Ready</source>
         <translation>Ready</translation>
@@ -826,28 +826,28 @@
         <translation>Loading: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="157"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="337"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="158"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="338"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="257"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="259"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="257"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="259"/>
         <source>Cannot delete the root node.</source>
         <translation>Cannot delete the root node.</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="104"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="105"/>
         <source>Loading...</source>
         <translation>Loading...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="151"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="152"/>
         <source>Failed to load: %1</source>
         <translation>Failed to load: %1</translation>
     </message>
@@ -862,14 +862,14 @@
         <translation>Faces: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="183"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="221"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="184"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="222"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="501"/>
         <source>Loaded: %1</source>
         <translation>Loaded: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="197"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="198"/>
         <source>Failed to load image: %1</source>
         <translation>Failed to load image: %1</translation>
     </message>
@@ -879,7 +879,7 @@
         <translation>Image: %1 x %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="232"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="233"/>
         <source>Failed to load raster: %1</source>
         <translation>Failed to load raster: %1</translation>
     </message>
@@ -889,12 +889,12 @@
         <translation>Raster: %1x%2  bands=%3</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="252"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="253"/>
         <source>Loaded raster: %1</source>
         <translation>Loaded raster: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="262"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="263"/>
         <source>Failed to load vector: %1</source>
         <translation>Failed to load vector: %1</translation>
     </message>
@@ -904,39 +904,39 @@
         <translation>Features: %1%2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="285"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="286"/>
         <source>Loaded vector: %1</source>
         <translation>Loaded vector: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="353"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="354"/>
         <source>No model to export</source>
         <translation>No model to export</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="364"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="365"/>
         <source>OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)</source>
         <translation>OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="366"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="367"/>
         <source>Export Scene</source>
         <translation>Export Scene</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="379"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="380"/>
         <source>Export Failed</source>
         <translation>Export Failed</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="380"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="381"/>
         <source>Could not write scene to:
 %1</source>
         <translation>Could not write scene to:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="386"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="387"/>
         <source>Scene exported: %1</source>
         <translation>Scene exported: %1</translation>
     </message>
@@ -945,22 +945,22 @@
         <translation type="obsolete">All Files (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="328"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="329"/>
         <source>Save Screenshot</source>
         <translation>Save Screenshot</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="329"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="330"/>
         <source>PNG Image (*.png);;JPEG Image (*.jpg);;BMP Image (*.bmp)</source>
         <translation>PNG Image (*.png);;JPEG Image (*.jpg);;BMP Image (*.bmp)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="342"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="343"/>
         <source>Screenshot saved: %1</source>
         <translation>Screenshot saved: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="337"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="338"/>
         <source>Failed to save screenshot</source>
         <translation>Failed to save screenshot</translation>
     </message>
@@ -993,7 +993,7 @@
         <translation>Theme: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="403"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="405"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
@@ -1010,7 +1010,7 @@
         <translation>Clear Recent</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="401"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="402"/>
         <source>No recent files</source>
         <translation>No recent files</translation>
     </message>
@@ -3405,59 +3405,67 @@ Triangles: %2</translation>
         <translation type="vanished">Welcome to PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="37"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="197"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="72"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="265"/>
         <source>PicModelViewer</source>
         <translation>PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="44"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="198"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="79"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="266"/>
         <source>Browse 3D models, images and vector data in one place</source>
         <translation>Browse 3D models, images and vector data in one place</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="81"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="199"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="116"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="267"/>
         <source>Open File</source>
         <translation>Open File</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="81"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="200"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="116"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="210"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="268"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="278"/>
         <source>Models / Images / Vectors / Rasters</source>
         <translation>Models / Images / Vectors / Rasters</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="84"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="201"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="119"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="269"/>
         <source>Format Conversion</source>
         <translation>Format Conversion</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="84"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="202"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="119"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="270"/>
         <source>Convert between formats in batch</source>
         <translation>Convert between formats in batch</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="105"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="203"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="140"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="271"/>
         <source>Recent Files</source>
         <translation>Recent Files</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="123"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="171"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="205"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="158"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="239"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="273"/>
         <source>No recent files yet</source>
         <translation>No recent files yet</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="142"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="206"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="177"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="274"/>
         <source>Ctrl+O to open  ·  Drag files into the window  ·  Home to reset view</source>
         <translation>Ctrl+O to open  ·  Drag files into the window  ·  Home to reset view</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="202"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="276"/>
+        <source>Release to open the file</source>
+        <translation>Release to open the file</translation>
     </message>
 </context>
 </TS>

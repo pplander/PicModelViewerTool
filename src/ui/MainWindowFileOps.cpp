@@ -44,6 +44,7 @@
 #include <QTimer>
 #include <QFileInfo>
 #include <QSet>
+#include <QUrl>
 #include <cstring>
 
 #include <osgDB/ReadFile>
@@ -455,27 +456,45 @@ void MainWindow::openRecentFile()
     }
 }
 
+QString MainWindow::firstDroppedFile(const QMimeData* mimeData)
+{
+    if (!mimeData || !mimeData->hasUrls())
+        return QString();
+
+    // 拖拽可能带着多个条目（含文件夹、快捷方式），只取第一个能打开的：
+    // 直接拿 urls().first() 会在拖入无关文件时把无效路径交给加载器报错
+    const QList<QUrl> urls = mimeData->urls();
+    for (const QUrl& url : urls)
+    {
+        if (!url.isLocalFile())
+            continue;
+        const QString path = url.toLocalFile();
+        if (!QFileInfo(path).isFile())
+            continue;
+        if (!FormatRegistry::isSupported(path))
+            continue;
+        return path;
+    }
+    return QString();
+}
+
 void MainWindow::dragEnterEvent(QDragEnterEvent* event)
 {
-    if (event->mimeData()->hasUrls())
-    {
-        event->acceptProposedAction();
-    }
+    // 仅对本应用能打开的格式接受拖放：否则光标应保持禁止，
+    // 而不是松手后才弹一个“加载失败”对话框
+    if (firstDroppedFile(event->mimeData()).isEmpty())
+        return;
+
+    event->acceptProposedAction();
 }
 
 void MainWindow::dropEvent(QDropEvent* event)
 {
-    const QMimeData* mimeData = event->mimeData();
-    if (mimeData->hasUrls())
-    {
-        QList<QUrl> urls = mimeData->urls();
-        if (!urls.isEmpty())
-        {
-            QString filePath = urls.first().toLocalFile();
-            if (!filePath.isEmpty())
-            {
-                loadModel(filePath);
-            }
-        }
-    }
+    const QString filePath = firstDroppedFile(event->mimeData());
+    if (filePath.isEmpty())
+        return;
+
+    event->acceptProposedAction();
+    // loadModel 内部按 FormatRegistry 分发到模型/图片/栅格/矢量
+    loadModel(filePath);
 }

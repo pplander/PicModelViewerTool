@@ -28,6 +28,7 @@ class PreProcessDock;
 class PostProcessDock;
 class ImageViewerWidget;
 class VectorViewerWidget;
+class QMimeData;
 struct GdalVectorData;
 
 class MainWindow : public QMainWindow
@@ -84,6 +85,9 @@ private:
     static bool isRasterExt(const QString& ext);
     static bool isVectorExt(const QString& ext);
     static bool isModelExt (const QString& ext);
+
+    // 拖放：从拖拽数据里取第一个受支持的本地文件（无则返回空 = 忽略本次拖放）
+    static QString firstDroppedFile(const QMimeData* mimeData);
 
     void doLoadModel (const QString& filePath);
     bool doLoadImage (const QString& filePath);

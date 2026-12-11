@@ -418,7 +418,7 @@
         <translation>显示模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="59"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="60"/>
         <source>Open File</source>
         <translation>打开文件</translation>
     </message>
@@ -807,7 +807,7 @@
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="223"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="79"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="80"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="500"/>
         <source>Ready</source>
         <translation>就绪</translation>
@@ -830,28 +830,28 @@
         <translation>正在加载：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="157"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="337"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="158"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="338"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="257"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="259"/>
         <source>Info</source>
         <translation>信息</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="257"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="259"/>
         <source>Cannot delete the root node.</source>
         <translation>无法删除根节点。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="104"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="105"/>
         <source>Loading...</source>
         <translation>加载中...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="151"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="152"/>
         <source>Failed to load: %1</source>
         <translation>加载失败：%1</translation>
     </message>
@@ -866,14 +866,14 @@
         <translation>面数: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="183"/>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="221"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="184"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="222"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="501"/>
         <source>Loaded: %1</source>
         <translation>已加载：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="197"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="198"/>
         <source>Failed to load image: %1</source>
         <translation>图像加载失败：%1</translation>
     </message>
@@ -883,7 +883,7 @@
         <translation>图像：%1 x %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="232"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="233"/>
         <source>Failed to load raster: %1</source>
         <translation>栅格加载失败：%1</translation>
     </message>
@@ -893,12 +893,12 @@
         <translation>栅格：%1x%2  波段数=%3</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="252"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="253"/>
         <source>Loaded raster: %1</source>
         <translation>已加载栅格：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="262"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="263"/>
         <source>Failed to load vector: %1</source>
         <translation>矢量加载失败：%1</translation>
     </message>
@@ -908,39 +908,39 @@
         <translation>要素数：%1%2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="285"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="286"/>
         <source>Loaded vector: %1</source>
         <translation>已加载矢量：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="353"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="354"/>
         <source>No model to export</source>
         <translation>没有可导出的模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="364"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="365"/>
         <source>OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)</source>
         <translation>OSG 二进制 (*.osgb);;OSG 文本 (*.osgt);;OSG 原生 (*.osg);;Wavefront OBJ (*.obj);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="366"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="367"/>
         <source>Export Scene</source>
         <translation>导出场景</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="379"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="380"/>
         <source>Export Failed</source>
         <translation>导出失败</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="380"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="381"/>
         <source>Could not write scene to:
 %1</source>
         <translation>无法写入场景：
 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="386"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="387"/>
         <source>Scene exported: %1</source>
         <translation>场景已导出：%1</translation>
     </message>
@@ -949,22 +949,22 @@
         <translation type="obsolete">所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="328"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="329"/>
         <source>Save Screenshot</source>
         <translation>保存截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="329"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="330"/>
         <source>PNG Image (*.png);;JPEG Image (*.jpg);;BMP Image (*.bmp)</source>
         <translation>PNG图片 (*.png);;JPEG图片 (*.jpg);;BMP图片 (*.bmp)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="342"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="343"/>
         <source>Screenshot saved: %1</source>
         <translation>截图已保存: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="337"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="338"/>
         <source>Failed to save screenshot</source>
         <translation>截图保存失败</translation>
     </message>
@@ -997,7 +997,7 @@
         <translation>主题: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="403"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="405"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
@@ -1014,7 +1014,7 @@
         <translation>清除最近记录</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="401"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="402"/>
         <source>No recent files</source>
         <translation>无最近文件</translation>
     </message>
@@ -3417,59 +3417,67 @@ Triangles: %2</source>
         <translation type="vanished">打开图片、矢量、模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="37"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="197"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="72"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="265"/>
         <source>PicModelViewer</source>
         <translation>PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="44"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="198"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="79"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="266"/>
         <source>Browse 3D models, images and vector data in one place</source>
         <translation>在一个窗口中浏览 3D 模型、影像与矢量数据</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="81"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="199"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="116"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="267"/>
         <source>Open File</source>
         <translation>打开文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="81"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="200"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="116"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="210"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="268"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="278"/>
         <source>Models / Images / Vectors / Rasters</source>
         <translation>模型 / 影像 / 矢量 / 栅格</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="84"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="201"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="119"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="269"/>
         <source>Format Conversion</source>
         <translation>格式转换</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="84"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="202"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="119"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="270"/>
         <source>Convert between formats in batch</source>
         <translation>批量互转多种格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="105"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="203"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="140"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="271"/>
         <source>Recent Files</source>
         <translation>最近文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="123"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="171"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="205"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="158"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="239"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="273"/>
         <source>No recent files yet</source>
         <translation>暂无最近文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="142"/>
-        <location filename="../src/ui/WelcomeWidget.cpp" line="206"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="177"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="274"/>
         <source>Ctrl+O to open  ·  Drag files into the window  ·  Home to reset view</source>
         <translation>Ctrl+O 打开文件  ·  支持拖入文件  ·  Home 重置视图</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="202"/>
+        <location filename="../src/ui/WelcomeWidget.cpp" line="276"/>
+        <source>Release to open the file</source>
+        <translation>松开即可打开文件</translation>
     </message>
     <message>
         <source>Tip: Drag any image, vector or model file into the window to open it</source>

@@ -7,6 +7,12 @@
 #include <QList>
 
 class QScrollArea;
+class QFrame;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDragLeaveEvent;
+class QDropEvent;
+class QResizeEvent;
 
 class WelcomeWidget : public QWidget
 {
@@ -21,12 +27,22 @@ signals:
     void openClicked();
     void convertClicked();
     void recentFileClicked(const QString& filePath);
+    // 文件被拖入欢迎页并松开：交给 MainWindow 按格式统一分发加载
+    void fileDropped(const QString& filePath);
 
 public slots:
     void setRecentFiles(const QStringList& files);
 
+protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragMoveEvent(QDragMoveEvent* event) override;
+    void dragLeaveEvent(QDragLeaveEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
     void setupUI();
+    void setDropActive(bool active);
 
     QLabel* m_iconLabel = nullptr;
     QLabel* m_titleLabel = nullptr;
@@ -46,4 +62,10 @@ private:
     QLabel* m_recentEmptyLabel = nullptr;
 
     QLabel* m_tipLabel = nullptr;
+
+    // 拖拽进行中的覆盖提示（松开即打开），避免用户不知道可以松手
+    QFrame* m_dropOverlay = nullptr;
+    QLabel* m_dropHintLabel = nullptr;
+    QLabel* m_dropSubLabel = nullptr;
+    bool    m_dropActive = false;
 };
