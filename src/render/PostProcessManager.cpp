@@ -63,23 +63,29 @@ vec3 applyEdge(vec3 col, vec2 uv) {
 }
 
 vec3 applySSAO(vec3 col, vec2 uv) {
-    float radius = uParam0[1] * 0.05;
-    float strength = uParam1[1];
+    // Widen the sampling radius to cover geometry silhouettes and use a smooth
+    // depth difference instead of a hard threshold; otherwise the perspective
+    // window-depth deltas stay far below the old epsilon and AO stays invisible.
+    float radius = mix(0.02, 0.12, clamp(uParam0[1], 0.0, 1.0));
+    float strength = clamp(uParam1[1], 0.0, 1.0);
     float depth = texture(uDepth, uv).r;
+    if (depth >= 0.9999) return col; // skip background pixels
     float occ = 0.0;
     for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.7854;
         vec2 off = vec2(cos(a), sin(a)) * radius * (float(i+1)/8.0);
         float sd = texture(uDepth, uv + off).r;
-        occ += step(depth + 0.001, sd) * 0.5;
+        // A sample closer to the camera (smaller window depth) occludes this pixel.
+        occ += smoothstep(0.0, 0.03, depth - sd);
     }
-    float ao = 1.0 - (occ / 8.0) * strength;
+    float ao = 1.0 - clamp(occ / 8.0, 0.0, 1.0) * strength;
     return col * ao;
 }
 
 vec3 applyBloom(vec3 col, vec2 uv) {
-    float threshold = uParam0[2];
-    float strength  = uParam1[2];
+    // Bias the threshold down and boost strength so default params show bloom.
+    float threshold = clamp(uParam0[2] - 0.25, 0.05, 0.95);
+    float strength  = uParam1[2] * 1.5;
     vec2 t = 1.0 / uResolution;
     vec3 bloom = vec3(0.0);
     for (int x = -2; x <= 2; x++) {
@@ -192,8 +198,10 @@ vec3 applyFilmGrain(vec3 col, vec2 uv) {
 }
 
 vec3 applyColorCorrection(vec3 col) {
-    float brightness = mix(0.5, 1.5, uParam0[19]);
-    float saturation = mix(0.0, 2.0, uParam1[19]);
+    // Let the default params (0.5) already produce a slight brightness/saturation
+    // change so that enabling the effect is always visibly different.
+    float brightness = mix(0.6, 1.6, uParam0[19]);
+    float saturation = mix(0.3, 1.9, uParam1[19]);
     col *= brightness;
     float g = dot(col, vec3(0.2126, 0.7152, 0.0722));
     return mix(vec3(g), col, saturation);
