@@ -603,6 +603,7 @@ void MainWindowFeatureTest::toolBarHostsNewFeatureActions()
     requireInMenu("actViewsTool", "actOrthographic");
     requireInMenu("actMeasureTool", "actMeasureDistance");
     requireInMenu("actMeasureTool", "actClearMeasure");
+    requireInMenu("actMeasureTool", "actExitMeasure");
 
     QSettings::setDefaultFormat(savedFormat);
 }

@@ -247,6 +247,7 @@ private:
     // 测量工具（距离/角度/面积）与出图入口
     QActionGroup* m_measureGroup = nullptr;
     QAction* m_clearMeasureAction = nullptr;
+    QAction* m_exitMeasureAction = nullptr;
     QAction* m_renderImageAction = nullptr;
 
     // 工具栏上的下拉按钮：标准视图 / 测量（菜单项复用主菜单的同一批 QAction）

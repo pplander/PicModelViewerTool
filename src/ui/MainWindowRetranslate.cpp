@@ -155,6 +155,8 @@ void MainWindow::changeEvent(QEvent* event)
         }
         m_clearMeasureAction->setText(tr("Clear Measurements"));
         m_clearMeasureAction->setStatusTip(tr("Remove all measurement results"));
+        m_exitMeasureAction->setText(tr("Exit Measure (Esc)"));
+        m_exitMeasureAction->setStatusTip(tr("Stop measuring and restore normal mouse navigation"));
 
         // 工具栏短标题跟随语言切换
         updateToolBarTexts();

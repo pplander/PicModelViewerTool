@@ -8,6 +8,7 @@
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QKeyEvent>
+#include <QResizeEvent>
 #include <QElapsedTimer>
 #include <QDir>
 #include <QPainter>
@@ -155,7 +156,10 @@ public:
         : QWidget(owner), m_owner(owner)
     {
         setAttribute(Qt::WA_TransparentForMouseEvents);
+        // 透明叠加层必须同时声明“不自绘背景”和“透明背景”：只关背景时，
+        // 未绘制的像素直接露出未初始化的 backing store，表现为画面花屏
         setAttribute(Qt::WA_NoSystemBackground);
+        setAttribute(Qt::WA_TranslucentBackground);
         setAutoFillBackground(false);
         setFocusPolicy(Qt::NoFocus);
     }
@@ -166,6 +170,11 @@ protected:
         if (!m_owner)
             return;
         QPainter painter(this);
+        // 先把整块区域擦成全透明，再画标注：叠加层尺寸会随视口变化，
+        // 上一次留下的旧像素不能残留
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(rect(), Qt::transparent);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
         m_owner->paintMeasurements(painter);
     }
 
@@ -199,10 +208,9 @@ OSGWidget::OSGWidget(QWidget* parent)
 
     initViewer();
 
-    // 测量标注叠加层（始终存在，没有测量数据时什么也不画）
+    // 测量标注叠加层（按需显示：没有测量结果时隐藏，不遮挡 GL 画面）
     m_measureOverlay = new MeasureOverlayWidget(this);
-    m_measureOverlay->setGeometry(rect());
-    m_measureOverlay->raise();
+    syncMeasureOverlay();
 
     // 渲染循环：活动时 16ms；场景静默一段时间后自动停表，避免静态场景也
     // 常驻满帧重绘（笔记本耗电/风扇/独显常亮的主要原因）。
@@ -1161,16 +1169,18 @@ void OSGWidget::setMeasureMode(MeasureMode mode)
     if (mode == NoMeasure)
     {
         unsetCursor();
-        // 退出时结束未完成的多边形（< 3 个点直接丢弃）
+        // 退出时结束未完成的多边形；只落了一半的距离/角度直接丢弃，
+        // 否则退出后还会留着半截标注
         finishMeasureArea();
+        while (!m_measureItems.empty() && !m_measureItems.back().complete)
+            m_measureItems.pop_back();
     }
     else
     {
         setCursor(Qt::CrossCursor);
     }
 
-    if (m_measureOverlay)
-        m_measureOverlay->update();
+    syncMeasureOverlay();
     requestRender();
     emit measureModeChanged(mode);
 }
@@ -1178,9 +1188,32 @@ void OSGWidget::setMeasureMode(MeasureMode mode)
 void OSGWidget::clearMeasurements()
 {
     m_measureItems.clear();
-    if (m_measureOverlay)
-        m_measureOverlay->update();
+    syncMeasureOverlay();
     requestRender();
+}
+
+void OSGWidget::syncMeasureOverlay()
+{
+    if (!m_measureOverlay)
+        return;
+
+    // 只有真的需要画标注时才显示叠加层：隐藏的子控件完全不参与合成，
+    // 退出测量后 GL 画面不会再被一块空白 widget 盖住（退出后花屏的主因）
+    const bool needed = m_measureMode != NoMeasure || !m_measureItems.empty();
+    if (!needed)
+    {
+        m_measureOverlay->hide();
+        return;
+    }
+
+    // 叠加层不会自己跟随父控件尺寸：窗口/全屏尺寸变化后必须重新铺满，
+    // 否则覆盖区域错位，既画不到边也会遮挡一部分 GL 画面
+    if (m_measureOverlay->geometry() != rect())
+        m_measureOverlay->setGeometry(rect());
+    if (!m_measureOverlay->isVisible())
+        m_measureOverlay->show();
+    m_measureOverlay->raise();
+    m_measureOverlay->update();
 }
 
 void OSGWidget::addMeasurePointAt(int x, int y)
@@ -1686,9 +1719,13 @@ void OSGWidget::paintGL()
         m_viewer->frame();
         updateFPS();
 
-        // 相机变化后测量标注位置随之改变，需要重绘叠加层
-        if (m_measureOverlay && (m_measureMode != NoMeasure || !m_measureItems.empty()))
+        // 相机变化后测量标注位置随之改变；叠加层尺寸必须与当前视口一致
+        if (m_measureOverlay && m_measureOverlay->isVisible())
+        {
+            if (m_measureOverlay->geometry() != rect())
+                m_measureOverlay->setGeometry(rect());
             m_measureOverlay->update();
+        }
 
         // Update pre-process time for animated effects
         if (m_preProcessManager && m_preProcessManager->hasEnabledEffects()) {
@@ -1728,6 +1765,13 @@ void OSGWidget::updateFPS()
         m_lastFPSTime = currentTime;
         m_lastFrameCount = frameCount;
     }
+}
+
+void OSGWidget::resizeEvent(QResizeEvent* event)
+{
+    QOpenGLWidget::resizeEvent(event);
+    // 叠加层是普通子控件，不会自动跟随视口尺寸
+    syncMeasureOverlay();
 }
 
 void OSGWidget::mousePressEvent(QMouseEvent* event)

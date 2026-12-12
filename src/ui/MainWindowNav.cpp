@@ -183,6 +183,9 @@ void MainWindow::setupConnections()
         m_osgWidget->setMeasureMode(action->isChecked() ? mode : OSGWidget::NoMeasure);
     });
     connect(m_clearMeasureAction, &QAction::triggered, m_osgWidget, &OSGWidget::clearMeasurements);
+    // 显式退出测量：菜单/工具栏下拉与 Esc 走同一条路径，鼠标随之恢复巡航
+    connect(m_exitMeasureAction, &QAction::triggered,
+            [this]() { m_osgWidget->setMeasureMode(OSGWidget::NoMeasure); });
     connect(m_osgWidget, &OSGWidget::measureModeChanged, this, [this](OSGWidget::MeasureMode mode) {
         // Esc 退出或模式互斥都靠这里统一回写勾选
         for (QAction* candidate : m_measureGroup->actions())
@@ -190,6 +193,7 @@ void MainWindow::setupConnections()
             const QSignalBlocker blocker(candidate);
             candidate->setChecked(candidate->data().toInt() == static_cast<int>(mode));
         }
+        m_exitMeasureAction->setEnabled(mode != OSGWidget::NoMeasure);
     });
 
     connect(m_renderImageAction, &QAction::triggered, this, &MainWindow::renderSceneImage);

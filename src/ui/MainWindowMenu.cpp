@@ -356,6 +356,15 @@ void MainWindow::setupMenuBar()
     m_clearMeasureAction->setStatusTip(tr("Remove all measurement results"));
     m_measureMenu->addAction(m_clearMeasureAction);
 
+    // 显式退出入口：不看帮助也能知道怎么结束测量、恢复鼠标旋转/平移
+    m_exitMeasureAction = new QAction(tr("Exit Measure (Esc)"), this);
+    m_exitMeasureAction->setObjectName(QStringLiteral("actExitMeasure"));
+    ThemeController::setThemedIcon(m_exitMeasureAction, QStringLiteral(":/icons/close.svg"));
+    m_exitMeasureAction->setStatusTip(tr("Stop measuring and restore normal mouse navigation"));
+    // 没进入测量时退出项无意义，由 measureModeChanged 同步启停
+    m_exitMeasureAction->setEnabled(false);
+    m_measureMenu->addAction(m_exitMeasureAction);
+
     m_toolsMenu->addSeparator();
 
     m_batchConvertAction = new QAction(tr("Format Conversion..."), this);
@@ -531,7 +540,7 @@ void MainWindow::setupToolBar()
     toolBar->addAction(m_pointsAction);
     toolBar->addAction(m_solidWireframeAction);
 
-    // 测量：同样用下拉按钮承载距离/角度/面积与清除
+    // 测量：同样用下拉按钮承载距离/角度/面积、清除与退出
     m_measureToolAction = new QAction(tr("Measure"), this);
     m_measureToolAction->setObjectName(QStringLiteral("actMeasureTool"));
     ThemeController::setThemedIcon(m_measureToolAction, QStringLiteral(":/icons/measure-distance.svg"));
@@ -540,6 +549,7 @@ void MainWindow::setupToolBar()
         measureMenu->addActions(m_measureGroup->actions());
         measureMenu->addSeparator();
         measureMenu->addAction(m_clearMeasureAction);
+        measureMenu->addAction(m_exitMeasureAction);
         m_measureToolAction->setMenu(measureMenu);
     }
     toolBar->addAction(m_measureToolAction);

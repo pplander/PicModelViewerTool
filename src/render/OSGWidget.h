@@ -29,6 +29,7 @@ class PostProcessManager;
 class MeasureOverlayWidget;
 class QPainter;
 class QPointF;
+class QResizeEvent;
 
 class OSGWidget : public QOpenGLWidget
 {
@@ -134,6 +135,8 @@ public:
     // Esc 退出测量模式（见 keyPressEvent）。
     void setMeasureMode(MeasureMode mode);
     MeasureMode measureMode() const { return m_measureMode; }
+    // 已有的测量条目数（含尚未完成的半成品）
+    int measureItemCount() const { return static_cast<int>(m_measureItems.size()); }
     void clearMeasurements();
 
     // ---- 离屏出图 ----
@@ -239,6 +242,7 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
     void keyReleaseEvent(QKeyEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     void initViewer();
@@ -271,6 +275,9 @@ private:
     void addMeasurePointAt(int x, int y);
     bool addMeasurePoint(const osg::Vec3d& world);
     void finishMeasureArea();
+    // 叠加层与视口保持同尺寸；没有测量内容时直接隐藏，避免空叠加层
+    // 覆盖在 GL 画面上（WA_NoSystemBackground 会露出未绘制的 backing store）
+    void syncMeasureOverlay();
     bool projectWorldToWidget(const osg::Vec3d& world, QPointF* out) const;
     void paintMeasurements(QPainter& painter) const;
 

@@ -762,15 +762,24 @@ void RenderFeatureTest::widgetSectionAndMeasure()
     sendMouseClick(&h.widget, QPoint(280, 200));
     QTest::qWait(150);
     QCOMPARE(pickSpy.count(), 0);
+    QCOMPARE(h.widget.measureItemCount(), 1);
     QVERIFY2(!h.widget.grabFramebuffer().isNull(), "测量点击后视图无法渲染");
 
-    // Esc 先退出测量模式，不应触发退出请求
+    // 只落一个点的半成品：Esc 退出时必须丢弃，不留半截标注
+    sendMouseClick(&h.widget, QPoint(260, 220));
+    QCOMPARE(h.widget.measureItemCount(), 2);
     QSignalSpy exitSpy(&h.widget, &OSGWidget::exitRequested);
     sendKey(&h.widget, Qt::Key_Escape, QString(QChar(0x1b)));
     QCOMPARE(h.widget.measureMode(), OSGWidget::NoMeasure);
     QCOMPARE(exitSpy.count(), 0);
+    QCOMPARE(h.widget.measureItemCount(), 1);   // 已完成的一段保留，半成品被丢弃
+
+    // Esc 退出后叠加层隐藏，不应再影响 GL 画面
+    QTest::qWait(150);
+    QVERIFY2(!h.widget.grabFramebuffer().isNull(), "退出测量后视图无法渲染");
 
     h.widget.clearMeasurements();
+    QCOMPARE(h.widget.measureItemCount(), 0);
 }
 
 // 离屏出图：尺寸、格式与像素内容
