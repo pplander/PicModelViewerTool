@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(PicModelViewerTool
-    VERSION 1.6.2
+    VERSION 1.7.0
     DESCRIPTION "Universal viewer for 3D models, images, rasters and vectors"
     LANGUAGES CXX
 )

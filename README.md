@@ -46,7 +46,7 @@
 |---|---|
 | Qt | 6.10.1 (msvc2022_64) — Core / Gui / Widgets / OpenGL / OpenGLWidgets / Xml / Svg / LinguistTools |
 | OpenSceneGraph | 3.6.5 — `E:/Program/osg/osg` |
-| Assimp | 6.0.4 (vc143-mt) — `E:/Program/assimp/assimp-6.0.4` |
+| Assimp | 6.0.6 (vc143-mt) — `3rdparty/assimp` |
 | 编译器 | MSVC 2022 (v143) |
 | C++ 标准 | C++17 |
 | 构建系统 | CMake ≥ 3.21，多配置生成器（Visual Studio 17 2022） |
@@ -83,7 +83,8 @@ PicModelViewerTool/
 ```cmake
 set(Qt6_DIR    "D:/qt/6.10.1/msvc2022_64/lib/cmake/Qt6")
 set(OSG_DIR    "E:/Program/osg/osg")
-set(ASSIMP_DIR "E:/Program/assimp/assimp-6.0.4")
+# Assimp 默认即工程内 3rdparty/assimp，一般无需修改
+set(ASSIMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/assimp")
 ```
 
 ### 构建（Release）
