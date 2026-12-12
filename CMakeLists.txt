@@ -434,6 +434,10 @@ function(modelviewer_deploy_runtime _target)
         Lerc.dll aec.dll szip.dll deflate.dll bz2.dll
         brotlicommon.dll brotlicdec.dll brotlienc.dll brotlidec.dll
         spatialite.dll minizip.dll pcre2-8.dll
+        # gdal.dll 的delay-load 依赖：qhull（凸包）、gif、tinyxml2（netCDF
+        # 内部 XML）、libpq（PostgreSQL 驱动）。缺任何一个都会在对应驱动被
+        # 真正调用时弹“找不到 xxx.dll”对话框。
+        qhull_r.dll gif.dll tinyxml2.dll libpq.dll
     )
 
     add_custom_command(TARGET ${_target} POST_BUILD
@@ -496,6 +500,8 @@ function(modelviewer_deploy_runtime _target)
     endif()
 
     # Qt 运行库：windeployqt 可用时自动部署
+    # 注：VC 运行库不在这里部署——windeployqt 只会拷 25MB 的 vc_redist 安装包，
+    # 而 package_runtime 会从编译器安装目录直接拷运行库 DLL（见下方便携包）
     find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${QTDIR}/bin")
     if(WINDEPLOYQT_EXECUTABLE)
         add_custom_command(TARGET ${_target} POST_BUILD
@@ -512,6 +518,39 @@ if(WIN32)
 endif()
 
 # ===========================================================================
+# 便携发布包：把主程序与全部运行时依赖汇总到 bin/win64_release
+# ===========================================================================
+# 该目录可整体拷贝到未装 Qt / OSG / GDAL / VC++ 运行库的机器直接运行。
+# 生成命令： cmake --build build --config Release --target package_runtime
+set(MODELVIEWER_PACKAGE_DIR "${CMAKE_BINARY_DIR}/bin/win64_release" CACHE PATH
+    "便携发布包输出目录")
+
+if(WIN32)
+    # 从编译器安装目录推导 MSVC 可再发行 DLL 列表（vcruntime140 / msvcp140 等）
+    include(InstallRequiredSystemLibraries)
+    set(_mv_vc_runtime "")
+    if(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
+        string(REPLACE ";" "|" _mv_vc_runtime "${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}")
+    endif()
+
+    set(_mv_package_args
+        "-DSOURCE_DIR=$<TARGET_FILE_DIR:PicModelViewerTool>"
+        "-DDEST_DIR=${MODELVIEWER_PACKAGE_DIR}"
+    )
+    if(_mv_vc_runtime)
+        list(APPEND _mv_package_args "-DVC_RUNTIME_LIBS=${_mv_vc_runtime}")
+    endif()
+
+    add_custom_target(package_runtime
+        COMMAND ${CMAKE_COMMAND} ${_mv_package_args}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackageRuntime.cmake"
+        DEPENDS PicModelViewerTool
+        COMMENT "组装便携发布包 -> bin/win64_release"
+        VERBATIM
+    )
+endif()
+
+# ===========================================================================
 # 安装 / 打包
 # ===========================================================================
 include(GNUInstallDirs)
@@ -520,9 +559,9 @@ install(TARGETS PicModelViewerTool
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-# 附带资源目录（由部署步骤生成，可能不存在）
+# 安装时整体拷贝便携包内容（由 package_runtime 目标生成，可能尚未生成）
 if(WIN32)
-    install(DIRECTORY "${CMAKE_BINARY_DIR}/bin/"
+    install(DIRECTORY "${MODELVIEWER_PACKAGE_DIR}/"
         DESTINATION ${CMAKE_INSTALL_BINDIR}
         USE_SOURCE_PERMISSIONS
         OPTIONAL

@@ -131,6 +131,31 @@ build/tests/Release/tst_mainwindow.exe preferencesDialogRoundTrip
 
 `ctest` 已通过 `ENVIRONMENT` / `ENVIRONMENT_MODIFICATION` 自动注入 Qt、OSG、Assimp、GDAL 的 DLL 与数据目录，直接命令行运行测试程序时需自行把这些目录加入 `PATH`。
 
+### 打包便携版（拷到其它机器直接运行）
+
+```powershell
+cmake --build build --config Release --target package_runtime
+```
+
+输出目录 `build/bin/win64_release`（可用 `-DMODELVIEWER_PACKAGE_DIR=...` 改写），内容：
+
+| 内容 | 说明 |
+|---|---|
+| `PicModelViewerTool.exe` | 主程序（翻译 `.qm`、图标、QSS 均编入 Qt 资源） |
+| `Qt6*.dll`、`platforms/` 等插件目录 | 由 `windeployqt` 部署 |
+| `osg*.dll`、`osgPlugins-3.6.5/` | OSG 运行库与全部 Release 格式插件（不含调试版与 `.pdb`） |
+| `assimp-vc143-mt.dll` | Assimp 运行库 |
+| `gdal.dll`、`proj_9.dll` 及传递依赖 | GDAL 及其 delay-load 依赖（`qhull_r` / `gif` / `tinyxml2` / `libpq` 等） |
+| `gdal-data/`、`proj-data/` | 地理数据；启动时按 exe 同级目录设置 `GDAL_DATA` / `PROJ_LIB` |
+| `vcruntime140*.dll`、`msvcp140*.dll` | MSVC 运行时，目标机器无需预装 VC++ 可再发行组件 |
+
+把整个目录拷到任意 64 位 Windows 机器即可运行。打包脚本最后会做完整性自检，
+缺任一必需文件（exe / 平台插件 / OSG 插件 / GDAL 数据 / VC 运行时）就直接报错，
+不会产出一个“看起来完整”却起不来的目录。
+
+> `3rdparty/` 不入库，从源码重建依赖时需保证 `3rdparty/gdal/bin` 内包含上述
+> GDAL delay-load 依赖（缺 `qhull_r.dll` 会在启动阶段直接弹“找不到 DLL”）。
+
 ---
 
 ## 撤销 / 重做
