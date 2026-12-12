@@ -1,4 +1,5 @@
 #include "converter/ModelConverter.h"
+#include "core/PathUtils.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -7,6 +8,8 @@
 
 #include <osg/Geode>
 #include <osg/Geometry>
+#include <osgDB/ReadFile>
+#include <osgDB/WriteFile>
 
 // 场景导出能力：格式枚举来自运行时的 OSG 插件与 Assimp 导出器，
 // 并且每个枚举出来的格式都必须能真的写出文件。
@@ -20,6 +23,7 @@ private slots:
     void assimpFormatsComeFromExporter();
     void sceneExportFilterListsRuntimeFormats();
     void exportNodeWritesEveryReportedFormat();
+    void exportNodeHandlesNonAsciiPath();
 
 private:
     static osg::ref_ptr<osg::Node> makeTriangle();
@@ -125,6 +129,46 @@ void ModelConverterTest::exportNodeWritesEveryReportedFormat()
         QVERIFY2(error.isEmpty(), qPrintable(format + QStringLiteral(": ") + error));
         QVERIFY2(QFileInfo(path).size() > 0, qPrintable(format));
     }
+}
+
+// 中文路径验证：先确定本机 osgDB 到底按哪种编码打开文件（UTF-8 还是本地
+// ANSI），再验证场景导出在该路径上可用。编码假定错了不会报“编码错误”，
+// 只会表现为“文件不存在”/“write error”。
+void ModelConverterTest::exportNodeHandlesNonAsciiPath()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    const QString unicodeDir = dir.filePath(QStringLiteral("中文目录"));
+    QVERIFY(QDir().mkpath(unicodeDir));
+
+    const osg::ref_ptr<osg::Node> node = makeTriangle();
+
+    const QString utf8Path  = unicodeDir + QStringLiteral("/utf8_三角形.osgt");
+    const QString localPath = unicodeDir + QStringLiteral("/local_三角形.osgt");
+
+    const bool wroteUtf8  = osgDB::writeNodeFile(*node, PathUtils::toUtf8(utf8Path));
+    const osg::ref_ptr<osg::Node> readUtf8Node  = osgDB::readNodeFile(PathUtils::toUtf8(utf8Path));
+    const bool wroteLocal = osgDB::writeNodeFile(*node, PathUtils::toLocal8Bit(localPath));
+    const osg::ref_ptr<osg::Node> readLocalNode = osgDB::readNodeFile(PathUtils::toLocal8Bit(localPath));
+
+    const bool readUtf8  = readUtf8Node.valid();
+    const bool readLocal = readLocalNode.valid();
+
+    qInfo("osgDB utf8  : write=%d read=%d", int(wroteUtf8), int(readUtf8));
+    qInfo("osgDB local : write=%d read=%d", int(wroteLocal), int(readLocal));
+
+    // 本机 osgDB 用本地编码（ANSI/GBK）打开文件。这条断言把事实固定下来：
+    // 谁把 OSG 路径改回 toUtf8，中文路径会立刻又变成“文件不存在”。
+    QVERIFY2(wroteLocal && readLocal, "osgDB 应能用本地编码处理中文路径");
+    Q_UNUSED(wroteUtf8);
+    Q_UNUSED(readUtf8);
+
+    // 场景导出入口在这条路径上必须成功（内部允许走 ASCII 临时文件中转）
+    const QString scenePath = unicodeDir + QStringLiteral("/三角形.osgt");
+    const QString error     = ModelConverter::exportNode(node.get(), scenePath);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY(QFileInfo(scenePath).size() > 0);
 }
 
 QTEST_MAIN(ModelConverterTest)

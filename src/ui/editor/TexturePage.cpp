@@ -826,7 +826,9 @@ void TexturePage::browseTexture()
     oldTex = dynamic_cast<osg::Texture2D*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
 
     osg::ref_ptr<osg::Texture2D> newTex = new osg::Texture2D(image);
-    newTex->setName(path.toStdString());
+    // osgDB 打开文件用本地编码，但节点/纹理内部的字符串约定是 UTF-8，
+    // 这个名字会被写进导出的 .mtl/.osg，必须用 UTF-8。
+    newTex->setName(path.toUtf8().toStdString());
     newTex->setWrap(osg::Texture::WRAP_S, static_cast<osg::Texture::WrapMode>(m_wrapSCombo->currentData().toInt()));
     newTex->setWrap(osg::Texture::WRAP_T, static_cast<osg::Texture::WrapMode>(m_wrapTCombo->currentData().toInt()));
 

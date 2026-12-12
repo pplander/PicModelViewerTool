@@ -11,7 +11,9 @@ AsyncModelLoader::AsyncModelLoader(QObject* parent)
 {
     qRegisterMetaType<ModelLoadResult>("ModelLoadResult");
 
-    m_thread = new QThread;
+    // 以 this 为父对象：析构路径上一定会走到 AsyncModelLoader，
+    // 线程对象的生命周期随之确定，不会因忘记 delete 而泄漏。
+    m_thread = new QThread(this);
     m_thread->setObjectName(QStringLiteral("ModelLoaderThread"));
 
     m_loader = new ModelLoader;   // 无线程亲缘，随后 moveToThread
@@ -28,14 +30,27 @@ AsyncModelLoader::~AsyncModelLoader()
     m_shuttingDown.store(true);
     cancel();
 
+    // quit() 只能结束事件循环，无法中断正在执行的 loadResult（osgDB / Assimp
+    // 都没有取消点）。因此这里只等待，不使用 terminate()：强杀线程时第三方库
+    // 可能正处于 malloc / 文件读写中途，堆与句柄都会被破坏，进程退出阶段反而
+    // 更容易 0xC0000005。
     m_thread->quit();
     if (!m_thread->wait(15000))
     {
-        Logger::warn(QStringLiteral("Model loader thread did not finish in time"));
-        m_thread->terminate();
-        m_thread->wait(2000);
+        // 仍在解析：放弃这个线程，让它随进程一起结束。此时绝不能 delete 一个
+        // 运行中的 QThread（Qt 会 abort），也不能让父对象析构顺带销毁它。
+        Logger::warn(QStringLiteral("Model loader thread still busy, detaching it"));
+        m_thread->setParent(nullptr);
+        m_thread->disconnect();
+        m_thread = nullptr;
+        m_loader = nullptr;
+        return;
     }
-    m_loader = nullptr;
+
+    // 线程已正常结束：finished 信号已把 m_loader 交给 deleteLater 处理
+    delete m_thread;
+    m_thread    = nullptr;
+    m_loader    = nullptr;
 }
 
 bool AsyncModelLoader::isBusy() const

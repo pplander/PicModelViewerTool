@@ -2,7 +2,10 @@
 // 清空回调则恢复默认行为。这样测试与嵌入场景不必碰真实日志文件。
 #include <QtTest>
 
+#include <QDir>
+#include <QFile>
 #include <QStringList>
+#include <QTemporaryDir>
 
 #include "core/Logger.h"
 
@@ -13,6 +16,7 @@ class LoggerTest : public QObject
 private slots:
     void sinkReceivesAllLevels();
     void clearingSinkRestoresFileLogging();
+    void fileLoggingAppendsEveryLine();
 };
 
 void LoggerTest::sinkReceivesAllLevels()
@@ -49,6 +53,33 @@ void LoggerTest::clearingSinkRestoresFileLogging()
     Logger::setSink(nullptr);
     Logger::info(QStringLiteral("ignored"));
     QCOMPARE(calls, 1);
+}
+
+// 文件日志现在是常驻句柄 + 追加写：必须验证 init() 之后的每一条日志
+// 都落在同一文件里（而不是只有第一条）。
+void LoggerTest::fileLoggingAppendsEveryLine()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    Logger::init(dir.path());
+    const QString path = Logger::logFilePath();
+    QCOMPARE(path, QDir(dir.path()).filePath(QStringLiteral("PicModelViewer.log")));
+
+    for (int i = 0; i < 50; ++i)
+        Logger::info(QStringLiteral("line-%1").arg(i));
+    Logger::shutdown();
+
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString content = QString::fromUtf8(file.readAll());
+
+    for (int i = 0; i < 50; ++i)
+        QVERIFY2(content.contains(QStringLiteral("line-%1").arg(i)), qPrintable(QString::number(i)));
+
+    // 行格式：[时间] [级别] [tid 0x..] 正文
+    QVERIFY(content.contains(QStringLiteral("[INFO]")));
+    QVERIFY(content.contains(QStringLiteral("[tid 0x")));
 }
 
 QTEST_MAIN(LoggerTest)

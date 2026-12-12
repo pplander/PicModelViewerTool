@@ -18,6 +18,9 @@ bool ensureParentDirectory(const QString& filePath);
 bool containsNonAscii(const QString& text);
 
 // 第三方库编码适配
+// 实测（tests/tst_modelconverter.cpp::exportNodeHandlesNonAsciiPath）：
+// osgDB 在 Windows 上用本地编码（ANSI/GBK）打开文件，传 UTF-8 会 write error /
+// file not found；Assimp 与 GDAL 则按 UTF-8 处理。两边不能混用同一个转换。
 std::string toLocal8Bit(const QString& text);
 std::string toUtf8(const QString& text);
 } // namespace PathUtils

@@ -457,8 +457,8 @@ void RenderFeatureTest::viewerKeyboardShortcuts()
     int screenCaptureCount = 0;
     for (const auto& handler : h.widget.getViewer()->getEventHandlers())
     {
-        if (auto* p = dynamic_cast<osgViewer::StatsHandler*>(handler.get())) statsHandler = p;
-        else if (auto* p = dynamic_cast<osgViewer::HelpHandler*>(handler.get())) helpHandler = p;
+        if (auto* stats = dynamic_cast<osgViewer::StatsHandler*>(handler.get())) statsHandler = stats;
+        else if (auto* help = dynamic_cast<osgViewer::HelpHandler*>(handler.get())) helpHandler = help;
         else if (dynamic_cast<osgViewer::RecordCameraPathHandler*>(handler.get())) ++recordPathCount;
         else if (dynamic_cast<osgViewer::LODScaleHandler*>(handler.get())) ++lodScaleCount;
         else if (dynamic_cast<osgViewer::ThreadingHandler*>(handler.get())) ++threadingCount;

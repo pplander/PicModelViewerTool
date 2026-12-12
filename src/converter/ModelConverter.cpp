@@ -44,7 +44,7 @@ QStringList ModelConverter::getOSGExportFormats()
     osgDB::Registry*   registry = osgDB::Registry::instance();
     for (const QString& fmt : FormatRegistry::osgExportFormats())
     {
-        const std::string ext = fmt.toLocal8Bit().constData();
+        const std::string ext = PathUtils::toUtf8(fmt);
         if (registry->getReaderWriterForExtension(ext) != nullptr)
             out << fmt;
     }

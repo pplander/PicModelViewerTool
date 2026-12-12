@@ -28,7 +28,14 @@ endif()
 
 # MSVC 下源码含中文注释，必须按 UTF-8 解析
 if(MSVC)
-    add_compile_options(/utf-8 /permissive-)
+    # /W1（cl.exe 默认）几乎不报任何问题，提到 /W4 才能暴露 C4267（size_t→int）、
+    # C4244 这类在 64 位下真实存在的隐患。第三方头（OSG/Assimp/GDAL/Qt）也在这个
+    # 范围内，因此 /WX 仍保持可选，不开默认。
+    # /wd4100：大量 Qt/OSG 虚函数重写并不使用全部形参，属噪声。
+    # /wd4099：第三方头里 class/struct 同名混用（OSG 自身），无法修。
+    # /wd4458：Qt 的 QWidget 有私有成员 data，界面代码里的局部变量 data 会遮蔽它，
+    #           实际不会访问基类成员，改名收益低。C4456（遮蔽上一个局部变量）保留。
+    add_compile_options(/utf-8 /permissive- /W4 /wd4100 /wd4099 /wd4458)
     if(MODELVIEWER_WARNINGS_AS_ERRORS)
         add_compile_options(/WX)
     endif()

@@ -394,8 +394,10 @@ void OSGWidget::initViewer()
     m_viewer->addEventHandler(new osgViewer::ScreenCaptureHandler);
     m_viewer->addEventHandler(new osgViewer::HelpHandler);
     m_viewer->addEventHandler(new osgViewer::LODScaleHandler);
+    // 录制文件由 osgDB 的 FileUtils 用本地编码打开（临时目录可能含中文用户名），
+    // 这里不能传 UTF-8。
     m_viewer->addEventHandler(new osgViewer::RecordCameraPathHandler(
-        (QDir::tempPath() + QStringLiteral("/picmodelviewer_camera.path")).toStdString(), 25.0f));
+        (QDir::tempPath() + QStringLiteral("/picmodelviewer_camera.path")).toLocal8Bit().toStdString(), 25.0f));
 }
 
 void OSGWidget::setupLight()

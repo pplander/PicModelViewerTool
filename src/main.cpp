@@ -19,7 +19,9 @@
 #endif
 
 #ifndef MODELVIEWER_VERSION
-#  define MODELVIEWER_VERSION "1.7.0"
+// 版本号唯一来源是 CMakeLists.txt 里的 project(VERSION)；缺失说明构建系统
+// 没有正确传递定义，宁可编译失败也不要在源码里留一份会过期的副本。
+#  error "MODELVIEWER_VERSION must be provided by the build system"
 #endif
 
 int main(int argc, char* argv[])
@@ -67,12 +69,11 @@ int main(int argc, char* argv[])
             MainWindow window;
             window.show();
 
-            // If a file was passed as argument, open it
-            if (argc > 1)
-            {
-                const QString filePath = QString::fromLocal8Bit(argv[1]);
-                window.loadModel(filePath);
-            }
+            // 命令行传入的文件路径必须用 Qt 解析好的参数：Windows 的 argv[]
+            // 是 ANSI 字节，Qt6 的 fromLocal8Bit 会按 UTF-8 解码，中文路径会被破坏。
+            const QStringList args = QCoreApplication::arguments();
+            if (args.size() > 1)
+                window.loadModel(args.at(1));
 
             exitCode = app.exec();
         }
@@ -94,7 +95,10 @@ int main(int argc, char* argv[])
     // DLL 卸载（DllMain → 静态析构）阶段仍有第三方缺陷，会让进程以
     // 0xC0000005 结束（普通启动能看到“已停止工作”）。这里直接结束进程，
     // 跳过无法控制的 detach 流程；正常关闭窗口的退出码仍然是 0。
-    ::TerminateProcess(::GetCurrentProcess(), static_cast<UINT>(exitCode));
+    // 设置环境变量 PICMODELVIEWER_NORMAL_EXIT=1 可跳过这一步，用于验证
+    // 第三方缺陷是否已修复（退出时若崩溃需要把该开关关掉）。
+    if (qEnvironmentVariableIsEmpty("PICMODELVIEWER_NORMAL_EXIT"))
+        ::TerminateProcess(::GetCurrentProcess(), static_cast<UINT>(exitCode));
 #endif
 
     return exitCode;
