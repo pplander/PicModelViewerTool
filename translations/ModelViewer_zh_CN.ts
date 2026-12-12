@@ -300,163 +300,166 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="64"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="65"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="21"/>
         <source>&amp;File</source>
         <translation>文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="66"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="67"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="30"/>
         <source>&amp;Open Data...</source>
         <translation>打开数据(&amp;O)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="164"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="165"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="23"/>
         <source>&amp;View</source>
         <translation>视图(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="310"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="311"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="24"/>
         <source>&amp;Tools</source>
         <translation>工具(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="318"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="319"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="142"/>
         <source>Render Image...</source>
         <translation>出图...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="321"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="322"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="143"/>
         <source>Render the current view to an image at a fixed resolution (no UI elements)</source>
         <translation>按指定分辨率把当前视图渲染为图片（不含界面元素）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="327"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="328"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="535"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="590"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="591"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="145"/>
         <source>Measure</source>
         <translation>测量</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="343"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="344"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="153"/>
         <source>Distance</source>
         <translation>距离</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="345"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="346"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="150"/>
         <source>Angle</source>
         <translation>角度</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="347"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="348"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="151"/>
         <source>Area</source>
         <translation>面积</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="352"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="353"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="156"/>
         <source>Clear Measurements</source>
         <translation>清除测量</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="354"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="356"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="157"/>
         <source>Remove all measurement results</source>
         <translation>清除所有测量结果</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="359"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="361"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="56"/>
         <source>Format Conversion...</source>
         <translation>格式转换...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="361"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="363"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="57"/>
         <source>Convert models, images, vectors and rasters between different formats</source>
         <translation>在不同格式之间转换模型、图片、矢量和栅格数据</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="365"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="367"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="60"/>
         <source>Preferences...</source>
         <translation>偏好设置...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="370"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="372"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="61"/>
         <source>Configure theme, undo steps, recent files and logging</source>
         <translation>配置主题、撤销步数、最近文件与日志</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="383"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="385"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="83"/>
         <source>Toggle on-screen statistics display (S), Shift+S prints to console</source>
         <translation>开关屏幕统计信息 (S)，Shift+S 输出到控制台</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="403"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="405"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="90"/>
         <source>Increase LOD Scale (*)</source>
         <translation>增大 LOD 比例 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="405"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="407"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="91"/>
         <source>Increase level-of-detail scale (* or +)</source>
         <translation>增大细节层次比例（* 或 +）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="408"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="410"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="92"/>
         <source>Decrease LOD Scale (/)</source>
         <translation>减小 LOD 比例 (/)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="410"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="412"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="93"/>
         <source>Decrease level-of-detail scale (/ or -)</source>
         <translation>减小细节层次比例（/ 或 -）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="416"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="418"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="94"/>
         <source>Record Camera Path (Z)</source>
         <translation>记录相机路径 (Z)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="418"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="420"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="95"/>
         <source>Start / stop recording the camera path (saved to the temp folder)</source>
         <translation>开始 / 停止记录相机路径（保存到临时文件夹）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="421"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="423"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="96"/>
         <source>Play Camera Path (Shift+Z)</source>
         <translation>播放相机路径 (Shift+Z)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="423"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="425"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="97"/>
         <source>Play back the last recorded camera path</source>
         <translation>回放最近记录的相机路径</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="427"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="429"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="26"/>
         <source>&amp;Language</source>
         <translation>语言(&amp;L)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="474"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="476"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="27"/>
         <source>&amp;Help</source>
         <translation>帮助(&amp;H)</translation>
@@ -470,71 +473,71 @@
         <translation type="vanished">打开模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="104"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="105"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="38"/>
         <source>&amp;Close</source>
         <translation>关闭(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="107"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="108"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="39"/>
         <source>Close current model</source>
         <translation>关闭当前模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="118"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="119"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="44"/>
         <source>E&amp;xit</source>
         <translation>退出(&amp;X)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="121"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="122"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="45"/>
         <source>Exit application</source>
         <translation>退出应用程序</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="166"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="530"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="167"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="568"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="46"/>
         <source>Reset View</source>
         <translation>重置视图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="169"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="170"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="47"/>
         <source>Reset camera to default position</source>
         <translation>重置相机到默认位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="224"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="533"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="225"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="571"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="115"/>
         <source>Solid</source>
         <translation>实体</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="232"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="534"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="233"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="572"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="116"/>
         <source>Wireframe</source>
         <translation>线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="239"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="535"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="240"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="573"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="117"/>
         <source>Points</source>
         <translation>点云</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="246"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="247"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="118"/>
         <source>Solid + Wireframe</source>
         <translation>实体+线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="217"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="218"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="113"/>
         <source>Display Mode</source>
         <translation>显示模式</translation>
@@ -548,14 +551,14 @@
         <translation type="vanished">场景树</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="302"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="538"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="303"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="576"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="51"/>
         <source>Full Screen</source>
         <translation>全屏</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="86"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="87"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="34"/>
         <source>Previous File</source>
         <translation>上一个文件</translation>
@@ -565,252 +568,272 @@
         <translation type="vanished">打开数据...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="69"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="70"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="31"/>
         <source>Open one or more data files (models, vectors or images)</source>
         <translation>打开一个或多个数据文件（模型、矢量或图片）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="72"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="73"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="32"/>
         <source>&amp;Import Data...</source>
         <translation>导入数据(&amp;I)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="75"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="76"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="33"/>
         <source>Append models or vectors to the current view (images cannot be imported)</source>
         <translation>把模型或矢量追加到当前视图（图片不支持导入）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="89"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="90"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="35"/>
         <source>Open previous model file in directory</source>
         <translation>打开目录中上一个模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="94"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="95"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="36"/>
         <source>Next File</source>
         <translation>下一个文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="97"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="98"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="37"/>
         <source>Open next model file in directory</source>
         <translation>打开目录中下一个模型文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="110"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="111"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="41"/>
         <source>&amp;Export Scene...</source>
         <translation>导出场景(&amp;E)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="113"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="114"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="42"/>
         <source>Export the current scene to a file</source>
         <translation>将当前场景导出为文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="125"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="126"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="22"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="131"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="132"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="68"/>
         <source>&amp;Undo</source>
         <translation>撤销(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="133"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="134"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="69"/>
         <source>Undo last edit</source>
         <translation>撤销上次编辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="137"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="138"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="70"/>
         <source>&amp;Redo</source>
         <translation>重做(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="139"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="140"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="71"/>
         <source>Redo last undone edit</source>
         <translation>重做上次撤销的编辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="145"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="146"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="74"/>
         <source>Delete Node</source>
         <translation>删除节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="148"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="149"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="75"/>
         <source>Delete selected node from scene</source>
         <translation>从场景中删除选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="151"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="152"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="76"/>
         <source>Hide/Show Node</source>
         <translation>隐藏/显示节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="154"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="155"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="77"/>
         <source>Toggle visibility of selected node</source>
         <translation>切换选中节点的可见性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="157"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="158"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="78"/>
         <source>Duplicate Node</source>
         <translation>复制节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="160"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="161"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="79"/>
         <source>Duplicate selected node</source>
         <translation>复制选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="174"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="175"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="48"/>
         <source>Fit View</source>
         <translation>适应视图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="177"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="178"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="49"/>
         <source>Fit the model to the view</source>
         <translation>让模型自适应视图范围</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="184"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="185"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="123"/>
         <source>Standard Views</source>
         <translation>标准视图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="200"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="201"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="135"/>
         <source>Front</source>
-        <translation type="unfinished">正面</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="201"/>
-        <location filename="../src/ui/MainWindowRetranslate.cpp" line="128"/>
-        <source>Back</source>
-        <translation type="unfinished">背面</translation>
+        <translation>正面</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="202"/>
+        <location filename="../src/ui/MainWindowRetranslate.cpp" line="128"/>
+        <source>Back</source>
+        <translation>背面</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="203"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="129"/>
         <source>Left</source>
         <translation>左侧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="203"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="204"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="130"/>
         <source>Right</source>
         <translation>右侧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="204"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="205"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="131"/>
         <source>Top</source>
         <translation>顶面</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="205"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="206"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="132"/>
         <source>Bottom</source>
         <translation>底面</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="206"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="207"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="133"/>
         <source>Isometric</source>
         <translation>等轴测</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="208"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="209"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="139"/>
         <source>Orthographic Projection</source>
         <translation>正交投影</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="212"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="213"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="140"/>
         <source>Switch the camera between perspective and orthographic projection</source>
         <translation>在透视投影与正交投影之间切换相机</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="229"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="230"/>
         <source>Render models as filled surfaces</source>
         <translation>以实体表面渲染模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="236"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="237"/>
         <source>Render models as wireframe</source>
         <translation>以线框渲染模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="243"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="244"/>
         <source>Render models as points</source>
         <translation>以点渲染模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="250"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="251"/>
         <source>Render models solid with a wireframe overlay</source>
         <translation>实体渲染模型并叠加线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="255"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="256"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="119"/>
         <source>Cycle Display Mode (W)</source>
         <translation>循环切换显示模式 (W)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="258"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="259"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="120"/>
         <source>Cycle Solid / Wireframe / Points with the W key in the 3D view</source>
         <translation>在三维视图中按 W 键在实体 / 线框 / 点之间循环</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="263"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="264"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="100"/>
         <source>Camera Manipulator</source>
         <translation>相机操纵器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="283"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="284"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="101"/>
         <source>Trackball</source>
         <translation>轨迹球</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="284"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="285"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="102"/>
         <source>Flight</source>
         <translation>飞行</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="285"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="286"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="103"/>
         <source>Drive</source>
         <translation>驾驶</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="286"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="287"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="104"/>
         <source>Terrain</source>
         <translation>地形</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="586"/>
+        <source>Standard views and orthographic projection</source>
+        <translation>标准视图与正交投影</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="592"/>
+        <source>Measure distance, angle or area</source>
+        <translation>测量距离、角度或面积</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="595"/>
+        <source>Render</source>
+        <translation>出图</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="597"/>
+        <source>Section</source>
+        <translation>剖切</translation>
     </message>
     <message>
         <source>Render Options</source>
@@ -849,37 +872,37 @@
         <translation type="vanished">通过离屏 RTT 帧缓冲渲染，而不是直接绘制到窗口</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="297"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="298"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="50"/>
         <source>Panels</source>
         <translation>面板</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="306"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="307"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="52"/>
         <source>Toggle full screen mode</source>
         <translation>切换全屏模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="312"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="313"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="53"/>
         <source>Take Screenshot</source>
         <translation>截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="315"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="316"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="54"/>
         <source>Save screenshot to file</source>
         <translation>保存截图到文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="378"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="380"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="25"/>
         <source>OSG &amp;Handlers</source>
         <translation>OSG处理器(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="381"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="383"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="82"/>
         <source>Toggle Stats (S)</source>
         <translation>切换统计信息 (S)</translation>
@@ -889,37 +912,37 @@
         <translation type="vanished">切换屏幕统计信息显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="386"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="388"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="84"/>
         <source>Toggle Help (H)</source>
         <translation>切换帮助 (H)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="388"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="390"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="85"/>
         <source>Toggle on-screen help display</source>
         <translation>切换屏幕帮助显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="391"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="393"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="86"/>
         <source>Screen Capture (C)</source>
         <translation>屏幕截图 (C)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="393"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="395"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="87"/>
         <source>Capture screenshot via OSG handler</source>
         <translation>通过OSG处理器截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="398"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="400"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="88"/>
         <source>Cycle Threading Model (M)</source>
         <translation>切换线程模型 (M)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="400"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="402"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="89"/>
         <source>Change OSG threading model</source>
         <translation>更改OSG线程模型</translation>
@@ -949,75 +972,82 @@
         <translation type="vanished">通过OSG处理器切换全屏</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="432"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="434"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="162"/>
         <source>中文</source>
         <translation>中文</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="437"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="439"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="163"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="443"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="445"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="28"/>
         <source>&amp;Theme</source>
         <translation>主题(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="526"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="508"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="584"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="585"/>
+        <source>Views</source>
+        <translation>视图</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="564"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="527"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="565"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="528"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="566"/>
         <source>Previous</source>
         <translation>上一个</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="529"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="567"/>
         <source>Next</source>
         <translation>下一个</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="531"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="569"/>
         <source>Undo</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="532"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="570"/>
         <source>Redo</source>
         <translation>重做</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="536"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="574"/>
         <source>Solid + Wire</source>
         <translation>实体 + 线框</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="537"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="575"/>
         <source>Screenshot</source>
         <translation>截图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="539"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="577"/>
         <source>Convert</source>
         <translation>转换</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="540"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="578"/>
         <source>Effects</source>
         <translation>特效</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="541"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="579"/>
         <source>Filters</source>
         <translation>滤镜</translation>
     </message>
@@ -1059,47 +1089,47 @@
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="491"/>
         <location filename="../src/ui/MainWindow.cpp" line="495"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="448"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="450"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="165"/>
         <source>Dark</source>
         <translation>暗色</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="492"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="455"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="457"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="166"/>
         <source>Light</source>
         <translation>亮色</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="493"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="461"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="463"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="167"/>
         <source>Nord</source>
         <translation>北欧</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="494"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="467"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="469"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="168"/>
         <source>Solarized</source>
         <translation>日晒</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="479"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="481"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="63"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="481"/>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="582"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="483"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="638"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="64"/>
         <source>About PicModelViewer</source>
         <translation>关于 PicModelViewer</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="487"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="489"/>
         <source>Main Toolbar</source>
         <translation>主工具栏</translation>
     </message>
@@ -1355,17 +1385,17 @@
         <translation>截图保存失败</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="583"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="639"/>
         <source>Universal 3D Model Viewer</source>
         <translation>万能3D模型浏览器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="584"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="640"/>
         <source>Version</source>
         <translation>版本</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="585"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="641"/>
         <source>A universal 3D model viewer based on Qt, OSG and Assimp.</source>
         <translation>基于Qt、OSG和Assimp的万能3D模型浏览器。</translation>
     </message>
@@ -1388,13 +1418,13 @@
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="78"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="79"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="111"/>
         <source>&amp;Recent Files</source>
         <translation>最近文件(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowMenu.cpp" line="80"/>
+        <location filename="../src/ui/MainWindowMenu.cpp" line="81"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="112"/>
         <source>Clear Recent</source>
         <translation>清除最近记录</translation>
@@ -2452,7 +2482,7 @@
     <message>
         <location filename="../src/ui/editor/TexturePage.cpp" line="852"/>
         <source>Change Texture</source>
-        <translation type="unfinished">修改纹理</translation>
+        <translation>修改纹理</translation>
     </message>
     <message>
         <source>Light Settings</source>
@@ -3829,7 +3859,7 @@ Triangles: %2</source>
     <message>
         <location filename="../src/ui/RenderImageDialog.cpp" line="132"/>
         <source>Browse...</source>
-        <translation type="unfinished">浏览...</translation>
+        <translation>浏览...</translation>
     </message>
     <message>
         <location filename="../src/ui/RenderImageDialog.cpp" line="137"/>
@@ -3889,7 +3919,7 @@ Triangles: %2</source>
     <message>
         <location filename="../src/ui/SectionDock.cpp" line="46"/>
         <source>Enable</source>
-        <translation type="unfinished">启用</translation>
+        <translation>启用</translation>
     </message>
     <message>
         <location filename="../src/ui/SectionDock.cpp" line="51"/>

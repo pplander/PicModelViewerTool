@@ -348,6 +348,19 @@ set(QM_FILES "")
 if(Qt6LinguistTools_FOUND)
     qt_create_translation(QM_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src ${TS_FILES})
     message(STATUS "翻译文件将重新生成：${QM_FILES}")
+
+    # qt_create_translation 生成的 .qm 只依赖 lupdate 的 stamp 文件，而 stamp 仅
+    # 在源码变化时更新：手工修改 .ts（补翻译）不会触发 lrelease，嵌进程序的仍是
+    # 旧 .qm，界面上的新字符串始终显示英文。把 .ts 本身补进 .qm 的依赖后，
+    # 「改 .ts → 重新 release → 重新 rcc」才会真正生效。
+    foreach(_ts IN LISTS TS_FILES)
+        get_filename_component(_ts_name "${_ts}" NAME)
+        string(REGEX REPLACE "\\.[^.]*$" "" _ts_stem "${_ts_name}")
+        set(_qm "${CMAKE_CURRENT_BINARY_DIR}/${_ts_stem}.qm")
+        if(_qm IN_LIST QM_FILES)
+            add_custom_command(OUTPUT "${_qm}" APPEND DEPENDS "${_ts}")
+        endif()
+    endforeach()
 endif()
 
 # ===========================================================================

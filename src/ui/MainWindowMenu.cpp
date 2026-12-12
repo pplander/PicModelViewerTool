@@ -11,6 +11,7 @@
 #include "ui/NodeEditorDock.h"
 #include "ui/PreProcessDock.h"
 #include "ui/PostProcessDock.h"
+#include "ui/SectionDock.h"
 #include "commands/EditCommand.h"
 #include "core/FormatRegistry.h"
 #include "core/I18nManager.h"
@@ -350,6 +351,7 @@ void MainWindow::setupMenuBar()
     m_measureMenu->addSeparator();
 
     m_clearMeasureAction = new QAction(tr("Clear Measurements"), this);
+    m_clearMeasureAction->setObjectName(QStringLiteral("actClearMeasure"));
     ThemeController::setThemedIcon(m_clearMeasureAction, QStringLiteral(":/icons/clear-recent.svg"));
     m_clearMeasureAction->setStatusTip(tr("Remove all measurement results"));
     m_measureMenu->addAction(m_clearMeasureAction);
@@ -492,9 +494,6 @@ void MainWindow::setupToolBar()
     // 图标在上 + 短标题在下：用户无需悬停即可识别按钮用途
     toolBar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
 
-    // iconText 只影响工具栏按钮，菜单项仍显示完整文本
-    updateToolBarTexts();
-
     // 按任务分组：文件 → 浏览 → 视图 → 编辑 → 显示模式 → 工具
     toolBar->addAction(m_openAction);
     toolBar->addAction(m_importAction);
@@ -503,6 +502,26 @@ void MainWindow::setupToolBar()
     toolBar->addAction(m_nextFileAction);
     toolBar->addSeparator();
     toolBar->addAction(m_resetViewAction);
+
+    // 标准视图 / 正交投影：工具栏上用下拉按钮，菜单项与主菜单共用同一批
+    // QAction，勾选状态与快捷键天然同步，不需要额外维护。
+    m_viewsToolAction = new QAction(tr("Views"), this);
+    m_viewsToolAction->setObjectName(QStringLiteral("actViewsTool"));
+    ThemeController::setThemedIcon(m_viewsToolAction, QStringLiteral(":/icons/camera.svg"));
+    {
+        auto* viewsMenu = new QMenu(this);
+        viewsMenu->addActions(m_standardViewGroup->actions());
+        viewsMenu->addSeparator();
+        viewsMenu->addAction(m_orthographicAction);
+        m_viewsToolAction->setMenu(viewsMenu);
+    }
+    toolBar->addAction(m_viewsToolAction);
+
+    // 剖切面板开关（与 Panels 菜单同一 action，勾选状态同步）
+    ThemeController::setThemedIcon(m_sectionDock->toggleViewAction(),
+                                   QStringLiteral(":/icons/backface.svg"));
+    toolBar->addAction(m_sectionDock->toggleViewAction());
+
     toolBar->addSeparator();
     toolBar->addAction(m_undoAction);
     toolBar->addAction(m_redoAction);
@@ -511,13 +530,32 @@ void MainWindow::setupToolBar()
     toolBar->addAction(m_wireframeAction);
     toolBar->addAction(m_pointsAction);
     toolBar->addAction(m_solidWireframeAction);
+
+    // 测量：同样用下拉按钮承载距离/角度/面积与清除
+    m_measureToolAction = new QAction(tr("Measure"), this);
+    m_measureToolAction->setObjectName(QStringLiteral("actMeasureTool"));
+    ThemeController::setThemedIcon(m_measureToolAction, QStringLiteral(":/icons/measure-distance.svg"));
+    {
+        auto* measureMenu = new QMenu(this);
+        measureMenu->addActions(m_measureGroup->actions());
+        measureMenu->addSeparator();
+        measureMenu->addAction(m_clearMeasureAction);
+        m_measureToolAction->setMenu(measureMenu);
+    }
+    toolBar->addAction(m_measureToolAction);
+
     toolBar->addSeparator();
+    toolBar->addAction(m_renderImageAction);
     toolBar->addAction(m_screenshotAction);
     toolBar->addAction(m_fullScreenAction);
     toolBar->addSeparator();
     toolBar->addAction(m_batchConvertAction);
     toolBar->addAction(m_preProcessDock->toggleViewAction());
     toolBar->addAction(m_postProcessDock->toggleViewAction());
+
+    // iconText 只影响工具栏按钮，菜单项仍显示完整文本；必须在按钮全部加入后
+    // 设置，否则下拉按钮拿不到短标题
+    updateToolBarTexts();
 }
 
 void MainWindow::updateToolBarTexts()
@@ -539,6 +577,24 @@ void MainWindow::updateToolBarTexts()
     m_batchConvertAction->setIconText(tr("Convert"));
     m_preProcessDock->toggleViewAction()->setIconText(tr("Effects"));
     m_postProcessDock->toggleViewAction()->setIconText(tr("Filters"));
+
+    // 新增功能：标准视图/测量下拉、出图、剖切面板
+    if (m_viewsToolAction)
+    {
+        m_viewsToolAction->setText(tr("Views"));
+        m_viewsToolAction->setIconText(tr("Views"));
+        m_viewsToolAction->setToolTip(tr("Standard views and orthographic projection"));
+    }
+    if (m_measureToolAction)
+    {
+        m_measureToolAction->setText(tr("Measure"));
+        m_measureToolAction->setIconText(tr("Measure"));
+        m_measureToolAction->setToolTip(tr("Measure distance, angle or area"));
+    }
+    if (m_renderImageAction)
+        m_renderImageAction->setIconText(tr("Render"));
+    if (m_sectionDock)
+        m_sectionDock->toggleViewAction()->setIconText(tr("Section"));
 }
 
 void MainWindow::switchLanguage()

@@ -249,6 +249,10 @@ private:
     QAction* m_clearMeasureAction = nullptr;
     QAction* m_renderImageAction = nullptr;
 
+    // 工具栏上的下拉按钮：标准视图 / 测量（菜单项复用主菜单的同一批 QAction）
+    QAction* m_viewsToolAction = nullptr;
+    QAction* m_measureToolAction = nullptr;
+
     QActionGroup* m_languageGroup = nullptr;
     QAction* m_chineseAction = nullptr;
     QAction* m_englishAction = nullptr;

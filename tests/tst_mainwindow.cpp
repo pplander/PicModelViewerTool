@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QSpinBox>
+#include <QToolBar>
 
 #include "core/SettingsService.h"
 #include "ui/ModelInfoDock.h"
@@ -32,6 +33,7 @@ private slots:
     void languageSwitchRetranslatesUi();
     void infoDockRebuildAfterLanguageSwitch();
     void menuItemsHaveIcons();
+    void toolBarHostsNewFeatureActions();
     void mainWindowKeyboardMenuSync();
     void openMultipleModels();
     void importModelsAppends();
@@ -557,6 +559,50 @@ void MainWindowFeatureTest::menuItemsHaveIcons()
 
     QVERIFY2(missing.isEmpty(), qPrintable(
         QStringLiteral("以下菜单项缺少图标:\n") + missing.join(QLatin1Char('\n'))));
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 工具栏：标准视图/正交、剖切面板、测量、出图这些新增入口必须同时出现在
+// 工具栏上（不能只有菜单入口），且下拉按钮与主菜单共用同一批 QAction。
+void MainWindowFeatureTest::toolBarHostsNewFeatureActions()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* toolBar = w.findChild<QToolBar*>(QStringLiteral("mainToolBar"));
+    QVERIFY(toolBar);
+
+    const QList<QAction*> toolbarActions = toolBar->actions();
+    auto requireOnToolBar = [&toolbarActions](QAction* action, const char* what) {
+        QVERIFY2(action && toolbarActions.contains(action), what);
+    };
+    requireOnToolBar(w.findChild<QAction*>(QStringLiteral("actViewsTool")), "工具栏缺少标准视图入口");
+    requireOnToolBar(w.findChild<QAction*>(QStringLiteral("actMeasureTool")), "工具栏缺少测量入口");
+    requireOnToolBar(w.findChild<QAction*>(QStringLiteral("actRenderImage")), "工具栏缺少出图入口");
+
+    auto* sectionDock = w.findChild<QDockWidget*>(QStringLiteral("sectionDock"));
+    QVERIFY2(sectionDock, "未找到剖切面板");
+    requireOnToolBar(sectionDock->toggleViewAction(), "工具栏缺少剖切面板开关");
+
+    // 下拉按钮的子菜单与主菜单共用 action：菜单里的勾选/重译会直接反映到工具栏
+    auto requireInMenu = [&w](const char* toolName, const char* childName) {
+        auto* tool = w.findChild<QAction*>(QLatin1String(toolName));
+        QVERIFY2(tool && tool->menu(), toolName);
+        QVERIFY2(tool->menu()->actions().contains(w.findChild<QAction*>(QLatin1String(childName))),
+                 childName);
+    };
+    requireInMenu("actViewsTool", "actFrontView");
+    requireInMenu("actViewsTool", "actOrthographic");
+    requireInMenu("actMeasureTool", "actMeasureDistance");
+    requireInMenu("actMeasureTool", "actClearMeasure");
 
     QSettings::setDefaultFormat(savedFormat);
 }
