@@ -10,6 +10,7 @@
 #include "ui/NodeEditorDock.h"
 #include "ui/PreProcessDock.h"
 #include "commands/EditCommand.h"
+#include "converter/ModelConverter.h"
 #include "core/FormatRegistry.h"
 #include "core/I18nManager.h"
 #include "core/Logger.h"
@@ -49,7 +50,6 @@
 #include <cstring>
 
 #include <osgDB/ReadFile>
-#include <osgDB/WriteFile>
 #include <osg/Image>
 #include <osg/Node>
 #include <osg/Group>
@@ -653,8 +653,8 @@ void MainWindow::exportScene()
         : QFileInfo(m_currentFilePath).completeBaseName();
     const QString defaultPath = QDir(lastDir).filePath(base + ".osgb");
 
-    const QString filter = tr("OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;"
-                              "OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)");
+    // 可选格式按运行时能力生成：OSG 已安装插件 + Assimp 实际导出器
+    const QString filter = ModelConverter::sceneExportFilter();
     QString filePath = QFileDialog::getSaveFileName(this, tr("Export Scene"), defaultPath, filter);
     if (filePath.isEmpty())
         return;
@@ -663,19 +663,23 @@ void MainWindow::exportScene()
         filePath += QStringLiteral(".osgb");
 
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool ok = osgDB::writeNodeFile(*root, PathUtils::toLocal8Bit(filePath));
+    const QString error = ModelConverter::exportNode(root, filePath);
     QApplication::restoreOverrideCursor();
 
-    if (!ok)
+    if (!error.isEmpty())
     {
-        QMessageBox::warning(this, tr("Export Failed"),
-            tr("Could not write scene to:\n%1").arg(filePath));
+        QMessageBox::warning(this, tr("Export Failed"), error);
         return;
     }
 
     SettingsService::setLastDirectory(QStringLiteral("export"), QFileInfo(filePath).absolutePath());
     m_statusLabel->setStyleSheet(QString());
-    m_statusLabel->setText(tr("Scene exported: %1").arg(QFileInfo(filePath).fileName()));
+
+    QString text = tr("Scene exported: %1").arg(QFileInfo(filePath).fileName());
+    // Assimp 后端要先落 .obj 中继，纹理不会跟着走，明确告知避免被当成导出缺陷
+    if (!ModelConverter::isOSGExportFormat(QFileInfo(filePath).suffix().toLower()))
+        text += "  " + tr("(mesh only, textures not included)");
+    m_statusLabel->setText(text);
 }
 
 void MainWindow::batchConvert()

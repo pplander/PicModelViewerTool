@@ -27,6 +27,12 @@ target_link_libraries(tst_pipeline PRIVATE modelviewer_core Qt6::Test)
 target_include_directories(tst_pipeline PRIVATE ${GDAL_INCLUDE_DIR})
 add_test(NAME Pipeline COMMAND tst_pipeline)
 
+# 场景导出：格式列表来自运行时 OSG 插件与 Assimp 导出器，每种格式都要真能写盘
+qt_add_executable(tst_modelconverter tst_modelconverter.cpp)
+target_link_libraries(tst_modelconverter PRIVATE modelviewer_core Qt6::Test)
+add_test(NAME ModelConverter COMMAND tst_modelconverter)
+set_tests_properties(ModelConverter PROPERTIES TIMEOUT 300)
+
 # 功能级自动化测试：需要真实 OpenGL 上下文（QOpenGLWidget），因此不能
 # 使用 offscreen 平台。用例按模块拆成独立可执行文件，共享 FeatureTestBase
 # 夹具与 FeatureTestSupport 工具头，各自注册为独立的 ctest 用例。
@@ -84,7 +90,7 @@ set(_mv_test_env_gui
     "PROJ_DATA=${GDAL_ROOT}/share/proj"
 )
 
-set_tests_properties(FormatRegistry PathUtils SettingsService Logger Pipeline PROPERTIES
+set_tests_properties(FormatRegistry PathUtils SettingsService Logger Pipeline ModelConverter PROPERTIES
     ENVIRONMENT "${_mv_test_env}"
     ENVIRONMENT_MODIFICATION "${_mv_path_mods}"
 )

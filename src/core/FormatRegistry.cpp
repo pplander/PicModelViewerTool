@@ -274,16 +274,24 @@ QStringList FormatRegistry::imageExportFormats()
 
 QStringList FormatRegistry::osgExportFormats()
 {
-    return { QStringLiteral("osg"), QStringLiteral("osgb"), QStringLiteral("ive"),
-             QStringLiteral("obj"), QStringLiteral("3ds"),  QStringLiteral("stl"),
-             QStringLiteral("ply"), QStringLiteral("dxf") };
+    // OSG 写盘插件能处理的模型扩展名全集：osg 插件内部同时注册了
+    // osg/osgt/osgb/osgx，osgjs、ive、obj、3ds、stl、dxf 各自独立插件。
+    // 注意 ply 插件是只读的（写出报 "file not handled"），ply 只能走 Assimp。
+    // 这里只给编译期候选，运行时再按实际安装的插件二次筛选（见 ModelConverter）。
+    return { QStringLiteral("osg"),  QStringLiteral("osgt"), QStringLiteral("osgb"),
+             QStringLiteral("osgx"), QStringLiteral("osgjs"), QStringLiteral("ive"),
+             QStringLiteral("obj"),  QStringLiteral("3ds"),  QStringLiteral("stl"),
+             QStringLiteral("dxf") };
 }
 
 QStringList FormatRegistry::assimpExportFormats()
 {
-    return { QStringLiteral("fbx"), QStringLiteral("gltf"), QStringLiteral("glb"),
-             QStringLiteral("obj"), QStringLiteral("stl"),  QStringLiteral("dae"),
-             QStringLiteral("3ds"), QStringLiteral("ply"),  QStringLiteral("stp") };
+    return { QStringLiteral("assbin"), QStringLiteral("assxml"), QStringLiteral("assjson"),
+             QStringLiteral("obj"),    QStringLiteral("stl"),    QStringLiteral("ply"),
+             QStringLiteral("3ds"),    QStringLiteral("dae"),    QStringLiteral("fbx"),
+             QStringLiteral("gltf"),   QStringLiteral("glb"),    QStringLiteral("stp"),
+             QStringLiteral("x"),      QStringLiteral("ifc"),    QStringLiteral("x3d"),
+             QStringLiteral("3mf") };
 }
 
 QStringList FormatRegistry::modelExportFormats()

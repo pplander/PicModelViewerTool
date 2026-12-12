@@ -1161,9 +1161,13 @@
         <translation>没有可导出的模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="656"/>
+        <location filename="../src/ui/MainWindowFileOps.cpp" line="681"/>
+        <source>(mesh only, textures not included)</source>
+        <translation>（仅网格，不含纹理）</translation>
+    </message>
+    <message>
         <source>OpenSceneGraph Binary (*.osgb);;OpenSceneGraph ASCII (*.osgt);;OSG Native (*.osg);;Wavefront OBJ (*.obj);;All Files (*)</source>
-        <translation>OSG 二进制 (*.osgb);;OSG 文本 (*.osgt);;OSG 原生 (*.osg);;Wavefront OBJ (*.obj);;所有文件 (*)</translation>
+        <translation type="vanished">OSG 二进制 (*.osgb);;OSG 文本 (*.osgt);;OSG 原生 (*.osg);;Wavefront OBJ (*.obj);;所有文件 (*)</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="658"/>
@@ -1176,10 +1180,9 @@
         <translation>导出失败</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowFileOps.cpp" line="672"/>
         <source>Could not write scene to:
 %1</source>
-        <translation>无法写入场景：
+        <translation type="vanished">无法写入场景：
 %1</translation>
     </message>
     <message>
@@ -1264,72 +1267,86 @@
 <context>
     <name>ModelConverter</name>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="50"/>
         <source>All Supported Formats (%1)</source>
-        <translation>所有支持的格式 (%1)</translation>
+        <translation type="vanished">所有支持的格式 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="51"/>
         <source>OSG Native (*.osg *.osgb *.ive)</source>
-        <translation>OSG 原生 (*.osg *.osgb *.ive)</translation>
+        <translation type="vanished">OSG 原生 (*.osg *.osgb *.ive)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="52"/>
         <source>Wavefront OBJ (*.obj)</source>
-        <translation>Wavefront OBJ (*.obj)</translation>
+        <translation type="vanished">Wavefront OBJ (*.obj)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="53"/>
         <source>3D Studio (*.3ds)</source>
-        <translation>3D Studio (*.3ds)</translation>
+        <translation type="vanished">3D Studio (*.3ds)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="54"/>
         <source>STL (*.stl)</source>
-        <translation>STL (*.stl)</translation>
+        <translation type="vanished">STL (*.stl)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="55"/>
         <source>Stanford PLY (*.ply)</source>
-        <translation>Stanford PLY (*.ply)</translation>
+        <translation type="vanished">Stanford PLY (*.ply)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="56"/>
         <source>AutoCAD DXF (*.dxf)</source>
-        <translation>AutoCAD DXF (*.dxf)</translation>
+        <translation type="vanished">AutoCAD DXF (*.dxf)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="57"/>
         <source>Autodesk FBX (*.fbx)</source>
-        <translation>Autodesk FBX (*.fbx)</translation>
+        <translation type="vanished">Autodesk FBX (*.fbx)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="58"/>
         <source>glTF (*.gltf *.glb)</source>
-        <translation>glTF (*.gltf *.glb)</translation>
+        <translation type="vanished">glTF (*.gltf *.glb)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="59"/>
         <source>COLLADA (*.dae)</source>
-        <translation>COLLADA (*.dae)</translation>
+        <translation type="vanished">COLLADA (*.dae)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="60"/>
         <source>STEP (*.stp)</source>
-        <translation>STEP (*.stp)</translation>
+        <translation type="vanished">STEP (*.stp)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="61"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="94"/>
+        <source>OSG Native / CAD</source>
+        <translation>OSG 原生 / CAD</translation>
+    </message>
+    <message>
+        <location filename="../src/converter/ModelConverter.cpp" line="96"/>
+        <source>Assimp Export</source>
+        <translation>Assimp 导出</translation>
+    </message>
+    <message>
+        <location filename="../src/converter/ModelConverter.cpp" line="97"/>
         <source>All Files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="81"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="120"/>
+        <source>Nothing to export</source>
+        <translation>没有可导出的内容</translation>
+    </message>
+    <message>
+        <location filename="../src/converter/ModelConverter.cpp" line="124"/>
+        <source>Missing output extension: %1</source>
+        <translation>缺少输出扩展名：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/converter/ModelConverter.cpp" line="138"/>
+        <source>Failed to export via Assimp: %1</source>
+        <translation>通过 Assimp 导出失败：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/converter/ModelConverter.cpp" line="150"/>
         <source>Input file does not exist: %1</source>
         <translation>输入文件不存在：%1</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="90"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="159"/>
         <source>Failed to load model: %1</source>
         <translation>模型加载失败：%1</translation>
     </message>
@@ -1338,13 +1355,15 @@
         <translation type="vanished">已转换：%1</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="93"/>
-        <location filename="../src/converter/ModelConverter.cpp" line="101"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="131"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="162"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="170"/>
         <source>Failed to export: %1</source>
         <translation>导出失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/converter/ModelConverter.cpp" line="106"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="141"/>
+        <location filename="../src/converter/ModelConverter.cpp" line="175"/>
         <source>Unsupported export format: %1</source>
         <translation>不支持的导出格式：%1</translation>
     </message>

@@ -58,7 +58,8 @@ public:
     static QString importableFilter();
     // 批量转换输出格式（图片）
     static QStringList imageExportFormats();
-    // 批量转换输出格式（模型）：OSG 写盘能力与 Assimp 导出能力
+    // 批量转换输出格式（模型）：OSG 写盘能力与 Assimp 导出能力的**编译期候选**。
+    // 运行时真实可用的格式由 ModelConverter 按已安装插件与 Assimp 导出器二次筛选。
     static QStringList osgExportFormats();
     static QStringList assimpExportFormats();
     static QStringList modelExportFormats();

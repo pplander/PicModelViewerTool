@@ -1,0 +1,131 @@
+#include "converter/ModelConverter.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include <osg/Geode>
+#include <osg/Geometry>
+
+// 场景导出能力：格式枚举来自运行时的 OSG 插件与 Assimp 导出器，
+// 并且每个枚举出来的格式都必须能真的写出文件。
+class ModelConverterTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void osgFormatsFollowInstalledPlugins();
+    void assimpFormatsComeFromExporter();
+    void sceneExportFilterListsRuntimeFormats();
+    void exportNodeWritesEveryReportedFormat();
+
+private:
+    static osg::ref_ptr<osg::Node> makeTriangle();
+};
+
+osg::ref_ptr<osg::Node> ModelConverterTest::makeTriangle()
+{
+    osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
+
+    osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
+    vertices->push_back(osg::Vec3(0.0f, 0.0f, 0.0f));
+    vertices->push_back(osg::Vec3(1.0f, 0.0f, 0.0f));
+    vertices->push_back(osg::Vec3(0.0f, 1.0f, 0.0f));
+    geometry->setVertexArray(vertices.get());
+
+    // osgjs 写出器要求法线数等于顶点数（不接受 BIND_OVERALL），这里用逐顶点
+    osg::ref_ptr<osg::Vec3Array> normals = new osg::Vec3Array;
+    normals->push_back(osg::Vec3(0.0f, 0.0f, 1.0f));
+    normals->push_back(osg::Vec3(0.0f, 0.0f, 1.0f));
+    normals->push_back(osg::Vec3(0.0f, 0.0f, 1.0f));
+    geometry->setNormalArray(normals.get(), osg::Array::BIND_PER_VERTEX);
+
+    geometry->addPrimitiveSet(new osg::DrawArrays(GL_TRIANGLES, 0, 3));
+
+    osg::ref_ptr<osg::Geode> geode = new osg::Geode;
+    geode->addDrawable(geometry.get());
+    return geode.release();
+}
+
+void ModelConverterTest::initTestCase()
+{
+    // 导出失败排查时先看这两行：它们就是对话框里实际列出的格式
+    qInfo("OSG writable  : %s", qPrintable(ModelConverter::getOSGExportFormats().join(QLatin1Char(' '))));
+    qInfo("Assimp export : %s", qPrintable(ModelConverter::getAssimpExportFormats().join(QLatin1Char(' '))));
+}
+
+void ModelConverterTest::osgFormatsFollowInstalledPlugins()
+{
+    const QStringList formats = ModelConverter::getOSGExportFormats();
+    QVERIFY(!formats.isEmpty());
+
+    // osgb/osgt/osg 由同一个 osg 插件提供，ive 是独立插件，都随项目发布
+    QVERIFY(formats.contains(QStringLiteral("osg")));
+    QVERIFY(formats.contains(QStringLiteral("osgb")));
+    QVERIFY(formats.contains(QStringLiteral("osgt")));
+    QVERIFY(formats.contains(QStringLiteral("ive")));
+
+    for (const QString& format : formats)
+    {
+        QCOMPARE(format, format.toLower());
+        QVERIFY2(ModelConverter::isOSGExportFormat(format), qPrintable(format));
+    }
+}
+
+void ModelConverterTest::assimpFormatsComeFromExporter()
+{
+    const QStringList formats = ModelConverter::getAssimpExportFormats();
+    QVERIFY(!formats.isEmpty());
+
+    // obj/dae 是 Assimp 默认编入的导出器，不依赖可选特性
+    QVERIFY(formats.contains(QStringLiteral("obj")));
+    QVERIFY(formats.contains(QStringLiteral("dae")));
+
+    // 同一扩展名可能有多个导出器（gltf/gltf2），枚举结果必须去重且小写
+    QSet<QString> unique;
+    for (const QString& format : formats)
+    {
+        QCOMPARE(format, format.toLower());
+        QVERIFY2(!unique.contains(format), qPrintable(format));
+        unique.insert(format);
+    }
+    QCOMPARE(unique.size(), formats.size());
+}
+
+void ModelConverterTest::sceneExportFilterListsRuntimeFormats()
+{
+    const QString filter = ModelConverter::sceneExportFilter();
+    QVERIFY(filter.contains(QStringLiteral("*.osgb")));
+    QVERIFY(filter.contains(QStringLiteral("*.obj")));
+    QVERIFY(filter.contains(QStringLiteral("All Files (*)")));
+
+    // 分组结构：OSG 一组、Assimp 一组、All Files
+    const QStringList items = filter.split(QStringLiteral(";;"), Qt::SkipEmptyParts);
+    QCOMPARE(items.size(), 3);
+    QVERIFY(items.first().startsWith(QStringLiteral("OSG")));
+}
+
+void ModelConverterTest::exportNodeWritesEveryReportedFormat()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    const osg::ref_ptr<osg::Node> node = makeTriangle();
+
+    QStringList targets = ModelConverter::getOSGExportFormats();
+    targets += ModelConverter::getAssimpExportFormats();
+
+    for (const QString& format : targets)
+    {
+        // 场景导出统一入口：不需要调用方区分走了哪个后端
+        const QString path = dir.filePath(QStringLiteral("tri.") + format);
+        const QString error = ModelConverter::exportNode(node.get(), path);
+        QVERIFY2(error.isEmpty(), qPrintable(format + QStringLiteral(": ") + error));
+        QVERIFY2(QFileInfo(path).size() > 0, qPrintable(format));
+    }
+}
+
+QTEST_MAIN(ModelConverterTest)
+#include "tst_modelconverter.moc"

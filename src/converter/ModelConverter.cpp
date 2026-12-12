@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 
+#include <osgDB/Registry>
 #include <osgDB/WriteFile>
 
 #include <assimp/Exporter.hpp>
@@ -23,43 +24,84 @@ QString tr(const char* text)
     return QCoreApplication::translate("ModelConverter", text);
 }
 
+// "Wavefront OBJ (*.obj)" 形式的过滤项
+QString filterFor(const QString& label, const QStringList& extensions)
+{
+    QStringList globs;
+    globs.reserve(extensions.size());
+    for (const QString& ext : extensions)
+        globs << QStringLiteral("*.%1").arg(ext);
+    return QStringLiteral("%1 (%2)").arg(label, globs.join(QLatin1Char(' ')));
+}
+
 } // namespace
 
 QStringList ModelConverter::getOSGExportFormats()
 {
-    return FormatRegistry::osgExportFormats();
+    // FormatRegistry 给的是编译期候选；这里用 osgDB 注册表筛掉未安装插件的
+    // 格式（getReaderWriterForExtension 会按需加载插件，加载失败返回 nullptr）。
+    QStringList        out;
+    osgDB::Registry*   registry = osgDB::Registry::instance();
+    for (const QString& fmt : FormatRegistry::osgExportFormats())
+    {
+        const std::string ext = fmt.toLocal8Bit().constData();
+        if (registry->getReaderWriterForExtension(ext) != nullptr)
+            out << fmt;
+    }
+    return out;
 }
 
 QStringList ModelConverter::getAssimpExportFormats()
 {
-    return FormatRegistry::assimpExportFormats();
+    // 以 Assimp 运行时格式表为准：同一扩展名可能有多个导出器（如 gltf/gltf2），
+    // 只保留扩展名并去重。
+    QStringList out;
+    Assimp::Exporter exporter;
+    for (size_t i = 0; i < exporter.GetExportFormatCount(); ++i)
+    {
+        const aiExportFormatDesc* desc = exporter.GetExportFormatDescription(i);
+        if (!desc || !desc->fileExtension)
+            continue;
+
+        const QString ext = QString::fromLatin1(desc->fileExtension).toLower();
+        if (!ext.isEmpty() && !out.contains(ext))
+            out << ext;
+    }
+    out.sort();
+    return out;
 }
 
 QStringList ModelConverter::getAllExportFormats()
 {
-    return FormatRegistry::modelExportFormats();
+    QStringList out = getOSGExportFormats();
+    for (const QString& fmt : getAssimpExportFormats())
+    {
+        if (!out.contains(fmt))
+            out << fmt;
+    }
+    return out;
+}
+
+QString ModelConverter::sceneExportFilter()
+{
+    const QStringList osg    = getOSGExportFormats();
+    const QStringList assimp = getAssimpExportFormats();
+
+    // 分两组而不是一个超长的 All Supported：Windows 下过滤字符串过长时
+    // QFileDialog 会静默退化成不过滤。
+    QStringList filters;
+    if (!osg.isEmpty())
+        filters << filterFor(tr("OSG Native / CAD"), osg);
+    if (!assimp.isEmpty())
+        filters << filterFor(tr("Assimp Export"), assimp);
+    filters << tr("All Files (*)");
+    return filters.join(QStringLiteral(";;"));
 }
 
 QStringList ModelConverter::getExportFormatsFilter()
 {
-    QStringList allExts;
-    for (const QString& fmt : getAllExportFormats())
-        allExts << QStringLiteral("*.%1").arg(fmt);
-
-    QStringList filters;
-    filters << tr("All Supported Formats (%1)").arg(allExts.join(QLatin1Char(' ')));
-    filters << tr("OSG Native (*.osg *.osgb *.ive)");
-    filters << tr("Wavefront OBJ (*.obj)");
-    filters << tr("3D Studio (*.3ds)");
-    filters << tr("STL (*.stl)");
-    filters << tr("Stanford PLY (*.ply)");
-    filters << tr("AutoCAD DXF (*.dxf)");
-    filters << tr("Autodesk FBX (*.fbx)");
-    filters << tr("glTF (*.gltf *.glb)");
-    filters << tr("COLLADA (*.dae)");
-    filters << tr("STEP (*.stp)");
-    filters << tr("All Files (*)");
-    return filters;
+    // 与场景导出共用同一套分组；批量转换面板自行拼下拉，不使用本函数
+    return sceneExportFilter().split(QStringLiteral(";;"), Qt::SkipEmptyParts);
 }
 
 bool ModelConverter::isOSGExportFormat(const QString& format)
@@ -70,6 +112,33 @@ bool ModelConverter::isOSGExportFormat(const QString& format)
 bool ModelConverter::isAssimpExportFormat(const QString& format)
 {
     return getAssimpExportFormats().contains(format.toLower());
+}
+
+QString ModelConverter::exportNode(osg::Node* node, const QString& outputPath)
+{
+    if (!node)
+        return tr("Nothing to export");
+
+    const QString fmt = QFileInfo(outputPath).suffix().toLower();
+    if (fmt.isEmpty())
+        return tr("Missing output extension: %1").arg(outputPath);
+
+    // obj/3ds/stl/ply 两边都支持，优先走 OSG：场景就在内存里，不必先落临时文件。
+    if (isOSGExportFormat(fmt))
+    {
+        if (exportWithOSG(node, outputPath))
+            return QString();
+        return tr("Failed to export: %1").arg(outputPath);
+    }
+
+    if (isAssimpExportFormat(fmt))
+    {
+        if (exportNodeWithAssimp(node, outputPath, fmt))
+            return QString();
+        return tr("Failed to export via Assimp: %1").arg(outputPath);
+    }
+
+    return tr("Unsupported export format: %1").arg(fmt);
 }
 
 QString ModelConverter::convertFile(const QString& inputPath,
@@ -134,6 +203,24 @@ bool ModelConverter::exportWithOSG(osg::Node* node, const QString& outputPath)
 
     QFile tempFile(tempPath);
     return tempFile.copy(finalPath);
+}
+
+bool ModelConverter::exportNodeWithAssimp(osg::Node* node,
+                                          const QString& outputPath,
+                                          const QString& format)
+{
+    // Assimp 只能从文件导出：先把内存场景写成 .obj 中继。不选 .osgb 是因为
+    // Assimp 读不了 OSG 私有格式；不选 .dae 是因为 OSG 没有 COLLADA 写出插件。
+    // 代价：中继只带几何与材质名，纹理文件不会随导出走。
+    QTemporaryDir tempDir;
+    if (!tempDir.isValid())
+        return false;
+
+    const QString relayPath = tempDir.path() + QStringLiteral("/scene_relay.obj");
+    if (!exportWithOSG(node, relayPath))
+        return false;
+
+    return exportWithAssimp(relayPath, outputPath, format);
 }
 
 bool ModelConverter::exportWithAssimp(const QString& inputPath,
