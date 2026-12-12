@@ -142,6 +142,12 @@ void MainWindow::changeEvent(QEvent* event)
         m_renderImageAction->setText(tr("Render Image..."));
         m_renderImageAction->setStatusTip(tr("Render the current view to an image at a fixed resolution (no UI elements)"));
 
+        // 剖切面显式入口（文本与面板标题一致，避免菜单与 Dock 标题分裂）
+        if (m_sectionPlaneAction) {
+            m_sectionPlaneAction->setText(tr("Section Plane"));
+            m_sectionPlaneAction->setStatusTip(tr("Show the section plane panel and enable clipping"));
+        }
+
         m_measureMenu->setTitle(tr("Measure"));
         for (QAction* action : m_measureGroup->actions())
         {

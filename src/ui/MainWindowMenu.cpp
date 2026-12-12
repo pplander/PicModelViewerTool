@@ -292,6 +292,19 @@ void MainWindow::setupMenuBar()
 
     m_viewMenu->addSeparator();
 
+    // 剖切面显式入口：Panels 里的开关只是 dock 的 toggleViewAction，剖切面板
+    // 与滤镜/后处理同属一组标签页，被其他标签页盖住时点击只会隐藏或显示整块
+    // 停靠区域，看不到任何变化。菜单与工具栏都改用这个 action，触发时先 show()
+    // 再 raise()，把剖切标签页提到最前。
+    m_sectionPlaneAction = new QAction(tr("Section Plane"), this);
+    m_sectionPlaneAction->setObjectName(QStringLiteral("actSectionPlane"));
+    ThemeController::setThemedIcon(m_sectionPlaneAction, QStringLiteral(":/icons/backface.svg"));
+    m_sectionPlaneAction->setCheckable(true);
+    m_sectionPlaneAction->setStatusTip(tr("Show the section plane panel and enable clipping"));
+    m_viewMenu->addAction(m_sectionPlaneAction);
+
+    m_viewMenu->addSeparator();
+
     // View -> Panels：各 Dock 的显示开关统一收进子菜单（内容在
     // setupDockWidgets 中填充）。此前 6 个开关平铺在 View 菜单里，
     // 与相机/显示操作混在一起且会随面板增多无限变长。
@@ -526,10 +539,8 @@ void MainWindow::setupToolBar()
     }
     toolBar->addAction(m_viewsToolAction);
 
-    // 剖切面板开关（与 Panels 菜单同一 action，勾选状态同步）
-    ThemeController::setThemedIcon(m_sectionDock->toggleViewAction(),
-                                   QStringLiteral(":/icons/backface.svg"));
-    toolBar->addAction(m_sectionDock->toggleViewAction());
+    // 剖切：工具栏与 View 菜单共用同一 action，勾选状态跟随面板可见性
+    toolBar->addAction(m_sectionPlaneAction);
 
     toolBar->addSeparator();
     toolBar->addAction(m_undoAction);
@@ -603,8 +614,11 @@ void MainWindow::updateToolBarTexts()
     }
     if (m_renderImageAction)
         m_renderImageAction->setIconText(tr("Render"));
-    if (m_sectionDock)
-        m_sectionDock->toggleViewAction()->setIconText(tr("Section"));
+    if (m_sectionPlaneAction)
+    {
+        m_sectionPlaneAction->setIconText(tr("Section"));
+        m_sectionPlaneAction->setToolTip(tr("Show the section plane panel and enable clipping"));
+    }
 }
 
 void MainWindow::switchLanguage()

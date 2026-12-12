@@ -18,6 +18,14 @@ SectionDock::SectionDock(OSGWidget* osgWidget, QWidget* parent)
     buildUi();
 }
 
+void SectionDock::setSectionEnabled(bool enabled)
+{
+    // setChecked 会发出 toggled，复用 buildUi 里已接好的 apply 链路；
+    // 语言切换会重建面板，因此控件指针要判空
+    if (m_enableCheck && m_enableCheck->isChecked() != enabled)
+        m_enableCheck->setChecked(enabled);
+}
+
 void SectionDock::changeEvent(QEvent* event)
 {
     if (event && event->type() == QEvent::LanguageChange)

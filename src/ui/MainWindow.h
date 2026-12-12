@@ -250,6 +250,10 @@ private:
     QAction* m_exitMeasureAction = nullptr;
     QAction* m_renderImageAction = nullptr;
 
+    // 剖切面显式入口：View 菜单与工具栏共用。与 sectionDock 的
+    // toggleViewAction 不同，触发时会把被其他标签页盖住的面板提到最前
+    QAction* m_sectionPlaneAction = nullptr;
+
     // 工具栏上的下拉按钮：标准视图 / 测量（菜单项复用主菜单的同一批 QAction）
     QAction* m_viewsToolAction = nullptr;
     QAction* m_measureToolAction = nullptr;

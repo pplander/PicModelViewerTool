@@ -375,6 +375,31 @@ void MainWindow::setupDockWidgets()
         m_panelsMenu->addAction(act);
     }
 
+    // 显式剖切入口（View 菜单 / 工具栏）：tabified 的 Dock 被其他标签页盖住时，
+    // toggleViewAction 只会切换整块停靠区的可见性，用户看不到任何变化。
+    // 这里 show() + raise() 把剖切标签页提到最前，并顺带开启剖切使效果立即可见。
+    connect(m_sectionPlaneAction, &QAction::toggled, this, [this](bool on) {
+        if (!m_sectionDock || !m_osgWidget)
+            return;
+        if (on) {
+            m_sectionDock->show();
+            m_sectionDock->raise();
+            if (!m_osgWidget->isSectionEnabled())
+                m_sectionDock->setSectionEnabled(true);
+        } else {
+            m_sectionDock->hide();
+        }
+    });
+    // 面板被其他标签页盖住时 Qt 同样报告它不可见，勾选状态据此回写；
+    // 用 QSignalBlocker 避免反向触发上面的 hide()/show()
+    connect(m_sectionDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (!m_sectionPlaneAction)
+            return;
+        const QSignalBlocker blocker(m_sectionPlaneAction);
+        m_sectionPlaneAction->setChecked(visible);
+    });
+    m_sectionPlaneAction->setChecked(m_sectionDock->isVisible());
+
     // Edit history dock - tabify with Scene Tree
     m_historyDock = new QDockWidget(tr("History"), this);
     m_historyDock->setObjectName(QStringLiteral("historyDock"));

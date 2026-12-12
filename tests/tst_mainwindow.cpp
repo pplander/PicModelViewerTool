@@ -590,7 +590,23 @@ void MainWindowFeatureTest::toolBarHostsNewFeatureActions()
 
     auto* sectionDock = w.findChild<QDockWidget*>(QStringLiteral("sectionDock"));
     QVERIFY2(sectionDock, "未找到剖切面板");
-    requireOnToolBar(sectionDock->toggleViewAction(), "工具栏缺少剖切面板开关");
+    requireOnToolBar(w.findChild<QAction*>(QStringLiteral("actSectionPlane")), "工具栏缺少剖切入口");
+
+    // 剖切面板与滤镜等 Dock 共用一组标签页：显式入口必须 show() + raise()，
+    // 否则点击只切换整块停靠区的可见性，被其他标签页盖住时用户看不到任何变化
+    auto* sectionAction = w.findChild<QAction*>(QStringLiteral("actSectionPlane"));
+    QVERIFY(sectionAction);
+    if (!sectionAction->isChecked())
+        sectionAction->trigger();
+    QVERIFY2(sectionAction->isChecked(), "剖切入口未被勾选");
+    QVERIFY2(sectionDock->isVisible(), "剖切入口未把面板提到最前");
+    auto* osgWidget = w.findChild<OSGWidget*>();
+    QVERIFY(osgWidget);
+    QVERIFY2(osgWidget->isSectionEnabled(), "剖切入口未启用剖切");
+
+    // 再次触发应把面板收回
+    sectionAction->trigger();
+    QVERIFY2(!sectionDock->isVisible(), "再次触发未隐藏剖切面板");
 
     // 下拉按钮的子菜单与主菜单共用 action：菜单里的勾选/重译会直接反映到工具栏
     auto requireInMenu = [&w](const char* toolName, const char* childName) {

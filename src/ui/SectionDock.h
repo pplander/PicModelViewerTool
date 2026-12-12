@@ -16,6 +16,10 @@ class SectionDock : public QDockWidget
 public:
     explicit SectionDock(OSGWidget* osgWidget, QWidget* parent = nullptr);
 
+    // 同步“启用”勾选框：走与用户勾选相同的 apply 链路打开剖切，
+    // 供外部显式剖切入口在弹出面板时直接看到效果
+    void setSectionEnabled(bool enabled);
+
 protected:
     void changeEvent(QEvent* event) override;
 
