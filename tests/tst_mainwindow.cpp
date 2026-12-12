@@ -423,6 +423,16 @@ void MainWindowFeatureTest::languageSwitchRetranslatesUi()
     };
     QVERIFY2(statusBarHas(QStringLiteral("Vertices: 0")), "英文状态下状态栏未显示英文统计标签");
 
+    // 渲染开关子菜单：RenderOptionsBinder 必须用自身 tr() 上下文；早期用自定义
+    // trMain 包装 QCoreApplication::translate，lupdate 提取不到字符串，
+    // 导致中文下整个 Render Options 子菜单残留英文
+    QVERIFY2(menuByTitle(QStringLiteral("Render Options")), "切换英文后渲染选项子菜单标题错误");
+    {
+        auto* lighting = w.findChild<QAction*>(QStringLiteral("actLighting"));
+        QVERIFY(lighting);
+        QCOMPARE(lighting->text(), QStringLiteral("Lighting (L)"));
+    }
+
     const QString imagePath = QDir(settingsDir.path()).filePath(QStringLiteral("lang_test.png"));
     {
         QImage img(8, 4, QImage::Format_RGB32);
@@ -445,6 +455,12 @@ void MainWindowFeatureTest::languageSwitchRetranslatesUi()
     QCOMPARE(sceneDock->toggleViewAction()->text(), QString::fromUtf8("场景树"));
     QCOMPARE(infoDock->windowTitle(), QString::fromUtf8("属性"));
     QCOMPARE(firstTabText(), QString::fromUtf8("变换"));
+    QVERIFY2(menuByTitle(QString::fromUtf8("渲染选项")), "切换中文后渲染选项子菜单未重译");
+    {
+        auto* lighting = w.findChild<QAction*>(QStringLiteral("actLighting"));
+        QVERIFY(lighting);
+        QCOMPARE(lighting->text(), QString::fromUtf8("光照 (L)"));
+    }
     QVERIFY2(statusBarHas(QString::fromUtf8("图像：8 x 4")), "切换中文后状态栏图像尺寸未重译");
     {
         QTreeView* sceneView = sceneDock->findChild<QTreeView*>();

@@ -860,43 +860,7 @@
         <source>Section</source>
         <translation>剖切</translation>
     </message>
-    <message>
-        <source>Render Options</source>
-        <translation type="vanished">渲染选项</translation>
-    </message>
-    <message>
-        <source>Lighting (L)</source>
-        <translation type="vanished">光照 (L)</translation>
-    </message>
-    <message>
-        <source>Toggle scene lighting</source>
-        <translation type="vanished">开关场景光照</translation>
-    </message>
-    <message>
-        <source>Textures (T)</source>
-        <translation type="vanished">纹理 (T)</translation>
-    </message>
-    <message>
-        <source>Toggle model textures</source>
-        <translation type="vanished">开关模型纹理</translation>
-    </message>
-    <message>
-        <source>Backface Drawing (B)</source>
-        <translation type="vanished">背面绘制 (B)</translation>
-    </message>
-    <message>
-        <source>Draw both sides of surfaces (off = cull back faces)</source>
-        <translation type="vanished">绘制表面正反两面（关闭时剔除背面）</translation>
-    </message>
-    <message>
-        <source>Offscreen Framebuffer (E)</source>
-        <translation type="vanished">离屏帧缓冲 (E)</translation>
-    </message>
-    <message>
-        <source>Render through the offscreen RTT framebuffer instead of drawing directly</source>
-        <translation type="vanished">通过离屏 RTT 帧缓冲渲染，而不是直接绘制到窗口</translation>
-    </message>
-    <message>
+                                        <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="311"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="50"/>
         <source>Panels</source>
@@ -3900,6 +3864,63 @@ Triangles: %2</source>
         <location filename="../src/ui/RenderImageDialog.cpp" line="200"/>
         <source>Save Rendered Image</source>
         <translation>保存出图</translation>
+    </message>
+</context>
+<context>
+    <name>RenderOptionsBinder</name>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="18"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="86"/>
+        <source>Render Options</source>
+        <translation>渲染选项</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="22"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="90"/>
+        <source>Lighting (L)</source>
+        <translation>光照 (L)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="24"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="91"/>
+        <source>Toggle scene lighting</source>
+        <translation>开关场景光照</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="26"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="95"/>
+        <source>Textures (T)</source>
+        <translation>纹理 (T)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="28"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="96"/>
+        <source>Toggle model textures</source>
+        <translation>开关模型纹理</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="30"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="100"/>
+        <source>Backface Drawing (B)</source>
+        <translation>背面绘制 (B)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="32"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="101"/>
+        <source>Draw both sides of surfaces (off = cull back faces)</source>
+        <translation>绘制表面正反两面（关闭时剔除背面）</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="37"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="105"/>
+        <source>Offscreen Framebuffer (E)</source>
+        <translation>离屏帧缓冲 (E)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="39"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="106"/>
+        <source>Render through the offscreen RTT framebuffer instead of drawing directly</source>
+        <translation>通过离屏 RTT 帧缓冲渲染，而不是直接绘制到窗口</translation>
     </message>
 </context>
 <context>

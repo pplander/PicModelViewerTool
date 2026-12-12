@@ -4,18 +4,8 @@
 #include "ui/ThemeController.h"
 
 #include <QAction>
-#include <QCoreApplication>
 #include <QMenu>
 #include <QSignalBlocker>
-
-namespace
-{
-// 复用 MainWindow 上下文里已有的翻译条目（菜单文案原本写在 MainWindowMenu.cpp）
-QString trMain(const char* text)
-{
-    return QCoreApplication::translate("MainWindow", text);
-}
-} // namespace
 
 RenderOptionsBinder::RenderOptionsBinder(OSGWidget* view, QMenu* menu, QObject* parent)
     : QObject(parent)
@@ -25,28 +15,28 @@ RenderOptionsBinder::RenderOptionsBinder(OSGWidget* view, QMenu* menu, QObject* 
     if (!m_menu)
         return;
 
-    m_menu->setTitle(trMain("Render Options"));
+    m_menu->setTitle(tr("Render Options"));
     ThemeController::setThemedIcon(m_menu, QStringLiteral(":/icons/render-options.svg"));
 
     m_lighting = createToggle(QStringLiteral("actLighting"),
-                              trMain("Lighting (L)"),
+                              tr("Lighting (L)"),
                               QStringLiteral(":/icons/light.svg"),
-                              trMain("Toggle scene lighting"));
+                              tr("Toggle scene lighting"));
     m_textures = createToggle(QStringLiteral("actTextures"),
-                              trMain("Textures (T)"),
+                              tr("Textures (T)"),
                               QStringLiteral(":/icons/handler-texture.svg"),
-                              trMain("Toggle model textures"));
+                              tr("Toggle model textures"));
     m_backface = createToggle(QStringLiteral("actBackfaceDrawing"),
-                              trMain("Backface Drawing (B)"),
+                              tr("Backface Drawing (B)"),
                               QStringLiteral(":/icons/backface.svg"),
-                              trMain("Draw both sides of surfaces (off = cull back faces)"));
+                              tr("Draw both sides of surfaces (off = cull back faces)"));
 
     m_menu->addSeparator();
 
     m_offscreen = createToggle(QStringLiteral("actOffscreenFramebuffer"),
-                               trMain("Offscreen Framebuffer (E)"),
+                               tr("Offscreen Framebuffer (E)"),
                                QStringLiteral(":/icons/framebuffer.svg"),
-                               trMain("Render through the offscreen RTT framebuffer instead of drawing directly"));
+                               tr("Render through the offscreen RTT framebuffer instead of drawing directly"));
 
     if (!m_view)
         return;
@@ -93,26 +83,26 @@ QAction* RenderOptionsBinder::createToggle(const QString& objectName, const QStr
 void RenderOptionsBinder::retranslate()
 {
     if (m_menu)
-        m_menu->setTitle(trMain("Render Options"));
+        m_menu->setTitle(tr("Render Options"));
 
     if (m_lighting)
     {
-        m_lighting->setText(trMain("Lighting (L)"));
-        m_lighting->setStatusTip(trMain("Toggle scene lighting"));
+        m_lighting->setText(tr("Lighting (L)"));
+        m_lighting->setStatusTip(tr("Toggle scene lighting"));
     }
     if (m_textures)
     {
-        m_textures->setText(trMain("Textures (T)"));
-        m_textures->setStatusTip(trMain("Toggle model textures"));
+        m_textures->setText(tr("Textures (T)"));
+        m_textures->setStatusTip(tr("Toggle model textures"));
     }
     if (m_backface)
     {
-        m_backface->setText(trMain("Backface Drawing (B)"));
-        m_backface->setStatusTip(trMain("Draw both sides of surfaces (off = cull back faces)"));
+        m_backface->setText(tr("Backface Drawing (B)"));
+        m_backface->setStatusTip(tr("Draw both sides of surfaces (off = cull back faces)"));
     }
     if (m_offscreen)
     {
-        m_offscreen->setText(trMain("Offscreen Framebuffer (E)"));
-        m_offscreen->setStatusTip(trMain("Render through the offscreen RTT framebuffer instead of drawing directly"));
+        m_offscreen->setText(tr("Offscreen Framebuffer (E)"));
+        m_offscreen->setStatusTip(tr("Render through the offscreen RTT framebuffer instead of drawing directly"));
     }
 }

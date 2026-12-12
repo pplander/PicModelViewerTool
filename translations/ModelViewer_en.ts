@@ -3859,6 +3859,63 @@ Triangles: %2</translation>
     </message>
 </context>
 <context>
+    <name>RenderOptionsBinder</name>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="18"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="86"/>
+        <source>Render Options</source>
+        <translation>Render Options</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="22"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="90"/>
+        <source>Lighting (L)</source>
+        <translation>Lighting (L)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="24"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="91"/>
+        <source>Toggle scene lighting</source>
+        <translation>Toggle scene lighting</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="26"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="95"/>
+        <source>Textures (T)</source>
+        <translation>Textures (T)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="28"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="96"/>
+        <source>Toggle model textures</source>
+        <translation>Toggle model textures</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="30"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="100"/>
+        <source>Backface Drawing (B)</source>
+        <translation>Backface Drawing (B)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="32"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="101"/>
+        <source>Draw both sides of surfaces (off = cull back faces)</source>
+        <translation>Draw both sides of surfaces (off = cull back faces)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="37"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="105"/>
+        <source>Offscreen Framebuffer (E)</source>
+        <translation>Offscreen Framebuffer (E)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="39"/>
+        <location filename="../src/ui/RenderOptionsBinder.cpp" line="106"/>
+        <source>Render through the offscreen RTT framebuffer instead of drawing directly</source>
+        <translation>Render through the offscreen RTT framebuffer instead of drawing directly</translation>
+    </message>
+</context>
+<context>
     <name>SceneTreeDock</name>
     <message>
         <location filename="../src/ui/SceneTreeDock.cpp" line="21"/>
