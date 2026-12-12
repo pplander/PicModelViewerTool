@@ -54,6 +54,10 @@
         <file alias="icons/hide-node.svg">icons/hide-node.svg</file>
         <file alias="icons/duplicate-node.svg">icons/duplicate-node.svg</file>
         <file alias="icons/fit-view.svg">icons/fit-view.svg</file>
+        <file alias="icons/view-cube.svg">icons/view-cube.svg</file>
+        <file alias="icons/measure-distance.svg">icons/measure-distance.svg</file>
+        <file alias="icons/measure-angle.svg">icons/measure-angle.svg</file>
+        <file alias="icons/measure-area.svg">icons/measure-area.svg</file>
         <file alias="icons/display-mode.svg">icons/display-mode.svg</file>
         <file alias="icons/cycle.svg">icons/cycle.svg</file>
         <file alias="icons/camera.svg">icons/camera.svg</file>

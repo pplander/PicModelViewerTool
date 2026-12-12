@@ -30,6 +30,7 @@ class NodeEditorDock;
 class WelcomeWidget;
 class PreProcessDock;
 class PostProcessDock;
+class SectionDock;
 class ImageViewerWidget;
 class VectorViewerWidget;
 class RecentFiles;
@@ -122,6 +123,8 @@ private:
     void clearOtherViewers(PageIndex keep);
     void takeScreenshot();
     void exportScene();
+    // 离屏出图：固定像素尺寸、无界面元素（正交/白底/透明可选）
+    void renderSceneImage();
     void toggleFullScreen();
     // 以窗口中心为基准按 10% 步长缩放主窗口（< / > 键）
     void scaleWindowSize(bool enlarge);
@@ -164,6 +167,7 @@ private:
     NodeEditorDock* m_nodeEditorDock = nullptr;
     PreProcessDock* m_preProcessDock = nullptr;
     PostProcessDock* m_postProcessDock = nullptr;
+    SectionDock* m_sectionDock = nullptr;
     QDockWidget* m_historyDock = nullptr;
     QLabel* m_historyEmpty = nullptr;   // 撤销栈为空时的占位提示
     QLabel* m_historyEmptyIcon = nullptr; // 空状态图标（随主题刷新）
@@ -184,6 +188,8 @@ private:
     QMenu* m_panelsMenu = nullptr;
     QMenu* m_themeMenu = nullptr;
     QMenu* m_handlerMenu = nullptr;
+    QMenu* m_standardViewMenu = nullptr;
+    QMenu* m_measureMenu = nullptr;
 
     // Actions
     QAction* m_openAction = nullptr;
@@ -233,6 +239,15 @@ private:
     QAction* m_wireframeAction = nullptr;
     QAction* m_pointsAction = nullptr;
     QAction* m_solidWireframeAction = nullptr;
+
+    // 标准视图（前/后/左/右/顶/底/等轴测）与正交投影开关
+    QActionGroup* m_standardViewGroup = nullptr;
+    QAction* m_orthographicAction = nullptr;
+
+    // 测量工具（距离/角度/面积）与出图入口
+    QActionGroup* m_measureGroup = nullptr;
+    QAction* m_clearMeasureAction = nullptr;
+    QAction* m_renderImageAction = nullptr;
 
     QActionGroup* m_languageGroup = nullptr;
     QAction* m_chineseAction = nullptr;

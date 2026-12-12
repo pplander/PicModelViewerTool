@@ -10,6 +10,7 @@
 #include "ui/NodeEditorDock.h"
 #include "ui/PreProcessDock.h"
 #include "ui/PostProcessDock.h"
+#include "ui/SectionDock.h"
 #include "commands/EditCommand.h"
 #include "core/FormatRegistry.h"
 #include "core/I18nManager.h"
@@ -363,6 +364,17 @@ void MainWindow::setupDockWidgets()
         m_panelsMenu->addAction(act);
     }
 
+    // Section Plane dock - tabify with Post-Process Filters
+    m_sectionDock = new SectionDock(m_osgWidget, this);
+    m_sectionDock->setObjectName(QStringLiteral("sectionDock"));
+    m_sectionDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    tabifyDockWidget(m_postProcessDock, m_sectionDock);
+    {
+        QAction* act = m_sectionDock->toggleViewAction();
+        ThemeController::setThemedIcon(act, QStringLiteral(":/icons/camera.svg"));
+        m_panelsMenu->addAction(act);
+    }
+
     // Edit history dock - tabify with Scene Tree
     m_historyDock = new QDockWidget(tr("History"), this);
     m_historyDock->setObjectName(QStringLiteral("historyDock"));
@@ -410,6 +422,7 @@ void MainWindow::setupDockWidgets()
     m_nodeEditorDock->setMinimumWidth(260);
     m_preProcessDock->setMinimumWidth(260);
     m_postProcessDock->setMinimumWidth(260);
+    m_sectionDock->setMinimumWidth(260);
 
     m_modelInfoDock->raise();
 

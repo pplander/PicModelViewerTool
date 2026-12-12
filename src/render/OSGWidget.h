@@ -6,6 +6,7 @@
 #include <QSizePolicy>
 
 #include <memory>
+#include <vector>
 
 #include <osg/ref_ptr>
 #include <osgViewer/GraphicsWindow>
@@ -18,10 +19,16 @@
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/LineWidth>
+#include <osg/BoundingBox>
+#include <osg/ClipPlane>
+#include <osg/Image>
 #include <osgUtil/LineSegmentIntersector>
 
 class PreProcessManager;
 class PostProcessManager;
+class MeasureOverlayWidget;
+class QPainter;
+class QPointF;
 
 class OSGWidget : public QOpenGLWidget
 {
@@ -71,6 +78,70 @@ public:
 
     void resetCamera();
     void fitToView();
+
+    // ---- 标准视图 / 正交投影 ----
+    enum StandardView
+    {
+        FrontView = 0,
+        BackView,
+        LeftView,
+        RightView,
+        TopView,
+        BottomView,
+        IsometricView
+    };
+
+    // 把相机摆到模型的正前/正后/正上等方位，距离按包围球自动取景
+    void setStandardView(StandardView view);
+    void setOrthographicProjection(bool enabled);
+    bool isOrthographicProjection() const { return m_orthographic; }
+
+    // 场景包围盒（排除高亮/线框覆盖层），无模型时返回无效包围盒。
+    // 结果带缓存：加载/追加场景后自动失效，也可手动 invalidateSceneBounds()。
+    osg::BoundingBox sceneBounds() const;
+    void invalidateSceneBounds() { m_sceneBoundsValid = false; }
+
+    // ---- 剖切面 ----
+    enum SectionAxis
+    {
+        SectionX = 0,
+        SectionY,
+        SectionZ
+    };
+
+    void setSectionEnabled(bool enabled);
+    bool isSectionEnabled() const { return m_sectionEnabled; }
+    void setSectionAxis(SectionAxis axis);
+    SectionAxis sectionAxis() const { return m_sectionAxis; }
+    // 0..1：剖切面沿所选轴线在包围盒内的相对位置
+    void setSectionOffset(double ratio);
+    double sectionOffset() const { return m_sectionOffset; }
+    void setSectionFlipped(bool flipped);
+    bool isSectionFlipped() const { return m_sectionFlipped; }
+    // 剖切面当前的世界坐标（滑杆旁的数值显示用）
+    bool sectionPlanePosition(double* outValue) const;
+
+    // ---- 测量（距离 / 角度 / 面积）----
+    enum MeasureMode
+    {
+        NoMeasure = 0,
+        MeasureDistance,
+        MeasureAngle,
+        MeasureArea
+    };
+
+    // 测量模式下左键单击模型表面拾取点；面积用右键结束多边形；
+    // Esc 退出测量模式（见 keyPressEvent）。
+    void setMeasureMode(MeasureMode mode);
+    MeasureMode measureMode() const { return m_measureMode; }
+    void clearMeasurements();
+
+    // ---- 离屏出图 ----
+    // 以指定像素尺寸离屏渲染当前视角（不含任何界面元素）。成功后
+    // *outImage 由调用方接管（裸指针，引用计数为 1）。
+    // clearColor 的 alpha 为 0 时输出带透明背景（PNG 有效）。
+    bool renderToImage(int width, int height, const osg::Vec4& clearColor,
+                       osg::Image** outImage);
 
     void setLightEnabled(bool enabled);
     bool isLightEnabled() const { return m_lightEnabled; }
@@ -152,6 +223,9 @@ signals:
     void textureEnabledChanged(bool enabled);
     void backfaceDrawingEnabledChanged(bool enabled);
     void offscreenFramebufferChanged(bool enabled);
+    void standardViewChanged(OSGWidget::StandardView view);
+    void orthographicChanged(bool enabled);
+    void measureModeChanged(OSGWidget::MeasureMode mode);
 
 protected:
     void initializeGL() override;
@@ -184,6 +258,22 @@ private:
     // 场景里是否有需要逐帧更新的内容（osgAnimation 骨骼/形变/动画管理器）
     static bool detectSceneAnimation(osg::Node* node);
 
+    // ---- 相机投影 ----
+    void refreshSceneBounds() const;
+    // 按长宽比生成投影矩阵：透视固定 45° FOV，正交按当前视距换算高度
+    osg::Matrixd projectionMatrixFor(double aspect) const;
+    // 把当前投影（透视/正交）写入主相机；正交时每帧重算以跟随缩放
+    void applyProjection();
+    // 剖切面在眼空间中的系数需要逐帧更新（glClipPlane 只认眼坐标）
+    void updateSectionPlane();
+
+    // ---- 测量 ----
+    void addMeasurePointAt(int x, int y);
+    bool addMeasurePoint(const osg::Vec3d& world);
+    void finishMeasureArea();
+    bool projectWorldToWidget(const osg::Vec3d& world, QPointF* out) const;
+    void paintMeasurements(QPainter& painter) const;
+
     void pickNode(int x, int y);
     void reportCursorPosition(int x, int y);
     // 将控件坐标反投影成世界射线，并从内容根做求交（绕开嵌套相机）
@@ -202,6 +292,35 @@ private:
     osg::ref_ptr<osg::Group> m_overlayGroup;  // Persistent overlay layer for highlight visuals
     osg::ref_ptr<osg::Group> m_wireframeOverlay;  // Lazily built second-pass wireframe (Solid+Wireframe only)
     osg::ref_ptr<osg::Node> m_modelRoot;  // The user-supplied scene root, kept so we can clone on demand
+
+    // 场景包围盒缓存：标准视图取景、正交投影、剖切滑杆、出图都依赖它
+    mutable osg::BoundingBox m_sceneBounds;
+    mutable bool m_sceneBoundsValid = false;
+
+    // 正交投影开关
+    bool m_orthographic = false;
+
+    // 剖切面：两个 ClipPlane 交替使用（OSG 按指针判断属性是否变化，
+    // 原地改系数不会重新下发给 GL）
+    bool m_sectionEnabled = false;
+    SectionAxis m_sectionAxis = SectionZ;
+    double m_sectionOffset = 0.5;
+    bool m_sectionFlipped = false;
+    osg::ref_ptr<osg::ClipPlane> m_clipPlaneA;
+    osg::ref_ptr<osg::ClipPlane> m_clipPlaneB;
+    osg::ClipPlane* m_clipPlaneCurrent = nullptr;
+
+    // 测量：一次会话里可以累积多段测量结果
+    struct MeasureItem
+    {
+        MeasureMode mode = MeasureDistance;
+        std::vector<osg::Vec3d> points;
+        bool complete = false;
+    };
+    MeasureMode m_measureMode = NoMeasure;
+    std::vector<MeasureItem> m_measureItems;
+    MeasureOverlayWidget* m_measureOverlay = nullptr;
+    friend class MeasureOverlayWidget;
     // 顶层场景包装：唯一承载 RTT / 后处理相机，模型内容始终作为它的兄弟节点
     osg::ref_ptr<osg::Group> m_sceneWrapper;
     // 模型内容根（含高亮覆盖层），即 viewer 场景下第一个业务节点

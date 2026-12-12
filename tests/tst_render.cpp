@@ -4,6 +4,9 @@
 // 由 tst_features.cpp 按模块拆分而来：公共夹具见 FeatureTestBase.h，
 // 事件注入与几何构造工具见 FeatureTestSupport.h。
 #include "FeatureTestBase.h"
+#include "render/MeasureMath.h"
+
+#include <cmath>
 
 class RenderFeatureTest : public FeatureTestBase
 {
@@ -23,6 +26,10 @@ private slots:
     void viewerPickAndHover();
     void viewerKeyboardShortcuts();
     void onDemandRenderingStopsWhenIdle();
+    void measureMathHelpers();
+    void widgetStandardViewsAndOrtho();
+    void widgetSectionAndMeasure();
+    void widgetRenderToImage();
 };
 
 void RenderFeatureTest::widgetDisplayModes()
@@ -628,6 +635,174 @@ void RenderFeatureTest::onDemandRenderingStopsWhenIdle()
 
     w.setOnDemandRenderingEnabled(true);
     QVERIFY(QTest::qWaitFor([&w] { return !w.isRenderLoopActive(); }, 5000));
+}
+
+// 测量几何：距离 / 折线长度 / 角度 / 多边形面积与形心
+void RenderFeatureTest::measureMathHelpers()
+{
+    const osg::Vec3d origin(0.0, 0.0, 0.0);
+    const osg::Vec3d x3(3.0, 0.0, 0.0);
+    const osg::Vec3d y4(0.0, 4.0, 0.0);
+
+    QCOMPARE(MeasureMath::distance(origin, x3), 3.0);
+    QCOMPARE(MeasureMath::distance(x3, x3), 0.0);
+
+    // 折线长度 = 各段之和（3 + 4）
+    const std::vector<osg::Vec3d> polyline{ origin, x3, x3 + y4 };
+    QCOMPARE(MeasureMath::polylineLength(polyline), 7.0);
+    QCOMPARE(MeasureMath::polylineLength(std::vector<osg::Vec3d>{ x3 }), 0.0);
+
+    // 直角 90°、反向 180°、退化边长返回 0
+    QVERIFY(std::fabs(MeasureMath::angleDegrees(x3, origin, y4) - 90.0) < 1e-9);
+    QVERIFY(std::fabs(MeasureMath::angleDegrees(x3, origin, osg::Vec3d(-3.0, 0.0, 0.0)) - 180.0) < 1e-9);
+    QCOMPARE(MeasureMath::angleDegrees(origin, origin, x3), 0.0);
+
+    // 2x2 正方形：面积 4，形心在中心；顶点顺序反转后面积不变
+    const std::vector<osg::Vec3d> square{
+        osg::Vec3d(0, 0, 0), osg::Vec3d(2, 0, 0), osg::Vec3d(2, 2, 0), osg::Vec3d(0, 2, 0) };
+    QVERIFY(std::fabs(MeasureMath::polygonArea(square) - 4.0) < 1e-9);
+    QVERIFY((MeasureMath::polygonCentroid(square) - osg::Vec3d(1, 1, 0)).length() < 1e-9);
+
+    const std::vector<osg::Vec3d> reversed(square.rbegin(), square.rend());
+    QVERIFY(std::fabs(MeasureMath::polygonArea(reversed) - 4.0) < 1e-9);
+}
+
+// 标准视图 + 正交投影：切换后仍能看到模型像素
+void RenderFeatureTest::widgetStandardViewsAndOrtho()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+    QTest::qWait(150);
+
+    // 包围盒应覆盖 ±1 的立方体，中心在原点
+    const osg::BoundingBox bb = h.widget.sceneBounds();
+    QVERIFY(bb.valid());
+    QVERIFY(std::fabs(bb.center().x()) < 1e-6);
+    QVERIFY(std::fabs(bb.radius() - std::sqrt(3.0)) < 1e-4);
+
+    const QRgb bg = qRgb(51, 51, 64);   // 默认清屏色
+    const OSGWidget::StandardView views[] = {
+        OSGWidget::FrontView, OSGWidget::BackView, OSGWidget::LeftView,
+        OSGWidget::RightView, OSGWidget::TopView, OSGWidget::BottomView,
+        OSGWidget::IsometricView };
+    for (OSGWidget::StandardView view : views)
+    {
+        h.widget.setStandardView(view);
+        QTest::qWait(120);
+        const QImage img = h.widget.grabFramebuffer();
+        QVERIFY2(!img.isNull(), "标准视图切换后无法渲染");
+        QVERIFY2(nonBackgroundPixels(img, bg) > 200, "标准视图下看不到模型像素");
+    }
+
+    // 正交投影：开关状态可见，投影切换后仍能看到模型
+    QVERIFY(!h.widget.isOrthographicProjection());
+    h.widget.setOrthographicProjection(true);
+    QVERIFY(h.widget.isOrthographicProjection());
+    h.widget.setStandardView(OSGWidget::FrontView);
+    QTest::qWait(150);
+    QVERIFY2(nonBackgroundPixels(h.widget.grabFramebuffer(), bg) > 200,
+             "正交投影下看不到模型像素");
+
+    // 正交下重新取景与普通投影切换都不应破坏渲染
+    h.widget.fitToView();
+    QTest::qWait(150);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+
+    h.widget.setOrthographicProjection(false);
+    QVERIFY(!h.widget.isOrthographicProjection());
+    QTest::qWait(120);
+    QVERIFY(nonBackgroundPixels(h.widget.grabFramebuffer(), bg) > 200);
+}
+
+// 剖切面与测量：状态推演 + 渲染不崩溃
+void RenderFeatureTest::widgetSectionAndMeasure()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+    h.widget.setStandardView(OSGWidget::FrontView);
+    QTest::qWait(150);
+
+    // 剖切位置沿轴线性变化（±1 立方体：0.5 → 0，0 → -1）
+    double value = 0.0;
+    h.widget.setSectionAxis(OSGWidget::SectionX);
+    h.widget.setSectionOffset(0.5);
+    QVERIFY(h.widget.sectionPlanePosition(&value));
+    QVERIFY(std::fabs(value) < 1e-6);
+    h.widget.setSectionOffset(0.0);
+    QVERIFY(h.widget.sectionPlanePosition(&value));
+    QVERIFY(std::fabs(value + 1.0) < 1e-6);
+
+    h.widget.setSectionEnabled(true);
+    QVERIFY(h.widget.isSectionEnabled());
+    QTest::qWait(150);
+    QVERIFY2(!h.widget.grabFramebuffer().isNull(), "剖切开启后无法渲染");
+
+    h.widget.setSectionFlipped(true);
+    QTest::qWait(120);
+    QVERIFY2(!h.widget.grabFramebuffer().isNull(), "剖切翻转后无法渲染");
+
+    h.widget.setSectionEnabled(false);
+    h.widget.setSectionFlipped(false);
+    QTest::qWait(120);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
+
+    // 测量：两次左键得到一段距离，且不触发节点拾取
+    QSignalSpy pickSpy(&h.widget, &OSGWidget::nodeClicked);
+    h.widget.setMeasureMode(OSGWidget::MeasureDistance);
+    QCOMPARE(h.widget.measureMode(), OSGWidget::MeasureDistance);
+    sendMouseClick(&h.widget, QPoint(240, 180));
+    sendMouseClick(&h.widget, QPoint(280, 200));
+    QTest::qWait(150);
+    QCOMPARE(pickSpy.count(), 0);
+    QVERIFY2(!h.widget.grabFramebuffer().isNull(), "测量点击后视图无法渲染");
+
+    // Esc 先退出测量模式，不应触发退出请求
+    QSignalSpy exitSpy(&h.widget, &OSGWidget::exitRequested);
+    sendKey(&h.widget, Qt::Key_Escape, QString(QChar(0x1b)));
+    QCOMPARE(h.widget.measureMode(), OSGWidget::NoMeasure);
+    QCOMPARE(exitSpy.count(), 0);
+
+    h.widget.clearMeasurements();
+}
+
+// 离屏出图：尺寸、格式与像素内容
+void RenderFeatureTest::widgetRenderToImage()
+{
+    RenderHarness h;
+    QVERIFY(h.ready());
+    QTest::qWait(200);
+
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    h.widget.setSceneData(cube.get());
+    h.widget.setStandardView(OSGWidget::FrontView);
+    QTest::qWait(150);
+
+    osg::Image* raw = nullptr;
+    // 用与默认视口一致的清屏色：模型受光后接近纯白，白底无法区分“没画出东西”
+    const osg::Vec4 bgColor(0.2f, 0.2f, 0.25f, 1.0f);
+    QVERIFY(h.widget.renderToImage(160, 120, bgColor, &raw));
+    osg::ref_ptr<osg::Image> image = raw;
+    QVERIFY(image.valid());
+    QCOMPARE(image->s(), 160);
+    QCOMPARE(image->t(), 120);
+    QCOMPARE(image->getPixelFormat(), GL_RGBA);
+
+    // 出图里应当有与背景不同的模型像素
+    const QImage view(image->data(), image->s(), image->t(),
+                      image->getRowSizeInBytes(), QImage::Format_RGBA8888);
+    QVERIFY2(nonBackgroundPixels(view, qRgb(51, 51, 64)) > 50, "出图结果里看不到模型像素");
+
+    // 出图不应破坏窗口后续帧
+    QTest::qWait(120);
+    QVERIFY(!h.widget.grabFramebuffer().isNull());
 }
 
 int main(int argc, char** argv)

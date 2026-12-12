@@ -179,6 +179,41 @@ void MainWindow::setupMenuBar()
 
     m_viewMenu->addSeparator();
 
+    // 标准视图：前/后/左/右/顶/底 + 等轴测。相机方位与取景距离由
+    // OSGWidget::setStandardView() 统一计算，菜单只负责勾选状态
+    m_standardViewMenu = m_viewMenu->addMenu(tr("Standard Views"));
+    ThemeController::setThemedIcon(m_standardViewMenu, QStringLiteral(":/icons/camera.svg"));
+    m_standardViewGroup = new QActionGroup(this);
+    m_standardViewGroup->setExclusive(true);
+
+    auto addStandardViewAction = [this](const QString& objectName, const QString& text,
+                                        OSGWidget::StandardView view) {
+        auto* action = new QAction(text, m_standardViewGroup);
+        action->setObjectName(objectName);
+        action->setCheckable(true);
+        action->setChecked(view == OSGWidget::FrontView);
+        action->setData(static_cast<int>(view));
+        ThemeController::setThemedIcon(action, QStringLiteral(":/icons/view-cube.svg"));
+        m_standardViewMenu->addAction(action);
+        return action;
+    };
+    addStandardViewAction(QStringLiteral("actFrontView"),     tr("Front"),      OSGWidget::FrontView);
+    addStandardViewAction(QStringLiteral("actBackView"),      tr("Back"),       OSGWidget::BackView);
+    addStandardViewAction(QStringLiteral("actLeftView"),      tr("Left"),       OSGWidget::LeftView);
+    addStandardViewAction(QStringLiteral("actRightView"),     tr("Right"),      OSGWidget::RightView);
+    addStandardViewAction(QStringLiteral("actTopView"),       tr("Top"),        OSGWidget::TopView);
+    addStandardViewAction(QStringLiteral("actBottomView"),    tr("Bottom"),     OSGWidget::BottomView);
+    addStandardViewAction(QStringLiteral("actIsometricView"), tr("Isometric"),  OSGWidget::IsometricView);
+
+    m_orthographicAction = new QAction(tr("Orthographic Projection"), this);
+    m_orthographicAction->setObjectName(QStringLiteral("actOrthographic"));
+    ThemeController::setThemedIcon(m_orthographicAction, QStringLiteral(":/icons/display-mode.svg"));
+    m_orthographicAction->setCheckable(true);
+    m_orthographicAction->setStatusTip(tr("Switch the camera between perspective and orthographic projection"));
+    m_viewMenu->addAction(m_orthographicAction);
+
+    m_viewMenu->addSeparator();
+
     m_displayModeMenu = m_viewMenu->addMenu(tr("Display Mode"));
     ThemeController::setThemedIcon(m_displayModeMenu, QStringLiteral(":/icons/display-mode.svg"));
     m_displayModeGroup = new QActionGroup(this);
@@ -279,6 +314,47 @@ void MainWindow::setupMenuBar()
     m_screenshotAction->setShortcut(QKeySequence("Ctrl+P"));
     m_screenshotAction->setStatusTip(tr("Save screenshot to file"));
     m_toolsMenu->addAction(m_screenshotAction);
+
+    m_renderImageAction = new QAction(tr("Render Image..."), this);
+    m_renderImageAction->setObjectName(QStringLiteral("actRenderImage"));
+    ThemeController::setThemedIcon(m_renderImageAction, QStringLiteral(":/icons/screenshot.svg"));
+    m_renderImageAction->setStatusTip(tr("Render the current view to an image at a fixed resolution (no UI elements)"));
+    m_toolsMenu->addAction(m_renderImageAction);
+
+    m_toolsMenu->addSeparator();
+
+    // 测量工具：左键落点，右键/切模式结束面积多边形，Esc 退出测量
+    m_measureMenu = m_toolsMenu->addMenu(tr("Measure"));
+    ThemeController::setThemedIcon(m_measureMenu, QStringLiteral(":/icons/fit-view.svg"));
+    // 非排他组：再次点击当前项即取消勾选、退出测量模式
+    m_measureGroup = new QActionGroup(this);
+    m_measureGroup->setExclusive(false);
+
+    auto addMeasureAction = [this](const QString& objectName, const QString& text,
+                                   OSGWidget::MeasureMode mode, const QString& iconPath) {
+        auto* action = new QAction(text, m_measureGroup);
+        action->setObjectName(objectName);
+        action->setCheckable(true);
+        action->setData(static_cast<int>(mode));
+        ThemeController::setThemedIcon(action, iconPath);
+        m_measureMenu->addAction(action);
+        return action;
+    };
+    addMeasureAction(QStringLiteral("actMeasureDistance"), tr("Distance"), OSGWidget::MeasureDistance,
+                     QStringLiteral(":/icons/measure-distance.svg"));
+    addMeasureAction(QStringLiteral("actMeasureAngle"),    tr("Angle"),    OSGWidget::MeasureAngle,
+                     QStringLiteral(":/icons/measure-angle.svg"));
+    addMeasureAction(QStringLiteral("actMeasureArea"),     tr("Area"),     OSGWidget::MeasureArea,
+                     QStringLiteral(":/icons/measure-area.svg"));
+
+    m_measureMenu->addSeparator();
+
+    m_clearMeasureAction = new QAction(tr("Clear Measurements"), this);
+    ThemeController::setThemedIcon(m_clearMeasureAction, QStringLiteral(":/icons/clear-recent.svg"));
+    m_clearMeasureAction->setStatusTip(tr("Remove all measurement results"));
+    m_measureMenu->addAction(m_clearMeasureAction);
+
+    m_toolsMenu->addSeparator();
 
     m_batchConvertAction = new QAction(tr("Format Conversion..."), this);
     ThemeController::setThemedIcon(m_batchConvertAction, QStringLiteral(":/icons/batch-convert.svg"));

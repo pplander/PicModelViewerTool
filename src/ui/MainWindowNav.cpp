@@ -151,6 +151,49 @@ void MainWindow::setupConnections()
 
     connect(m_cycleDisplayModeAction, &QAction::triggered, m_osgWidget, &OSGWidget::cycleDisplayMode);
 
+    // 标准视图：菜单项按 data() 对应方位，切换后由信号回写勾选
+    connect(m_standardViewGroup, &QActionGroup::triggered, this, [this](QAction* action) {
+        if (!action)
+            return;
+        m_osgWidget->setStandardView(
+            static_cast<OSGWidget::StandardView>(action->data().toInt()));
+    });
+    connect(m_osgWidget, &OSGWidget::standardViewChanged, this,
+            [this](OSGWidget::StandardView view) {
+        for (QAction* candidate : m_standardViewGroup->actions())
+        {
+            const QSignalBlocker blocker(candidate);
+            candidate->setChecked(candidate->data().toInt() == static_cast<int>(view));
+        }
+    });
+
+    // 正交投影：菜单项 ↔ 控件状态双向同步
+    connect(m_orthographicAction, &QAction::toggled,
+            m_osgWidget, &OSGWidget::setOrthographicProjection);
+    connect(m_osgWidget, &OSGWidget::orthographicChanged, this, [this](bool enabled) {
+        const QSignalBlocker blocker(m_orthographicAction);
+        m_orthographicAction->setChecked(enabled);
+    });
+
+    // 测量：再次点击当前项即取消勾选（退出测量）；勾选表示进入该模式
+    connect(m_measureGroup, &QActionGroup::triggered, this, [this](QAction* action) {
+        if (!action)
+            return;
+        const auto mode = static_cast<OSGWidget::MeasureMode>(action->data().toInt());
+        m_osgWidget->setMeasureMode(action->isChecked() ? mode : OSGWidget::NoMeasure);
+    });
+    connect(m_clearMeasureAction, &QAction::triggered, m_osgWidget, &OSGWidget::clearMeasurements);
+    connect(m_osgWidget, &OSGWidget::measureModeChanged, this, [this](OSGWidget::MeasureMode mode) {
+        // Esc 退出或模式互斥都靠这里统一回写勾选
+        for (QAction* candidate : m_measureGroup->actions())
+        {
+            const QSignalBlocker blocker(candidate);
+            candidate->setChecked(candidate->data().toInt() == static_cast<int>(mode));
+        }
+    });
+
+    connect(m_renderImageAction, &QAction::triggered, this, &MainWindow::renderSceneImage);
+
     // 相机操纵器：菜单与数字键 1-4 共用同一套切换逻辑
     connect(m_trackballManipulatorAction, &QAction::triggered, [this]() {
         m_osgWidget->setManipulatorType(OSGWidget::Trackball); });

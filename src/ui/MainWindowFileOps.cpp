@@ -18,6 +18,7 @@
 #include "core/SettingsService.h"
 #include "ui/WelcomeWidget.h"
 #include "ui/BatchConvertDialog.h"
+#include "ui/RenderImageDialog.h"
 #include "ui/ImageViewerWidget.h"
 #include "ui/VectorViewerWidget.h"
 #include "loader/GdalRasterLoader.h"
@@ -632,6 +633,99 @@ void MainWindow::takeScreenshot()
 
     SettingsService::setLastDirectory(QStringLiteral("screenshot"), QFileInfo(filePath).absolutePath());
     m_statusLabel->setText(tr("Screenshot saved: %1").arg(filePath));
+}
+
+void MainWindow::renderSceneImage()
+{
+    if (!m_osgWidget || !m_osgWidget->getSceneData())
+    {
+        m_statusLabel->setText(tr("No model to render"));
+        return;
+    }
+
+    RenderImageDialog dialog(this);
+
+    // 默认文件名沿用当前文件主名，目录取上次出图目录
+    const QString lastDir = SettingsService::lastDirectory(QStringLiteral("renderImage"));
+    const QString base = m_currentFilePath.isEmpty()
+        ? QStringLiteral("scene")
+        : QFileInfo(m_currentFilePath).completeBaseName();
+    dialog.setFilePath(QDir(lastDir).filePath(base + QStringLiteral(".png")));
+
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    const QString filePath = dialog.filePath().trimmed();
+    if (filePath.isEmpty())
+    {
+        QMessageBox::warning(this, tr("Render Image"), tr("Please choose an output file"));
+        return;
+    }
+
+    osg::Vec4 clearColor(1.0f, 1.0f, 1.0f, 1.0f);
+    switch (dialog.backgroundMode())
+    {
+    case RenderImageDialog::TransparentBackground:
+        clearColor.set(0.0f, 0.0f, 0.0f, 0.0f);   // alpha=0：PNG 输出透明背景
+        break;
+    case RenderImageDialog::CurrentBackground:
+        clearColor = m_osgWidget->backgroundColor();
+        break;
+    case RenderImageDialog::WhiteBackground:
+    default:
+        break;
+    }
+
+    // 超采样：先按 N 倍尺寸渲染，再平滑缩到目标尺寸，边缘更干净
+    const int scale = qMax(1, dialog.supersampleFactor());
+    const int targetWidth = dialog.imageWidth();
+    const int targetHeight = dialog.imageHeight();
+
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    osg::Image* rawImage = nullptr;
+    const bool rendered = m_osgWidget->renderToImage(
+        targetWidth * scale, targetHeight * scale, clearColor, &rawImage);
+    QApplication::restoreOverrideCursor();
+
+    osg::ref_ptr<osg::Image> renderedImage = rawImage;   // 接管所有权
+    QImage image;
+    if (rendered && renderedImage.valid() && renderedImage->data()
+        && renderedImage->getPixelFormat() == GL_RGBA
+        && renderedImage->getDataType() == GL_UNSIGNED_BYTE)
+    {
+        // osg::Image 原点在左下（BOTTOM_LEFT），与 Qt 相反，需要垂直翻转；
+        // mirrored() 返回深拷贝，之后释放 osg::Image 也安全
+        const QImage view(renderedImage->data(),
+                          renderedImage->s(), renderedImage->t(),
+                          renderedImage->getRowSizeInBytes(),
+                          QImage::Format_RGBA8888);
+        image = view.mirrored(false, true);
+        if (scale > 1)
+        {
+            image = image.scaled(targetWidth, targetHeight,
+                                 Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        }
+    }
+
+    if (image.isNull())
+    {
+        QMessageBox::warning(this, tr("Render Image"),
+                             tr("Failed to render the scene image"));
+        return;
+    }
+
+    if (!image.save(filePath))
+    {
+        QMessageBox::warning(this, tr("Error"),
+                             tr("Failed to save image: %1").arg(filePath));
+        return;
+    }
+
+    SettingsService::setLastDirectory(QStringLiteral("renderImage"), QFileInfo(filePath).absolutePath());
+    m_statusLabel->setText(tr("Image rendered: %1 (%2 x %3)")
+                               .arg(QFileInfo(filePath).fileName())
+                               .arg(targetWidth)
+                               .arg(targetHeight));
 }
 
 void MainWindow::exportScene()

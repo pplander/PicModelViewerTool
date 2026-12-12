@@ -190,6 +190,7 @@ set(RENDER_SOURCES
 
 set(RENDER_HEADERS
     src/render/HighlightBuilder.h
+    src/render/MeasureMath.h
     src/render/OSGWidget.h
     src/render/PickService.h
     src/render/PostProcessManager.h
@@ -218,7 +219,9 @@ set(UI_SOURCES
     src/ui/PreferencesDialog.cpp
     src/ui/RecentFiles.cpp
     src/ui/RenderOptionsBinder.cpp
+    src/ui/RenderImageDialog.cpp
     src/ui/SceneTreeDock.cpp
+    src/ui/SectionDock.cpp
     src/ui/ThemeController.cpp
     src/ui/ThemeIcons.cpp
     src/ui/VectorViewerWidget.cpp
@@ -244,7 +247,9 @@ set(UI_HEADERS
     src/ui/PreferencesDialog.h
     src/ui/RecentFiles.h
     src/ui/RenderOptionsBinder.h
+    src/ui/RenderImageDialog.h
     src/ui/SceneTreeDock.h
+    src/ui/SectionDock.h
     src/ui/ThemeController.h
     src/ui/ThemeIcons.h
     src/ui/VectorViewerWidget.h

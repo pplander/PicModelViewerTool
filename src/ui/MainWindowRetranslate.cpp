@@ -2,6 +2,7 @@
 // 与 MainWindowMenu.cpp（菜单/工具栏构建）分开，两边各自只依赖实际用到的头。
 #include "ui/MainWindow.h"
 
+#include "render/OSGWidget.h"
 #include "ui/RecentFiles.h"
 #include "ui/RenderOptionsBinder.h"
 #include "ui/WelcomeWidget.h"
@@ -117,6 +118,43 @@ void MainWindow::changeEvent(QEvent* event)
         m_solidWireframeAction->setText(tr("Solid + Wireframe"));
         m_cycleDisplayModeAction->setText(tr("Cycle Display Mode (W)"));
         m_cycleDisplayModeAction->setStatusTip(tr("Cycle Solid / Wireframe / Points with the W key in the 3D view"));
+
+        // 标准视图 / 正交投影 / 测量 / 出图
+        m_standardViewMenu->setTitle(tr("Standard Views"));
+        for (QAction* action : m_standardViewGroup->actions())
+        {
+            switch (static_cast<OSGWidget::StandardView>(action->data().toInt()))
+            {
+            case OSGWidget::BackView:      action->setText(tr("Back"));      break;
+            case OSGWidget::LeftView:      action->setText(tr("Left"));      break;
+            case OSGWidget::RightView:     action->setText(tr("Right"));     break;
+            case OSGWidget::TopView:       action->setText(tr("Top"));       break;
+            case OSGWidget::BottomView:    action->setText(tr("Bottom"));    break;
+            case OSGWidget::IsometricView: action->setText(tr("Isometric")); break;
+            case OSGWidget::FrontView:
+            default:                       action->setText(tr("Front"));     break;
+            }
+        }
+
+        m_orthographicAction->setText(tr("Orthographic Projection"));
+        m_orthographicAction->setStatusTip(tr("Switch the camera between perspective and orthographic projection"));
+
+        m_renderImageAction->setText(tr("Render Image..."));
+        m_renderImageAction->setStatusTip(tr("Render the current view to an image at a fixed resolution (no UI elements)"));
+
+        m_measureMenu->setTitle(tr("Measure"));
+        for (QAction* action : m_measureGroup->actions())
+        {
+            switch (static_cast<OSGWidget::MeasureMode>(action->data().toInt()))
+            {
+            case OSGWidget::MeasureAngle: action->setText(tr("Angle")); break;
+            case OSGWidget::MeasureArea:  action->setText(tr("Area"));  break;
+            case OSGWidget::MeasureDistance:
+            default:                      action->setText(tr("Distance")); break;
+            }
+        }
+        m_clearMeasureAction->setText(tr("Clear Measurements"));
+        m_clearMeasureAction->setStatusTip(tr("Remove all measurement results"));
 
         // 工具栏短标题跟随语言切换
         updateToolBarTexts();

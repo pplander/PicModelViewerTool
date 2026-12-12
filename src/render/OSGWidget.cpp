@@ -1,5 +1,6 @@
 ﻿#include "render/OSGWidget.h"
 #include "render/HighlightBuilder.h"
+#include "render/MeasureMath.h"
 #include "render/PickService.h"
 #include "render/PreProcessManager.h"
 #include "render/PostProcessManager.h"
@@ -9,6 +10,9 @@
 #include <QKeyEvent>
 #include <QElapsedTimer>
 #include <QDir>
+#include <QPainter>
+#include <QFontMetricsF>
+#include <QPointF>
 
 #include <osg/DisplaySettings>
 #include <osg/Geode>
@@ -19,7 +23,11 @@
 #include <osg/Material>
 #include <osg/LineWidth>
 #include <osg/CopyOp>
+#include <osg/Math>
+#include <osg/Texture2D>
 #include <osgGA/TrackballManipulator>
+#include <osgGA/OrbitManipulator>
+#include <osgGA/StandardManipulator>
 #include <osgGA/FlightManipulator>
 #include <osgGA/DriveManipulator>
 #include <osgGA/TerrainManipulator>
@@ -137,6 +145,34 @@ int osgKeyFromEvent(const QKeyEvent* event)
 }
 } // namespace
 
+// 测量标注叠加层：透明、不吃鼠标事件的普通 QWidget，画在 QOpenGLWidget
+// 之上。之所以不用 osgText，是因为 osgText 依赖外部字体文件（fonts/arial.ttf），
+// 便携包没有随附字体，缺字体会直接不出文字。
+class MeasureOverlayWidget : public QWidget
+{
+public:
+    explicit MeasureOverlayWidget(OSGWidget* owner)
+        : QWidget(owner), m_owner(owner)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setAutoFillBackground(false);
+        setFocusPolicy(Qt::NoFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        if (!m_owner)
+            return;
+        QPainter painter(this);
+        m_owner->paintMeasurements(painter);
+    }
+
+private:
+    OSGWidget* m_owner = nullptr;
+};
+
 #include <OpenThreads/Thread>
 #include <algorithm>
 #include <cmath>
@@ -157,7 +193,16 @@ OSGWidget::OSGWidget(QWidget* parent)
     m_preProcessManager = new PreProcessManager();
     m_postProcess = std::make_unique<PostProcessManager>();
 
+    // 剖切面对象先建好：启用时只切系数与 StateSet 引用，不再分配属性对象
+    m_clipPlaneA = new osg::ClipPlane(0);
+    m_clipPlaneB = new osg::ClipPlane(0);
+
     initViewer();
+
+    // 测量标注叠加层（始终存在，没有测量数据时什么也不画）
+    m_measureOverlay = new MeasureOverlayWidget(this);
+    m_measureOverlay->setGeometry(rect());
+    m_measureOverlay->raise();
 
     // 渲染循环：活动时 16ms；场景静默一段时间后自动停表，避免静态场景也
     // 常驻满帧重绘（笔记本耗电/风扇/独显常亮的主要原因）。
@@ -434,6 +479,11 @@ void OSGWidget::setSceneData(osg::Node* node)
     // Clear any existing selection highlight
     clearSelection();
 
+    // 换场景后包围盒、测量结果与剖切状态都失效
+    invalidateSceneBounds();
+    clearMeasurements();
+    m_clipPlaneCurrent = nullptr;
+
     // Remove overlay group from old scene
     if (m_overlayGroup && m_overlayGroup->getNumParents() > 0)
     {
@@ -483,6 +533,7 @@ void OSGWidget::setSceneData(osg::Node* node)
         // graph for the common Solid/Wireframe/Points display modes.
         m_modelRoot = node;
         m_sceneContent = root;
+        refreshSceneBounds();
 
         // 场景包装层：后处理相机需要与模型内容互为兄弟节点，避免把相机
         // 挂到模型根下面导致 polygon mode 等状态污染全屏 quad。
@@ -555,6 +606,10 @@ void OSGWidget::appendSceneData(osg::Node* node)
     // 显示模式 / 纹理 / 背面绘制设置，新节点自然继承；RTT 链挂在场景包装
     // 层上、结构不变，无需重建。取景统一由调用方在批次结束后做。
     content->addChild(node);
+
+    // 包围盒变大后取景/剖切范围都要跟着更新
+    invalidateSceneBounds();
+    refreshSceneBounds();
 
     // 多模型共存后不再有唯一的“用户根”：导出回退到内容根
     m_modelRoot = nullptr;
@@ -805,29 +860,15 @@ void OSGWidget::fitToView()
 
     // 只对模型本体取景（排除高亮/线框叠加层），否则包围球会被覆盖层撑大。
     // 多模型时 m_modelRoot 为空，退回内容根（而不是含 RTT 相机的包装层）。
-    osg::Node* target = m_modelRoot.valid() ? m_modelRoot.get()
-                      : (m_sceneContent.valid() ? m_sceneContent.get()
-                                                : m_viewer->getSceneData());
-    osg::ComputeBoundsVisitor boundsVisitor;
-    boundsVisitor.setTraversalMask(~HIGHLIGHT_NODE_MASK);
-    target->accept(boundsVisitor);
-    const osg::BoundingBox& bb = boundsVisitor.getBoundingBox();
+    const osg::BoundingBox bb = sceneBounds();
 
     osg::Camera* camera = m_viewer->getCamera();
-    // 只有轨迹球支持 setCenter/setDistance；Flight/Drive/Terrain 没有同样的
-    // 取景接口，回退到操纵器自己的 home 视点（仍比停在旧位置安全）。
+    // 轨迹球属于 OrbitManipulator 家族，支持 setCenter/setDistance；
+    // Flight/Drive/Terrain 没有同样的取景接口，回退到操纵器自己的 home 视点。
     auto* manipulator =
-        dynamic_cast<osgGA::TrackballManipulator*>(m_viewer->getCameraManipulator());
+        dynamic_cast<osgGA::OrbitManipulator*>(m_viewer->getCameraManipulator());
 
-    double fovy = 0.0;
-    double aspectRatio = 1.0;
-    double zNear = 0.0;
-    double zFar = 0.0;
-
-    // 正交投影或包围球异常时不做自动取景，回退到操纵器默认 home
-    if (!bb.valid() || !camera || !manipulator ||
-        !camera->getProjectionMatrixAsPerspective(fovy, aspectRatio, zNear, zFar) ||
-        fovy <= 0.0)
+    if (!bb.valid() || !camera || !manipulator)
     {
         resetCamera();
         return;
@@ -838,10 +879,15 @@ void OSGWidget::fitToView()
     if (!(radius > 0.0))
         radius = 1.0;
 
+    // 视场固定按 45° 计算：正交投影也用等效视场反推距离，两种投影下取景一致
+    constexpr double kFovYDegrees = 45.0;
+    const osg::Viewport* viewport = camera->getViewport();
+    const double aspectRatio =
+        (viewport && viewport->height() > 0.0) ? viewport->width() / viewport->height() : 1.0;
+
     // 取“包围球在垂直/水平视场中都完整可见”的距离，再留 15% 余量，
     // 避免大尺寸模型或宽视口下模型被裁切。
-    constexpr double kPi = 3.14159265358979323846;
-    const double vTan = std::tan(fovy * kPi / 180.0 * 0.5);
+    const double vTan = std::tan(osg::DegreesToRadians(kFovYDegrees) * 0.5);
     const double hTan = vTan * ((aspectRatio > 0.0) ? aspectRatio : 1.0);
     const double fitTan = std::max(1e-6, std::min(vTan, hTan));
     const double distance = radius / fitTan * 1.15;
@@ -852,10 +898,586 @@ void OSGWidget::fitToView()
     manipulator->setDistance(distance);
 
     // 立即应用新视点，下一帧就能看到完整模型
-    if (osg::Camera* cam = m_viewer->getCamera())
-        cam->setViewMatrix(manipulator->getMatrix());
+    camera->setViewMatrix(manipulator->getInverseMatrix());
+    if (m_orthographic)
+        applyProjection();
 
     requestRender();
+}
+
+// ---------------------------------------------------------------------------
+// 标准视图 / 正交投影
+// ---------------------------------------------------------------------------
+
+void OSGWidget::refreshSceneBounds() const
+{
+    m_sceneBounds = osg::BoundingBox();
+    m_sceneBoundsValid = false;
+
+    if (!m_viewer)
+        return;
+
+    osg::Node* target = m_modelRoot.valid() ? m_modelRoot.get()
+                      : (m_sceneContent.valid() ? m_sceneContent.get() : nullptr);
+    if (!target)
+        return;
+
+    osg::ComputeBoundsVisitor boundsVisitor;
+    boundsVisitor.setTraversalMask(~HIGHLIGHT_NODE_MASK);
+    target->accept(boundsVisitor);
+    m_sceneBounds = boundsVisitor.getBoundingBox();
+    m_sceneBoundsValid = m_sceneBounds.valid();
+}
+
+osg::BoundingBox OSGWidget::sceneBounds() const
+{
+    if (!m_sceneBoundsValid)
+        refreshSceneBounds();
+    return m_sceneBounds;
+}
+
+void OSGWidget::setStandardView(StandardView view)
+{
+    if (!m_viewer || !m_viewer->getCamera())
+        return;
+
+    osg::Camera* camera = m_viewer->getCamera();
+    const osg::BoundingBox bb = sceneBounds();
+    if (!bb.valid())
+        return;
+
+    const osg::Vec3d center = bb.center();
+    double radius = bb.radius();
+    if (!(radius > 0.0))
+        radius = 1.0;
+
+    // 视线方向（相机 → 模型）与世界上方向；顶/底视图换用 Y 轴做上方向
+    osg::Vec3d direction(0.0, -1.0, 0.0);
+    osg::Vec3d up(0.0, 0.0, 1.0);
+    switch (view)
+    {
+    case BackView:   direction.set(0.0, 1.0, 0.0); break;
+    case LeftView:   direction.set(-1.0, 0.0, 0.0); break;
+    case RightView:  direction.set(1.0, 0.0, 0.0); break;
+    case TopView:    direction.set(0.0, 0.0, 1.0);  up.set(0.0, 1.0, 0.0); break;
+    case BottomView: direction.set(0.0, 0.0, -1.0); up.set(0.0, 1.0, 0.0); break;
+    case IsometricView:
+        direction.set(1.0, -1.0, 1.0);
+        direction.normalize();
+        break;
+    case FrontView:
+    default:
+        break;
+    }
+
+    constexpr double kFovYDegrees = 45.0;
+    const double halfTan = std::tan(osg::DegreesToRadians(kFovYDegrees) * 0.5);
+    const double distance = radius / halfTan * 1.15;
+    const osg::Vec3d eye = center + direction * distance;
+
+    // setTransformation(eye, center, up) 在 StandardManipulator 上，
+    // CameraManipulator 基类只有 getInverseMatrix；非 Standard 家族
+    // （Flight/Drive）直接写相机视图矩阵
+    bool applied = false;
+    if (auto* standard =
+            dynamic_cast<osgGA::StandardManipulator*>(m_viewer->getCameraManipulator()))
+    {
+        standard->setTransformation(eye, center, up);
+        camera->setViewMatrix(standard->getInverseMatrix());
+        applied = true;
+    }
+    if (!applied)
+        camera->setViewMatrix(osg::Matrixd::lookAt(eye, center, up));
+
+    if (m_orthographic)
+        applyProjection();
+
+    requestRender();
+    emit standardViewChanged(view);
+}
+
+void OSGWidget::setOrthographicProjection(bool enabled)
+{
+    if (m_orthographic == enabled)
+        return;
+
+    m_orthographic = enabled;
+    applyProjection();
+    requestRender();
+    emit orthographicChanged(enabled);
+}
+
+osg::Matrixd OSGWidget::projectionMatrixFor(double aspect) const
+{
+    constexpr double kFovYDegrees = 45.0;
+    const double safeAspect = (aspect > 0.0) ? aspect : 1.0;
+
+    osg::Matrixd projection;
+    if (!m_orthographic)
+    {
+        projection.makePerspective(kFovYDegrees, safeAspect, 0.001, 100000.0);
+        return projection;
+    }
+
+    // 正交：按“相机到模型中心”的视距把等效 45° 视场换算成高度，
+    // 这样滚轮缩放（改变视距）依然能放大/缩小画面。
+    const osg::BoundingBox bb = sceneBounds();
+    osg::Vec3d center(0.0, 0.0, 0.0);
+    double radius = 1.0;
+    if (bb.valid())
+    {
+        center = bb.center();
+        radius = std::max(1e-6, static_cast<double>(bb.radius()));
+    }
+
+    osg::Vec3d eye(0.0, 0.0, 0.0);
+    if (m_viewer && m_viewer->getCamera())
+        eye = osg::Matrixd::inverse(m_viewer->getCamera()->getViewMatrix()).getTrans();
+
+    double distance = (center - eye).length();
+    if (!(distance > 0.0))
+        distance = radius * 3.0;
+
+    const double halfHeight = distance * std::tan(osg::DegreesToRadians(kFovYDegrees) * 0.5);
+    const double halfWidth = halfHeight * safeAspect;
+    const double nearPlane = std::max(1e-3, distance - radius * 4.0);
+    const double farPlane = distance + radius * 4.0;
+    projection.makeOrtho(-halfWidth, halfWidth, -halfHeight, halfHeight, nearPlane, farPlane);
+    return projection;
+}
+
+void OSGWidget::applyProjection()
+{
+    if (!m_viewer || !m_viewer->getCamera())
+        return;
+
+    const qreal pixelRatio = devicePixelRatioF();
+    const double pixelW = std::max(1.0, static_cast<double>(width()) * pixelRatio);
+    const double pixelH = std::max(1.0, static_cast<double>(height()) * pixelRatio);
+    m_viewer->getCamera()->setProjectionMatrix(projectionMatrixFor(pixelW / pixelH));
+}
+
+// ---------------------------------------------------------------------------
+// 剖切面
+// ---------------------------------------------------------------------------
+
+bool OSGWidget::sectionPlanePosition(double* outValue) const
+{
+    if (!outValue)
+        return false;
+
+    const osg::BoundingBox bb = sceneBounds();
+    if (!bb.valid())
+        return false;
+
+    const int axis = static_cast<int>(m_sectionAxis);
+    const double minValue = (axis == 0) ? bb.xMin() : (axis == 1 ? bb.yMin() : bb.zMin());
+    const double maxValue = (axis == 0) ? bb.xMax() : (axis == 1 ? bb.yMax() : bb.zMax());
+    *outValue = minValue + (maxValue - minValue) * m_sectionOffset;
+    return true;
+}
+
+void OSGWidget::setSectionEnabled(bool enabled)
+{
+    m_sectionEnabled = enabled;
+    requestRender();
+}
+
+void OSGWidget::setSectionAxis(SectionAxis axis)
+{
+    m_sectionAxis = axis;
+    requestRender();
+}
+
+void OSGWidget::setSectionOffset(double ratio)
+{
+    m_sectionOffset = std::max(0.0, std::min(1.0, ratio));
+    requestRender();
+}
+
+void OSGWidget::setSectionFlipped(bool flipped)
+{
+    m_sectionFlipped = flipped;
+    requestRender();
+}
+
+void OSGWidget::updateSectionPlane()
+{
+    if (!m_sceneContent.valid() || !m_viewer || !m_viewer->getCamera())
+        return;
+
+    osg::StateSet* stateset = m_sceneContent->getOrCreateStateSet();
+    double planeValue = 0.0;
+    if (!m_sectionEnabled || !sectionPlanePosition(&planeValue))
+    {
+        // 关闭后保留属性但停用该通道；重新开启时下一帧会再下发平面
+        stateset->setMode(GL_CLIP_PLANE0, osg::StateAttribute::OFF);
+        m_clipPlaneCurrent = nullptr;
+        return;
+    }
+
+    const osg::BoundingBox bb = sceneBounds();
+    const int axis = static_cast<int>(m_sectionAxis);
+    osg::Vec3d normal(0.0, 0.0, 0.0);
+    normal[axis] = m_sectionFlipped ? -1.0 : 1.0;
+    osg::Vec3d point = bb.center();
+    point[axis] = planeValue;
+
+    // glClipPlane 的方程只在眼坐标系下有效，必须逐帧按当前视图矩阵换算
+    osg::Matrixd view = m_viewer->getCamera()->getViewMatrix();
+    if (osgGA::CameraManipulator* manipulator = m_viewer->getCameraManipulator())
+        view = manipulator->getInverseMatrix();
+
+    osg::Vec3d eyeNormal = osg::Matrixd::transform3x3(normal, view);
+    if (!(eyeNormal.length() > 1e-12))
+        return;
+    eyeNormal.normalize();
+    const osg::Vec3d eyePoint = osg::Matrixd::transform3x3(point, view) + view.getTrans();
+    const double eyeOffset = -(eyeNormal * eyePoint);
+
+    // OSG 的 State 用指针比较判断属性是否变化，原地改系数不会再 apply()，
+    // 因此两个 ClipPlane 对象交替下发
+    osg::ClipPlane* next = (m_clipPlaneCurrent == m_clipPlaneA.get())
+                               ? m_clipPlaneB.get()
+                               : m_clipPlaneA.get();
+    if (!next)
+        return;
+
+    next->setClipPlane(eyeNormal.x(), eyeNormal.y(), eyeNormal.z(), eyeOffset);
+    stateset->setAttributeAndModes(next, osg::StateAttribute::ON);
+    m_clipPlaneCurrent = next;
+}
+
+// ---------------------------------------------------------------------------
+// 测量
+// ---------------------------------------------------------------------------
+
+void OSGWidget::setMeasureMode(MeasureMode mode)
+{
+    if (m_measureMode == mode)
+        return;
+
+    m_measureMode = mode;
+    if (mode == NoMeasure)
+    {
+        unsetCursor();
+        // 退出时结束未完成的多边形（< 3 个点直接丢弃）
+        finishMeasureArea();
+    }
+    else
+    {
+        setCursor(Qt::CrossCursor);
+    }
+
+    if (m_measureOverlay)
+        m_measureOverlay->update();
+    requestRender();
+    emit measureModeChanged(mode);
+}
+
+void OSGWidget::clearMeasurements()
+{
+    m_measureItems.clear();
+    if (m_measureOverlay)
+        m_measureOverlay->update();
+    requestRender();
+}
+
+void OSGWidget::addMeasurePointAt(int x, int y)
+{
+    osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = intersectSceneAt(x, y);
+    if (!intersector)
+        return;
+
+    osg::Vec3d point;
+    if (!PickService::firstWorldPoint(*intersector, &point))
+        return;   // 点到空白处：忽略，不产生测量点
+
+    addMeasurePoint(point);
+}
+
+bool OSGWidget::addMeasurePoint(const osg::Vec3d& world)
+{
+    if (m_measureMode == NoMeasure)
+        return false;
+
+    if (m_measureItems.empty() || m_measureItems.back().complete)
+    {
+        MeasureItem item;
+        item.mode = m_measureMode;
+        m_measureItems.push_back(item);
+    }
+
+    MeasureItem& item = m_measureItems.back();
+    if (item.mode != m_measureMode)
+    {
+        item.mode = m_measureMode;
+        item.points.clear();
+        item.complete = false;
+    }
+
+    // 双击会带来两次落点：与上一个点重合时直接忽略
+    if (!item.points.empty() && (item.points.back() - world).length() < 1e-9)
+        return false;
+
+    item.points.push_back(world);
+
+    const std::size_t count = item.points.size();
+    if ((item.mode == MeasureDistance && count >= 2)
+        || (item.mode == MeasureAngle && count >= 3))
+    {
+        item.complete = true;
+    }
+
+    if (m_measureOverlay)
+        m_measureOverlay->update();
+    requestRender();
+    return true;
+}
+
+void OSGWidget::finishMeasureArea()
+{
+    if (m_measureItems.empty())
+        return;
+
+    MeasureItem& item = m_measureItems.back();
+    if (item.complete || item.mode != MeasureArea)
+        return;
+
+    if (item.points.size() >= 3)
+        item.complete = true;
+    else
+        item.points.clear();   // 点太少（误双击）直接丢弃
+
+    if (m_measureOverlay)
+        m_measureOverlay->update();
+    requestRender();
+}
+
+bool OSGWidget::projectWorldToWidget(const osg::Vec3d& world, QPointF* out) const
+{
+    if (!out || !m_viewer || !m_viewer->getCamera())
+        return false;
+
+    osg::Camera* camera = m_viewer->getCamera();
+    const osg::Viewport* viewport = camera->getViewport();
+    if (!viewport || viewport->width() <= 0.0 || viewport->height() <= 0.0)
+        return false;
+
+    const osg::Matrixd mvpw =
+        camera->getViewMatrix() * camera->getProjectionMatrix() * viewport->computeWindowMatrix();
+
+    // osg 采用行向量约定：p' = p * MVPW，再除以 w 得到窗口坐标（原点左下）
+    const double x = mvpw(0, 0) * world.x() + mvpw(1, 0) * world.y()
+                   + mvpw(2, 0) * world.z() + mvpw(3, 0);
+    const double y = mvpw(0, 1) * world.x() + mvpw(1, 1) * world.y()
+                   + mvpw(2, 1) * world.z() + mvpw(3, 1);
+    const double w = mvpw(0, 3) * world.x() + mvpw(1, 3) * world.y()
+                   + mvpw(2, 3) * world.z() + mvpw(3, 3);
+    if (!(w > 1e-9))
+        return false;   // 在相机背后
+
+    const qreal pixelRatio = devicePixelRatioF();
+    out->setX((x / w) / pixelRatio);
+    out->setY((viewport->height() - y / w) / pixelRatio);
+    return true;
+}
+
+void OSGWidget::paintMeasurements(QPainter& painter) const
+{
+    if (m_measureItems.empty())
+        return;
+
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
+    const QColor lineColor(255, 196, 0);
+    const QColor pointColor(255, 96, 0);
+
+    QFont font = painter.font();
+    if (font.pointSizeF() > 0.0)
+        font.setPointSizeF(std::max(8.0, font.pointSizeF()));
+    else
+        font.setPixelSize(12);
+    font.setBold(true);
+    painter.setFont(font);
+
+    auto drawLabel = [&painter](const QPointF& anchor, const QString& text) {
+        const QFontMetricsF metrics(painter.font());
+        const QRectF textRect = metrics.boundingRect(text);
+        const QRectF box(anchor.x() + 10.0, anchor.y() - textRect.height() - 10.0,
+                         textRect.width() + 10.0, textRect.height() + 6.0);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0, 0, 0, 170));
+        painter.drawRoundedRect(box, 3.0, 3.0);
+        painter.setPen(QColor(255, 255, 255));
+        painter.drawText(QPointF(box.left() + 5.0, box.top() + textRect.height() - 1.0), text);
+    };
+
+    for (const MeasureItem& item : m_measureItems)
+    {
+        std::vector<QPointF> screen;
+        screen.reserve(item.points.size());
+        bool anyVisible = false;
+        for (const osg::Vec3d& world : item.points)
+        {
+            QPointF point;
+            if (projectWorldToWidget(world, &point))
+            {
+                anyVisible = anyVisible || rect().contains(point.toPoint());
+                screen.push_back(point);
+            }
+            else
+            {
+                screen.emplace_back(-1.0e5, -1.0e5);   // 相机背后的点退到画布外
+            }
+        }
+        if (screen.empty())
+            continue;
+
+        painter.setPen(QPen(lineColor, 1.6));
+        painter.setBrush(Qt::NoBrush);
+        for (std::size_t i = 1; i < screen.size(); ++i)
+            painter.drawLine(screen[i - 1], screen[i]);
+        if (item.mode == MeasureArea && item.complete && screen.size() >= 3)
+            painter.drawLine(screen.back(), screen.front());
+
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(pointColor);
+        for (const QPointF& point : screen)
+            painter.drawEllipse(point, 3.2, 3.2);
+        painter.setBrush(Qt::NoBrush);
+
+        if (!anyVisible)
+            continue;
+
+        if (item.mode == MeasureDistance)
+        {
+            for (std::size_t i = 1; i < item.points.size(); ++i)
+            {
+                const double length =
+                    MeasureMath::distance(item.points[i - 1], item.points[i]);
+                drawLabel((screen[i - 1] + screen[i]) * 0.5, QString::number(length, 'f', 2));
+            }
+            if (item.complete && item.points.size() > 2)
+            {
+                drawLabel(screen.back(),
+                          tr("total %1").arg(MeasureMath::polylineLength(item.points), 0, 'f', 2));
+            }
+        }
+        else if (item.mode == MeasureAngle && item.points.size() >= 3)
+        {
+            const double angle =
+                MeasureMath::angleDegrees(item.points[0], item.points[1], item.points[2]);
+            drawLabel(screen[1], QString::fromUtf8("%1\u00b0").arg(angle, 0, 'f', 1));
+        }
+        else if (item.mode == MeasureArea && item.complete && item.points.size() >= 3)
+        {
+            const double area = MeasureMath::polygonArea(item.points);
+            QPointF center;
+            if (projectWorldToWidget(MeasureMath::polygonCentroid(item.points), &center))
+                drawLabel(center, QString::number(area, 'f', 2));
+        }
+    }
+
+    painter.restore();
+}
+
+// ---------------------------------------------------------------------------
+// 离屏出图
+// ---------------------------------------------------------------------------
+
+bool OSGWidget::renderToImage(int width, int height, const osg::Vec4& clearColor,
+                              osg::Image** outImage)
+{
+    if (outImage)
+        *outImage = nullptr;
+    if (!outImage || width <= 0 || height <= 0)
+        return false;
+    if (!m_viewer || !m_viewer->getCamera() || !m_sceneWrapper.valid()
+        || !m_sceneContent.valid() || !isValid())
+        return false;
+
+    osg::Camera* mainCamera = m_viewer->getCamera();
+    if (!mainCamera->getGraphicsContext())
+        return false;
+
+    // 出图期间停止定时器，避免与 paintGL 的帧交错
+    m_timer.stop();
+    makeCurrent();
+
+    // 内容根可能挂在后处理的 RTT 相机下，先摘下来再挂到出图相机
+    osg::Group* previousParent =
+        m_sceneContent->getNumParents() > 0 ? m_sceneContent->getParent(0) : nullptr;
+    if (previousParent)
+        previousParent->removeChild(m_sceneContent.get());
+
+    // 离屏相机配置与 PostProcessManager 的 RTT 相机保持一致：作为场景子节点、
+    // 不单独指定 graphicsContext（渲染时沿用当前上下文）。
+    osg::ref_ptr<osg::Camera> camera = new osg::Camera;
+    camera->setName("OffscreenRender");
+    camera->setViewport(new osg::Viewport(0, 0, width, height));
+    camera->setRenderOrder(osg::Camera::PRE_RENDER, -100);
+    camera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
+    camera->setReferenceFrame(osg::Transform::ABSOLUTE_RF);
+    camera->setAllowEventFocus(false);
+    camera->setViewMatrix(mainCamera->getViewMatrix());
+    camera->setClearColor(clearColor);
+    camera->setClearMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    // 自行按场景包围球定近远平面，避免 CullVisitor 在小尺寸视口上重算
+    camera->setComputeNearFarMode(osg::CullSettings::DO_NOT_COMPUTE_NEAR_FAR);
+
+    {
+        osg::Matrixd projection = projectionMatrixFor(static_cast<double>(width) / height);
+        const osg::Vec3d eye =
+            osg::Matrixd::inverse(mainCamera->getViewMatrix()).getTrans();
+        const osg::BoundingSphere bs = m_sceneContent->getBound();
+        const osg::Vec3d center(bs.center().x(), bs.center().y(), bs.center().z());
+        const double radius = std::max(1e-6, static_cast<double>(bs.radius()));
+        const double distance = std::max(radius, static_cast<double>((center - eye).length()));
+        double znear = std::max(1e-3, distance - radius * 2.0);
+        double zfar = distance + radius * 2.0;
+        TightNearClamp::adjust(projection, znear, zfar);
+        camera->setProjectionMatrix(projection);
+    }
+
+    osg::ref_ptr<osg::Image> image = new osg::Image;
+    image->allocateImage(width, height, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+    image->setInternalTextureFormat(GL_RGBA8);
+    image->setOrigin(osg::Image::BOTTOM_LEFT);
+    camera->attach(osg::Camera::COLOR_BUFFER0, image.get());
+
+    // 只有颜色附件时深度测试没有缓冲可用，遮挡关系会错乱，必须显式挂深度纹理。
+    // 纹理必须给出尺寸：无存储的纹理挂到 FBO 会让帧缓冲不完整，OSG 会退回
+    // 窗口帧缓冲渲染，readPixels 拿到的就是屏幕的一角而不是离屏画面。
+    osg::ref_ptr<osg::Texture2D> depthTexture = new osg::Texture2D;
+    depthTexture->setTextureSize(width, height);
+    depthTexture->setInternalFormat(GL_DEPTH_COMPONENT24);
+    depthTexture->setSourceFormat(GL_DEPTH_COMPONENT);
+    depthTexture->setSourceType(GL_UNSIGNED_INT);
+    depthTexture->setFilter(osg::Texture2D::MIN_FILTER, osg::Texture2D::NEAREST);
+    depthTexture->setFilter(osg::Texture2D::MAG_FILTER, osg::Texture2D::NEAREST);
+    depthTexture->setWrap(osg::Texture2D::WRAP_S, osg::Texture2D::CLAMP_TO_EDGE);
+    depthTexture->setWrap(osg::Texture2D::WRAP_T, osg::Texture2D::CLAMP_TO_EDGE);
+    depthTexture->setResizeNonPowerOfTwoHint(false);
+    camera->attach(osg::Camera::DEPTH_BUFFER, depthTexture.get());
+
+    camera->addChild(m_sceneContent.get());
+    m_sceneWrapper->addChild(camera.get());
+
+    // 渲一帧：离屏相机在 PRE_RENDER 阶段把内容写进 image
+    m_viewer->frame();
+
+    camera->removeChild(m_sceneContent.get());
+    m_sceneWrapper->removeChild(camera.get());
+    if (previousParent)
+        previousParent->addChild(m_sceneContent.get());
+
+    doneCurrent();
+
+    *outImage = image.release();
+    requestRender();
+    return true;
 }
 
 void OSGWidget::setLightEnabled(bool enabled)
@@ -1021,11 +1643,13 @@ void OSGWidget::resizeGL(int width, int height)
     if (m_viewer && m_viewer->getCamera())
     {
         m_viewer->getCamera()->setViewport(new osg::Viewport(0, 0, pixelW, pixelH));
-        double aspectRatio = static_cast<double>(pixelW) / static_cast<double>(pixelH > 0 ? pixelH : 1);
-        // Use auto near/far computation by setting a wide range
-        // The TrackballManipulator will adjust based on scene bounding sphere
-        m_viewer->getCamera()->setProjectionMatrixAsPerspective(45.0, aspectRatio, 0.001, 100000.0);
+        // 透视/正交两种投影都由 applyProjection() 按当前视口宽高比生成
+        applyProjection();
     }
+
+    // 测量叠加层必须与控件同尺寸，否则投影坐标与绘制坐标不重合
+    if (m_measureOverlay)
+        m_measureOverlay->setGeometry(rect());
 
     // 后处理离屏纹理尺寸需与窗口像素同步，否则画面会被拉伸/模糊
     if (m_postProcess && m_postProcess->isInitialized())
@@ -1051,8 +1675,20 @@ void OSGWidget::paintGL()
         int pixelH = static_cast<int>(this->height() * pixelRatio);
         m_viewer->getCamera()->setViewport(new osg::Viewport(0, 0, pixelW, pixelH));
 
+        // 正交投影的半高取决于相机到模型的距离（滚轮缩放会改变它），
+        // 因此不能只在 resize 时算一次，必须逐帧重算
+        if (m_orthographic)
+            applyProjection();
+
+        // 剖切平面系数只在眼坐标系下有效，每帧按最新视图矩阵下发
+        updateSectionPlane();
+
         m_viewer->frame();
         updateFPS();
+
+        // 相机变化后测量标注位置随之改变，需要重绘叠加层
+        if (m_measureOverlay && (m_measureMode != NoMeasure || !m_measureItems.empty()))
+            m_measureOverlay->update();
 
         // Update pre-process time for animated effects
         if (m_preProcessManager && m_preProcessManager->hasEnabledEffects()) {
@@ -1136,6 +1772,23 @@ void OSGWidget::mouseReleaseEvent(QMouseEvent* event)
         m_graphicsWindow->getEventQueue()->mouseButtonRelease(x, y, button);
     }
 
+    // 测量模式下左键落点、右键结束多边形，不参与节点拾取
+    if (m_measureMode != NoMeasure)
+    {
+        if (event->button() == Qt::LeftButton && !m_mouseDragged)
+        {
+            addMeasurePointAt(static_cast<int>(event->position().x()),
+                              static_cast<int>(event->position().y()));
+        }
+        else if (event->button() == Qt::RightButton && !m_mouseDragged)
+        {
+            finishMeasureArea();
+        }
+        m_mouseDragged = false;
+        requestRender();
+        return;
+    }
+
     // Detect click (not drag) for node picking
     if (event->button() == Qt::LeftButton && !m_mouseDragged)
     {
@@ -1215,6 +1868,12 @@ void OSGWidget::keyPressEvent(QKeyEvent* event)
     switch (key)
     {
     case osgGA::GUIEventAdapter::KEY_Escape:
+        // 测量中先退出测量模式，再按一次才退出全屏/程序
+        if (m_measureMode != NoMeasure)
+        {
+            setMeasureMode(NoMeasure);
+            return;
+        }
         emit exitRequested();
         return;
 
