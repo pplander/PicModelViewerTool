@@ -1,18 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- Background rounded square -->
-  <rect x="16" y="16" width="224" height="224" rx="48" fill="__THEME_COLOR__"/>
-  <!-- 3D Cube - front face -->
-  <path d="M128 60L200 100V180L128 220L56 180V100Z" fill="white" opacity="0.95"/>
-  <!-- 3D Cube - top face -->
-  <path d="M128 60L200 100L128 140L56 100Z" fill="white" opacity="0.7"/>
-  <!-- 3D Cube - right face -->
-  <path d="M200 100V180L128 220V140Z" fill="white" opacity="0.45"/>
-  <!-- Grid lines on front face -->
-  <line x1="92" y1="120" x2="164" y2="120" stroke="__THEME_COLOR__" stroke-width="2" opacity="0.3"/>
-  <line x1="92" y1="150" x2="164" y2="150" stroke="__THEME_COLOR__" stroke-width="2" opacity="0.3"/>
-  <line x1="110" y1="100" x2="110" y2="210" stroke="__THEME_COLOR__" stroke-width="2" opacity="0.3"/>
-  <line x1="146" y1="100" x2="146" y2="210" stroke="__THEME_COLOR__" stroke-width="2" opacity="0.3"/>
-  <!-- Eye/View symbol -->
-  <ellipse cx="128" cy="130" rx="30" ry="18" fill="none" stroke="__THEME_COLOR__" stroke-width="4"/>
-  <circle cx="128" cy="130" r="8" fill="__THEME_COLOR__"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!--
+    应用主图标（窗口图标）。__THEME_COLOR__ 由 ThemeController::updateWindowIcon
+    按当前主题强调色替换，因此底板基础色随主题变化；立体感靠底板的明暗层次、
+    落地投影和立方体三面的明度差。
+    只使用 Qt SVG 支持的子集（线性/径向渐变、多边形、描边），不要引入滤镜。
+  -->
+  <defs>
+    <!-- 底板明暗只用中性黑：纯黑叠加按比例缩放 RGB，能保住强调色的饱和度；
+         换成白色提亮会把主题色冲成灰蓝。曲线取自位图版（app.ico）的亮度分布：
+         顶部略暗、约三分之一高度最亮、底部压到近黑，四周再由暗角收边。 -->
+    <linearGradient id="tileDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.33"/>
+      <stop offset="0.32" stop-color="#000000" stop-opacity="0.18"/>
+      <stop offset="0.62" stop-color="#000000" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.62"/>
+    </linearGradient>
+    <radialGradient id="tileVignette" cx="0.5" cy="0.45" r="0.72">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.2"/>
+    </radialGradient>
+
+    <linearGradient id="faceTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eaf2ff"/>
+    </linearGradient>
+    <linearGradient id="faceLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4efff"/>
+      <stop offset="1" stop-color="#adc6eb"/>
+    </linearGradient>
+    <linearGradient id="faceRight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8da5d2"/>
+      <stop offset="1" stop-color="#516c99"/>
+    </linearGradient>
+    <linearGradient id="faceSpec" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="castShadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#030e26" stop-opacity="0.55"/>
+      <stop offset="0.65" stop-color="#030e26" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#030e26" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 底板：主题色 + 纵向明暗 + 暗角，形成有厚度的玻璃面板 -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="__THEME_COLOR__"/>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#tileDark)"/>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#tileVignette)"/>
+  <rect x="10.5" y="10.5" width="235" height="235" rx="50" fill="none"
+        stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.6"/>
+
+  <!-- 立方体投影：把主体从底板上“抬起来” -->
+  <ellipse cx="130" cy="210" rx="98" ry="30" fill="url(#castShadow)"/>
+
+  <!-- 等距立方体三个可见面：顶面最亮、左面中间调、右面暗部 -->
+  <polygon points="128,54 202,96.7 128,139.4 54,96.7" fill="url(#faceTop)"/>
+  <polygon points="54,96.7 128,139.4 128,223.4 54,180.7" fill="url(#faceLeft)"/>
+  <polygon points="202,96.7 202,180.7 128,223.4 128,139.4" fill="url(#faceRight)"/>
+
+  <!-- 顶面高光 -->
+  <polygon points="128,59 171,84 128,108 85,84" fill="url(#faceSpec)"/>
+
+  <!-- 内棱：亮槽 + 暗线，交代转折关系 -->
+  <path d="M128 54 L128 139.4 M54 96.7 L128 139.4 M202 96.7 L128 139.4 M128 139.4 L128 223.4"
+        fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2.6"/>
+  <path d="M128 54 L128 139.4 M54 96.7 L128 139.4 M202 96.7 L128 139.4 M128 139.4 L128 223.4"
+        fill="none" stroke="#394f73" stroke-opacity="0.5" stroke-width="1.5"/>
+
+  <!-- 外轮廓：受光边更亮 -->
+  <path d="M54 96.7 L128 54 L202 96.7" fill="none" stroke="#ffffff"
+        stroke-opacity="0.92" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M54 96.7 L54 180.7 L128 223.4 L202 180.7 L202 96.7" fill="none" stroke="#f4f9ff"
+        stroke-opacity="0.82" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>
