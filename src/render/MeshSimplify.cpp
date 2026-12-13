@@ -31,6 +31,66 @@ bool hasOnlyTrianglePrimitives(const osg::Geometry& geom)
     return true;
 }
 
+// 遍历几何中的全部三角形（顶点索引三元组，保持原绕序）。
+// 关键：osg::DrawArrayLengths 的每个 length 是一段独立的 strip/fan
+// （绘制时逐段 glDrawArrays，index(pos) 只是 _first+pos），必须分段
+// 展开重算奇偶；若跨段连成一条，会凭空生成原模型不存在的三角形，
+// 这正是“简化后模型面都是乱的”的直接来源之一。
+template <typename Fn>
+void forEachTriangle(const osg::Geometry& geom, Fn&& fn)
+{
+    // 不叫 emit：Qt 把它定义成空宏，一旦本文件以后引入 Qt 头就会编译失败
+    const auto emitRange = [&fn](const osg::PrimitiveSet& ps, GLenum mode, unsigned base, unsigned len) {
+        switch (mode)
+        {
+        case osg::PrimitiveSet::TRIANGLES:
+            for (unsigned i = 0; i + 2 < len; i += 3)
+                fn(ps.index(base + i), ps.index(base + i + 1), ps.index(base + i + 2));
+            break;
+        case osg::PrimitiveSet::TRIANGLE_STRIP:
+            for (unsigned i = 0; i + 2 < len; ++i)
+            {
+                unsigned a = ps.index(base + i);
+                unsigned b = ps.index(base + i + 1);
+                unsigned c = ps.index(base + i + 2);
+                if (i & 1u) std::swap(a, b);
+                fn(a, b, c);
+            }
+            break;
+        case osg::PrimitiveSet::TRIANGLE_FAN:
+            if (len >= 3)
+            {
+                const unsigned hub = ps.index(base);
+                for (unsigned i = 1; i + 1 < len; ++i)
+                    fn(hub, ps.index(base + i), ps.index(base + i + 1));
+            }
+            break;
+        default:
+            break;
+        }
+    };
+
+    for (unsigned p = 0; p < geom.getNumPrimitiveSets(); ++p)
+    {
+        const osg::PrimitiveSet* ps = geom.getPrimitiveSet(p);
+        if (!ps || ps->getNumIndices() == 0) continue;
+        const GLenum mode = ps->getMode();
+        if (const auto* lengths = dynamic_cast<const osg::DrawArrayLengths*>(ps))
+        {
+            unsigned base = 0;
+            for (GLsizei len : *lengths)
+            {
+                if (len > 0) emitRange(*ps, mode, base, static_cast<unsigned>(len));
+                base += static_cast<unsigned>(len > 0 ? len : 0);
+            }
+        }
+        else
+        {
+            emitRange(*ps, mode, 0, ps->getNumIndices());
+        }
+    }
+}
+
 osg::BoundingBox vertexBounds(const osg::Geometry& geom)
 {
     osg::BoundingBox bb;
@@ -204,17 +264,7 @@ namespace MeshSimplify
 std::size_t countTriangles(const osg::Geometry& geom)
 {
     std::size_t triangles = 0;
-    for (unsigned i = 0; i < geom.getNumPrimitiveSets(); ++i)
-    {
-        const osg::PrimitiveSet* ps = geom.getPrimitiveSet(i);
-        if (!ps) continue;
-        const unsigned n = ps->getNumIndices();
-        if (ps->getMode() == osg::PrimitiveSet::TRIANGLES)
-            triangles += n / 3;
-        else if (ps->getMode() == osg::PrimitiveSet::TRIANGLE_STRIP ||
-                 ps->getMode() == osg::PrimitiveSet::TRIANGLE_FAN)
-            triangles += (n >= 3 ? n - 2 : 0);
-    }
+    forEachTriangle(geom, [&triangles](unsigned, unsigned, unsigned) { ++triangles; });
     return triangles;
 }
 
@@ -290,49 +340,16 @@ WeldResult weldGeometryVertices(osg::Geometry& geom, double epsilon)
     result.after = firstOld.size();
     result.welded = firstOld.size() < vertexCount;
 
-    // 所有 primitive set 展平为单个 GL_TRIANGLES 索引缓冲
+    // 所有 primitive set 展平为单个 GL_TRIANGLES 索引缓冲（按段展开 strip/fan）
     osg::ref_ptr<osg::DrawElementsUInt> indices = new osg::DrawElementsUInt(osg::PrimitiveSet::TRIANGLES);
-    for (unsigned p = 0; p < geom.getNumPrimitiveSets(); ++p)
-    {
-        const osg::PrimitiveSet* ps = geom.getPrimitiveSet(p);
-        if (!ps) continue;
-        const unsigned n = ps->getNumIndices();
-        switch (ps->getMode())
-        {
-        case osg::PrimitiveSet::TRIANGLES:
-            for (unsigned i = 0; i + 2 < n; i += 3)
-            {
-                indices->push_back(remap[ps->index(i)]);
-                indices->push_back(remap[ps->index(i + 1)]);
-                indices->push_back(remap[ps->index(i + 2)]);
-            }
-            break;
-        case osg::PrimitiveSet::TRIANGLE_STRIP:
-            for (unsigned i = 0; i + 2 < n; ++i)
-            {
-                unsigned a = ps->index(i), b = ps->index(i + 1), c = ps->index(i + 2);
-                if (i & 1u) std::swap(b, c);
-                indices->push_back(remap[a]);
-                indices->push_back(remap[b]);
-                indices->push_back(remap[c]);
-            }
-            break;
-        case osg::PrimitiveSet::TRIANGLE_FAN:
-            if (n >= 3)
-            {
-                const unsigned a = ps->index(0);
-                for (unsigned i = 1; i + 1 < n; ++i)
-                {
-                    indices->push_back(remap[a]);
-                    indices->push_back(remap[ps->index(i)]);
-                    indices->push_back(remap[ps->index(i + 1)]);
-                }
-            }
-            break;
-        default:
-            break;  // hasOnlyTrianglePrimitives 已排除其它模式
-        }
-    }
+    indices->reserve(countTriangles(geom) * 3);
+    forEachTriangle(geom, [&indices, &remap, vertexCount](unsigned a, unsigned b, unsigned c) {
+        // 越界索引会让 Simplifier 读到 _pointList 之外的数据，直接丢弃该面
+        if (a >= vertexCount || b >= vertexCount || c >= vertexCount) return;
+        indices->push_back(remap[a]);
+        indices->push_back(remap[b]);
+        indices->push_back(remap[c]);
+    });
 
     geom.removePrimitiveSet(0, geom.getNumPrimitiveSets());
     geom.addPrimitiveSet(indices.get());

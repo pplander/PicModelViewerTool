@@ -11,6 +11,7 @@
 #include <QtTest>
 
 #include <cmath>
+#include <utility>
 
 namespace
 {
@@ -212,6 +213,78 @@ double diagonalOf(const osg::Geometry& geom)
     return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 
+// 两个相距很远的 quad strip，写成单一个 DrawArrayLengths（各段独立绘制）。
+// 每段 2 个三角形（面积共 2）；若把它当成一条连续 strip，会凭空生成
+// 跨越两段的大三角形，面积成百上千。
+osg::ref_ptr<osg::Geometry> makeArrayLengthsStrips()
+{
+    osg::ref_ptr<osg::Geometry> geom = new osg::Geometry;
+    osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
+    vertices->push_back(osg::Vec3(0.0f, 0.0f, 0.0f));
+    vertices->push_back(osg::Vec3(1.0f, 0.0f, 0.0f));
+    vertices->push_back(osg::Vec3(0.0f, 1.0f, 0.0f));
+    vertices->push_back(osg::Vec3(1.0f, 1.0f, 0.0f));
+    vertices->push_back(osg::Vec3(0.0f, 0.0f, 100.0f));
+    vertices->push_back(osg::Vec3(1.0f, 0.0f, 100.0f));
+    vertices->push_back(osg::Vec3(0.0f, 1.0f, 100.0f));
+    vertices->push_back(osg::Vec3(1.0f, 1.0f, 100.0f));
+
+    osg::ref_ptr<osg::DrawArrayLengths> strips =
+        new osg::DrawArrayLengths(GL_TRIANGLE_STRIP, 0);
+    strips->push_back(4);
+    strips->push_back(4);
+
+    geom->setVertexArray(vertices.get());
+    geom->addPrimitiveSet(strips.get());
+    return geom;
+}
+
+double triangleAreaSum(const osg::Geometry& geom)
+{
+    const auto* vertices = dynamic_cast<const osg::Vec3Array*>(geom.getVertexArray());
+    if (!vertices) return 0.0;
+    const unsigned n = vertices->size();
+    double sum = 0.0;
+    const auto area = [&](unsigned a, unsigned b, unsigned c) {
+        if (a >= n || b >= n || c >= n) return;
+        sum += (((*vertices)[b] - (*vertices)[a]) ^ ((*vertices)[c] - (*vertices)[a])).length() * 0.5;
+    };
+    for (unsigned p = 0; p < geom.getNumPrimitiveSets(); ++p)
+    {
+        const osg::PrimitiveSet* ps = geom.getPrimitiveSet(p);
+        if (!ps) continue;
+        const auto walk = [&](unsigned base, unsigned count) {
+            if (ps->getMode() == GL_TRIANGLES)
+            {
+                for (unsigned i = 0; i + 2 < count; i += 3)
+                    area(ps->index(base + i), ps->index(base + i + 1), ps->index(base + i + 2));
+            }
+            else if (ps->getMode() == GL_TRIANGLE_STRIP)
+            {
+                for (unsigned i = 0; i + 2 < count; ++i)
+                {
+                    unsigned a = ps->index(base + i), b = ps->index(base + i + 1), c = ps->index(base + i + 2);
+                    if (i & 1u) std::swap(a, b);
+                    area(a, b, c);
+                }
+            }
+        };
+        if (const auto* lengths = dynamic_cast<const osg::DrawArrayLengths*>(ps))
+        {
+            unsigned base = 0;
+            for (GLsizei len : *lengths)
+            {
+                if (len > 0) { walk(base, static_cast<unsigned>(len)); base += static_cast<unsigned>(len); }
+            }
+        }
+        else
+        {
+            walk(0, ps->getNumIndices());
+        }
+    }
+    return sum;
+}
+
 } // namespace
 
 class MeshOpsTest : public QObject
@@ -224,6 +297,8 @@ private slots:
     void cubeSimplifyKeepsShape();
     void sphereSimplifyReachesTarget();
     void rebuildNormalsRespectsCreaseAngle();
+    // DrawArrayLengths 的每段是独立 strip，不能跨段连成一条
+    void drawArrayLengthsStripsStaySeparate();
 };
 
 // 复现旧缺陷：只改 unit-0 UV，uv1/法线仍是旧长度 -> 属性错位
@@ -356,6 +431,39 @@ void MeshOpsTest::rebuildNormalsRespectsCreaseAngle()
     MeshSimplify::rebuildNormals(*creased, 30.0 * kPi / 180.0);
     QVERIFY2(vertexCount(*creased) > 8u,
              qPrintable(QStringLiteral("V=%1").arg(vertexCount(*creased))));
+}
+
+// 复现真实模型缺陷：cube_mapped_torus.osgt 的三角形存放在一个
+// DrawArrayLengths（77 段独立 strip）里。旧实现把整段当成一条 strip，
+// 跨段生成大量原模型不存在的面，简化后看起来“面都是乱的”。
+void MeshOpsTest::drawArrayLengthsStripsStaySeparate()
+{
+    osg::ref_ptr<osg::Geometry> geom = makeArrayLengthsStrips();
+
+    QCOMPARE(MeshSimplify::countTriangles(*geom), std::size_t(4));
+    QVERIFY2(std::abs(triangleAreaSum(*geom) - 2.0) < 1e-4,
+             qPrintable(QStringLiteral("area %1").arg(triangleAreaSum(*geom))));
+
+    // 焊接后仍是 4 个三角形，面积不应因跨段伪面而暴涨
+    QVERIFY(MeshSimplify::weldGeometryVertices(*geom).supported);
+    QCOMPARE(MeshSimplify::countTriangles(*geom), std::size_t(4));
+    QVERIFY2(std::abs(triangleAreaSum(*geom) - 2.0) < 1e-4,
+             qPrintable(QStringLiteral("weld area %1").arg(triangleAreaSum(*geom))));
+    QCOMPARE(countOutOfRangeIndices(*geom), 0);
+
+    MeshSimplify::SimplifyOptions options;
+    options.ratio = 0.5f;
+    const MeshSimplify::SimplifyOutcome outcome = MeshSimplify::simplifyGeometry(*geom, options);
+    QVERIFY(outcome.supported);
+    if (outcome.applied)
+    {
+        QVERIFY2(outcome.trianglesAfter <= 4u,
+                 qPrintable(QStringLiteral("trianglesAfter %1").arg(outcome.trianglesAfter)));
+        // 两段相距 100，跨段折叠会造成巨大三角形；面积必须仍在同一量级
+        QVERIFY2(triangleAreaSum(*geom) <= 4.0,
+                 qPrintable(QStringLiteral("simplified area %1").arg(triangleAreaSum(*geom))));
+        QCOMPARE(countOutOfRangeIndices(*geom), 0);
+    }
 }
 
 QTEST_GUILESS_MAIN(MeshOpsTest)

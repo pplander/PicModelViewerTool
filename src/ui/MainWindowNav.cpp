@@ -335,6 +335,9 @@ void MainWindow::setupConnections()
 
     // Undo/redo may change scene graph structure -> refresh scene tree
     connect(m_undoStack, &QUndoStack::indexChanged, this, [this]() {
+        // 撤销/重做会换回另一份 drawable，画面必须重画（静止后渲染循环已停）
+        m_osgWidget->requestRender();
+
         osg::Node* root = m_osgWidget->getSceneData();
         if (root)
             m_sceneTreeDock->updateTree(root);

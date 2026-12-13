@@ -412,6 +412,8 @@ void MeshPage::applySimplify()
     m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), ratio));
     updateMeshUI();
 
+    // 按需渲染：静止后渲染循环已停摆，不主动请求就会出现“操作完成但画面不变”
+    if (m_ctx->view) m_ctx->view->requestRender();
     m_ctx->notifyEdited(node);
 }
 
@@ -482,6 +484,7 @@ void MeshPage::recomputeNormals()
 
     m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), QCoreApplication::translate("NodeEditorDock", "Recompute Normals")));
     updateMeshUI();
+    if (m_ctx->view) m_ctx->view->requestRender();
     m_ctx->notifyEdited(node);
 
     QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Recompute Normals"),
@@ -669,6 +672,7 @@ void MeshPage::flipNormals()
 
     m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), QCoreApplication::translate("NodeEditorDock", "Flip Normals")));
     updateMeshUI();
+    if (m_ctx->view) m_ctx->view->requestRender();
     m_ctx->notifyEdited(node);
 }
 
@@ -749,6 +753,7 @@ void MeshPage::mergeVertices()
 
     m_ctx->undo->push(new SimplifyCommand(std::move(snapshots), QCoreApplication::translate("NodeEditorDock", "Merge Coincident Vertices")));
     updateMeshUI();
+    if (m_ctx->view) m_ctx->view->requestRender();
     m_ctx->notifyEdited(node);
 
     QMessageBox::information(this, QCoreApplication::translate("NodeEditorDock", "Merge Vertices"),
