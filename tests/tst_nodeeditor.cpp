@@ -5,6 +5,11 @@
 // 事件注入与几何构造工具见 FeatureTestSupport.h。
 #include "FeatureTestBase.h"
 
+#include <QIcon>
+#include <QMenu>
+
+#include <memory>
+
 class NodeEditorFeatureTest : public FeatureTestBase
 {
     Q_OBJECT
@@ -26,6 +31,8 @@ private slots:
     void nodeEditorTextureRemoveWrap();
     void nodeEditorTextureOverridesSubtree();
     void sceneTreeHeaderFillsWidth();
+    void sceneTreeVisibilityToggle();
+    void sceneTreeExpandColumnAndContextMenu();
     void nodeEditorTransformAndSceneControls();
 };
 
@@ -1219,6 +1226,25 @@ void NodeEditorFeatureTest::sceneTreeHeaderFillsWidth()
         QVERIFY2(h->sectionSize(1) == 96,
                  qPrintable(QStringLiteral("%1：类型列宽度=%2（期望 96）")
                                 .arg(QString::fromUtf8(stage)).arg(h->sectionSize(1))));
+        // 可见性（小眼睛）列：固定窄列，放图标点即可
+        QCOMPARE(view->model()->columnCount(), 4);
+        QVERIFY2(h->sectionResizeMode(SceneTreeDock::kVisibilityColumn) == QHeaderView::Fixed,
+                 qPrintable(QStringLiteral("%1：小眼睛列不是 Fixed（mode=%2）")
+                                .arg(QString::fromUtf8(stage))
+                                .arg(int(h->sectionResizeMode(SceneTreeDock::kVisibilityColumn)))));
+        QVERIFY2(h->sectionSize(SceneTreeDock::kVisibilityColumn) == 26,
+                 qPrintable(QStringLiteral("%1：小眼睛列宽度=%2（期望 26）")
+                                .arg(QString::fromUtf8(stage))
+                                .arg(h->sectionSize(SceneTreeDock::kVisibilityColumn))));
+        // 展开/折叠列：同为固定窄列
+        QVERIFY2(h->sectionResizeMode(SceneTreeDock::kExpandColumn) == QHeaderView::Fixed,
+                 qPrintable(QStringLiteral("%1：展开列不是 Fixed（mode=%2）")
+                                .arg(QString::fromUtf8(stage))
+                                .arg(int(h->sectionResizeMode(SceneTreeDock::kExpandColumn)))));
+        QVERIFY2(h->sectionSize(SceneTreeDock::kExpandColumn) == 26,
+                 qPrintable(QStringLiteral("%1：展开列宽度=%2（期望 26）")
+                                .arg(QString::fromUtf8(stage))
+                                .arg(h->sectionSize(SceneTreeDock::kExpandColumn))));
     };
 
     dock->updateTree(root.get());
@@ -1239,6 +1265,312 @@ void NodeEditorFeatureTest::sceneTreeHeaderFillsWidth()
 
     dock->setParent(nullptr);
     delete dock;
+}
+
+// 场景树小眼睛：点可见性列只发出切换请求（本身不改 NodeMask，交给撤销栈），
+// 命令提交后重建树，图标与名称颜色随可见性变化；父节点隐藏时子节点一并
+// 视为隐藏，点子节点会带出需要一并打开的隐藏祖先。
+void NodeEditorFeatureTest::sceneTreeVisibilityToggle()
+{
+    SceneTreeDock dock;
+    auto* view = dock.findChild<QTreeView*>();
+    QVERIFY(view != nullptr);
+    QCOMPARE(view->model()->columnCount(), 4);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Group> group = new osg::Group;
+    group->setName("group");
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    cube->setName("cube");
+    group->addChild(cube.get());
+    root->addChild(group.get());
+    dock.updateTree(root.get());
+
+    std::function<QModelIndex(const QModelIndex&, osg::Node*)> findRow =
+        [&](const QModelIndex& parent, osg::Node* target) -> QModelIndex {
+        const QAbstractItemModel* model = view->model();
+        for (int r = 0; r < model->rowCount(parent); ++r)
+        {
+            const QModelIndex idx = model->index(r, SceneTreeDock::kNodeColumn, parent);
+            if (idx.data(Qt::UserRole).value<quintptr>() == reinterpret_cast<quintptr>(target))
+                return idx;
+            const QModelIndex sub = findRow(idx, target);
+            if (sub.isValid()) return sub;
+        }
+        return {};
+    };
+    auto eyeIndex = [&](osg::Node* node) -> QModelIndex {
+        const QModelIndex nameIdx = findRow(QModelIndex(), node);
+        if (!nameIdx.isValid()) return {};
+        return view->model()->index(nameIdx.row(), SceneTreeDock::kVisibilityColumn,
+                                    nameIdx.parent());
+    };
+
+    const QModelIndex eye = eyeIndex(cube.get());
+    QVERIFY2(eye.isValid(), "未找到节点的小眼睛单元格");
+    const QIcon shownIcon = eye.data(Qt::DecorationRole).value<QIcon>();
+    QVERIFY2(!shownIcon.isNull(), "可见节点的小眼睛图标缺失");
+
+    osg::Node* toggledNode = nullptr;
+    bool toggledVisible = true;
+    QList<osg::Node*> toggledAncestors;
+    int toggleCount = 0;
+    QObject::connect(&dock, &SceneTreeDock::nodeVisibilityToggled,
+                     [&](osg::Node* n, bool v, const QList<osg::Node*>& ancestors) {
+        toggledNode = n;
+        toggledVisible = v;
+        toggledAncestors = ancestors;
+        ++toggleCount;
+    });
+
+    // 可见节点 → 请求隐藏（visible=false），且树内不直接改 NodeMask
+    QMetaObject::invokeMethod(view, "clicked", Qt::DirectConnection, Q_ARG(QModelIndex, eye));
+    QCOMPARE(toggleCount, 1);
+    QCOMPARE(toggledNode, static_cast<osg::Node*>(cube.get()));
+    QVERIFY2(!toggledVisible, "可见节点点击眼睛应请求隐藏");
+    QVERIFY2(cube->getNodeMask() != 0, "场景树不应直接修改 NodeMask（可见性需经撤销栈）");
+
+    // 隐藏后重建：图标换掉、名称置灰，但眼睛仍可点（自身状态可恢复）
+    VisibilityCommand hide(cube.get(), false);
+    hide.redo();
+    dock.updateTree(root.get());
+    const QModelIndex hiddenEye = eyeIndex(cube.get());
+    QVERIFY2(hiddenEye.isValid(), "隐藏后未找到小眼睛单元格");
+    QCOMPARE(hiddenEye.data(SceneTreeDock::kVisibilityStateRole).toInt(),
+             static_cast<int>(SceneTreeDock::VisibilityState::HiddenSelf));
+    QVERIFY2(hiddenEye.data(Qt::DecorationRole).value<QIcon>().cacheKey() != shownIcon.cacheKey(),
+             "隐藏后小眼睛图标未切换");
+    QVERIFY2((hiddenEye.flags() & Qt::ItemIsEnabled) != 0,
+             "自身隐藏的节点仍应可点眼睛恢复");
+    QVERIFY2(hiddenEye.siblingAtColumn(SceneTreeDock::kNodeColumn)
+                 .data(Qt::ForegroundRole).isValid(),
+             "隐藏节点名称未置灰");
+
+    // 隐藏节点 → 请求显示（visible=true），无隐藏祖先
+    QMetaObject::invokeMethod(view, "clicked", Qt::DirectConnection,
+                              Q_ARG(QModelIndex, hiddenEye));
+    QCOMPARE(toggleCount, 2);
+    QVERIFY2(toggledVisible, "隐藏节点点击眼睛应请求显示");
+    QVERIFY2(toggledAncestors.isEmpty(), "自身隐藏时不应要求打开祖先");
+
+    // 撤销恢复可见，图标回到睁眼
+    hide.undo();
+    dock.updateTree(root.get());
+    QCOMPARE(eyeIndex(cube.get()).data(Qt::DecorationRole).value<QIcon>().cacheKey(),
+             shownIcon.cacheKey());
+
+    // 父节点隐藏：子节点一并视为隐藏（灰色睁眼），但子节点自身 NodeMask 不改
+    VisibilityCommand hideGroup(group.get(), false);
+    hideGroup.redo();
+    dock.updateTree(root.get());
+    const QModelIndex childEye = eyeIndex(cube.get());
+    QVERIFY2(childEye.isValid(), "父节点隐藏后未找到子节点的小眼睛单元格");
+    QCOMPARE(childEye.data(SceneTreeDock::kVisibilityStateRole).toInt(),
+             static_cast<int>(SceneTreeDock::VisibilityState::HiddenByAncestor));
+    QVERIFY2((childEye.flags() & Qt::ItemIsEnabled) != 0,
+             "被父级遮住的子节点仍应可点（点击会一并显示祖先）");
+    QVERIFY2(childEye.data(Qt::DecorationRole).value<QIcon>().cacheKey() != shownIcon.cacheKey(),
+             "被父级遮住时小眼睛未切换成灰色版本");
+    QVERIFY2(childEye.siblingAtColumn(SceneTreeDock::kNodeColumn)
+                 .data(Qt::ForegroundRole).isValid(),
+             "父节点隐藏时子节点名称未置灰");
+    QVERIFY2(cube->getNodeMask() != 0, "父节点隐藏不应改写子节点的 NodeMask");
+
+    // 点子节点：带出需要一并打开的隐藏祖先（自顶向下），自身已可见不需再改
+    const int countBefore = toggleCount;
+    QMetaObject::invokeMethod(view, "clicked", Qt::DirectConnection,
+                              Q_ARG(QModelIndex, childEye));
+    QCOMPARE(toggleCount, countBefore + 1);
+    QCOMPARE(toggledNode, static_cast<osg::Node*>(cube.get()));
+    QVERIFY2(toggledVisible, "被父级遮住的子节点点击眼睛应请求显示");
+    QCOMPARE(toggledAncestors.size(), 1);
+    QCOMPARE(toggledAncestors.first(), static_cast<osg::Node*>(group.get()));
+
+    // 按 MainWindow 的方式打开祖先（单条命令）后，子节点回到可见
+    VisibilityCommand showGroup(group.get(), true);
+    showGroup.redo();
+    dock.updateTree(root.get());
+    const QModelIndex shownChildEye = eyeIndex(cube.get());
+    QCOMPARE(shownChildEye.data(SceneTreeDock::kVisibilityStateRole).toInt(),
+             static_cast<int>(SceneTreeDock::VisibilityState::Visible));
+    QCOMPARE(shownChildEye.data(Qt::DecorationRole).value<QIcon>().cacheKey(),
+             shownIcon.cacheKey());
+
+    // 撤销祖先的显示 → 子节点重新回到被父级遮住的状态
+    showGroup.undo();
+    dock.updateTree(root.get());
+    const QModelIndex restoredEye = eyeIndex(cube.get());
+    QVERIFY2(restoredEye.isValid(), "恢复父节点后未找到子节点的小眼睛单元格");
+    QCOMPARE(restoredEye.data(SceneTreeDock::kVisibilityStateRole).toInt(),
+             static_cast<int>(SceneTreeDock::VisibilityState::HiddenByAncestor));
+}
+
+namespace
+{
+// 按 OSG 节点指针在场景树模型里定位名称列索引（列号统一用常量，不硬编码）
+QModelIndex findSceneTreeRow(const QAbstractItemModel* model, osg::Node* target,
+                             const QModelIndex& parent = QModelIndex())
+{
+    for (int r = 0; r < model->rowCount(parent); ++r)
+    {
+        const QModelIndex idx = model->index(r, SceneTreeDock::kNodeColumn, parent);
+        if (idx.data(Qt::UserRole).value<quintptr>() == reinterpret_cast<quintptr>(target))
+            return idx;
+        const QModelIndex sub = findSceneTreeRow(model, target, idx);
+        if (sub.isValid()) return sub;
+    }
+    return {};
+}
+
+QModelIndex sceneTreeCell(const QAbstractItemModel* model, osg::Node* node, int column)
+{
+    const QModelIndex row = findSceneTreeRow(model, node);
+    if (!row.isValid()) return {};
+    return model->index(row.row(), column, row.parent());
+}
+} // namespace
+
+// 场景树展开/折叠列与行右键菜单：点箭头切换展开并刷新图标，叶子行无箭头；
+// 右键菜单提供 显示/隐藏 与 展开/折叠，动作触发即生效（可见性仍只发请求，
+// 不进 NodeMask 直改，保证走撤销栈）。
+void NodeEditorFeatureTest::sceneTreeExpandColumnAndContextMenu()
+{
+    SceneTreeDock dock;
+    auto* view = dock.findChild<QTreeView*>();
+    QVERIFY(view != nullptr);
+    QCOMPARE(view->model()->columnCount(), 4);
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::Group> group = new osg::Group;
+    group->setName("group");
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    cube->setName("cube");
+    group->addChild(cube.get());
+    root->addChild(group.get());
+    dock.updateTree(root.get());
+
+    QVERIFY2(findSceneTreeRow(view->model(), group.get()).isValid(), "未定位到分组节点行");
+    QVERIFY2(findSceneTreeRow(view->model(), cube.get()).isValid(), "未定位到叶子节点行");
+
+    // 首次加载默认展开三层，先显式折叠分组，从折叠态开始验证
+    view->collapse(findSceneTreeRow(view->model(), group.get()));
+    QVERIFY(!view->isExpanded(findSceneTreeRow(view->model(), group.get())));
+
+    // 分组行有展开箭头，叶子行留空
+    const QIcon foldedIcon =
+        sceneTreeCell(view->model(), group.get(), SceneTreeDock::kExpandColumn)
+            .data(Qt::DecorationRole).value<QIcon>();
+    QVERIFY2(!foldedIcon.isNull(), "分组节点的展开箭头图标缺失");
+    const QIcon leafIcon =
+        sceneTreeCell(view->model(), cube.get(), SceneTreeDock::kExpandColumn)
+            .data(Qt::DecorationRole).value<QIcon>();
+    QVERIFY2(leafIcon.isNull(), "叶子节点不应有展开箭头");
+
+    // 展开列：首次点击展开，图标切换成下向箭头
+    QMetaObject::invokeMethod(view, "clicked", Qt::DirectConnection,
+                              Q_ARG(QModelIndex,
+                                    sceneTreeCell(view->model(), group.get(), SceneTreeDock::kExpandColumn)));
+    QVERIFY2(view->isExpanded(findSceneTreeRow(view->model(), group.get())),
+             "点展开列未展开分组节点");
+    const QIcon expandedIcon =
+        sceneTreeCell(view->model(), group.get(), SceneTreeDock::kExpandColumn)
+            .data(Qt::DecorationRole).value<QIcon>();
+    QVERIFY2(expandedIcon.cacheKey() != foldedIcon.cacheKey(), "展开后箭头图标未切换");
+
+    // 再次点击折叠，图标回到右向箭头
+    QMetaObject::invokeMethod(view, "clicked", Qt::DirectConnection,
+                              Q_ARG(QModelIndex,
+                                    sceneTreeCell(view->model(), group.get(), SceneTreeDock::kExpandColumn)));
+    QVERIFY2(!view->isExpanded(findSceneTreeRow(view->model(), group.get())),
+             "再次点展开列未折叠分组节点");
+    QCOMPARE(sceneTreeCell(view->model(), group.get(), SceneTreeDock::kExpandColumn)
+                 .data(Qt::DecorationRole).value<QIcon>().cacheKey(),
+             foldedIcon.cacheKey());
+
+    // 叶子行点箭头无效果：叶子没有子项，展开状态不应发生变化
+    // （expandToDepth 会给无子项行的 expanded 标志位留下痕迹，
+    //   所以这里比对点击前后而不是断言 false）
+    const bool leafExpandedBefore =
+        view->isExpanded(findSceneTreeRow(view->model(), cube.get()));
+    QMetaObject::invokeMethod(view, "clicked", Qt::DirectConnection,
+                              Q_ARG(QModelIndex,
+                                    sceneTreeCell(view->model(), cube.get(), SceneTreeDock::kExpandColumn)));
+    QCOMPARE(view->isExpanded(findSceneTreeRow(view->model(), cube.get())),
+             leafExpandedBefore);
+    QVERIFY2(sceneTreeCell(view->model(), cube.get(), SceneTreeDock::kExpandColumn)
+                 .data(Qt::DecorationRole).value<QIcon>().isNull(),
+             "叶子节点点击后仍不应出现展开箭头");
+
+    // --- 右键菜单：可见节点 → 隐藏 + 展开 ---
+    int toggleCount = 0;
+    bool toggledVisible = true;
+    QList<osg::Node*> toggledAncestors;
+    QObject::connect(&dock, &SceneTreeDock::nodeVisibilityToggled,
+                     [&](osg::Node* /*node*/, bool visible,
+                         const QList<osg::Node*>& ancestors) {
+        toggledVisible = visible;
+        toggledAncestors = ancestors;
+        ++toggleCount;
+    });
+
+    {
+        std::unique_ptr<QMenu> menu(
+            dock.createContextMenu(findSceneTreeRow(view->model(), group.get())));
+        QVERIFY2(menu != nullptr, "右键菜单构建失败");
+        QCOMPARE(menu->actions().size(), 2);
+        QCOMPARE(menu->actions().at(0)->text(), SceneTreeDock::tr("Hide Node"));
+        QCOMPARE(menu->actions().at(1)->text(), SceneTreeDock::tr("Expand"));
+        QVERIFY2(menu->actions().at(1)->isEnabled(), "分组节点的展开项应可用");
+
+        // 展开项触发即展开（纯 view 操作，不产生撤销记录）
+        menu->actions().at(1)->trigger();
+        QVERIFY2(view->isExpanded(findSceneTreeRow(view->model(), group.get())),
+                 "右键菜单的展开项未生效");
+        QCOMPARE(toggleCount, 0);
+
+        // 隐藏项只发请求，不直接改 NodeMask
+        menu->actions().at(0)->trigger();
+        QCOMPARE(toggleCount, 1);
+        QVERIFY2(!toggledVisible, "右键菜单的隐藏项未请求隐藏");
+        QVERIFY2(group->getNodeMask() != 0, "右键菜单不应直接修改 NodeMask（需经撤销栈）");
+    }
+
+    // 展开后再建菜单，文本变为“折叠”
+    {
+        std::unique_ptr<QMenu> menu(
+            dock.createContextMenu(findSceneTreeRow(view->model(), group.get())));
+        QVERIFY(menu != nullptr);
+        QCOMPARE(menu->actions().at(1)->text(), SceneTreeDock::tr("Collapse"));
+    }
+
+    // 叶子行菜单：展开项置灰
+    {
+        std::unique_ptr<QMenu> leafMenu(
+            dock.createContextMenu(findSceneTreeRow(view->model(), cube.get())));
+        QVERIFY(leafMenu != nullptr);
+        QCOMPARE(leafMenu->actions().size(), 2);
+        QVERIFY2(!leafMenu->actions().at(1)->isEnabled(), "叶子节点的展开项应置灰");
+    }
+
+    // --- 父节点隐藏后：子节点菜单变成“显示”，触发时带上隐藏祖先 ---
+    VisibilityCommand hideGroup(group.get(), false);
+    hideGroup.redo();
+    dock.updateTree(root.get());
+    {
+        std::unique_ptr<QMenu> childMenu(
+            dock.createContextMenu(findSceneTreeRow(view->model(), cube.get())));
+        QVERIFY(childMenu != nullptr);
+        QCOMPARE(childMenu->actions().at(0)->text(), SceneTreeDock::tr("Show Node"));
+
+        const int before = toggleCount;
+        childMenu->actions().at(0)->trigger();
+        QCOMPARE(toggleCount, before + 1);
+        QVERIFY2(toggledVisible, "被父级遮住的子节点右键应请求显示");
+        QCOMPARE(toggledAncestors.size(), 1);
+        QCOMPARE(toggledAncestors.first(), static_cast<osg::Node*>(group.get()));
+    }
+    hideGroup.undo();
+    dock.updateTree(root.get());
 }
 
 // A6：变换等比缩放/重置，以及场景页的光照与背景控制是否接线到渲染控件。

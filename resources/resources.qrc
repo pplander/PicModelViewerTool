@@ -52,6 +52,10 @@
         <file alias="icons/file.svg">icons/file.svg</file>
         <file alias="icons/delete-node.svg">icons/delete-node.svg</file>
         <file alias="icons/hide-node.svg">icons/hide-node.svg</file>
+        <file alias="icons/eye.svg">icons/eye.svg</file>
+        <file alias="icons/eye-muted.svg">icons/eye-muted.svg</file>
+        <file alias="icons/expand.svg">icons/expand.svg</file>
+        <file alias="icons/collapse.svg">icons/collapse.svg</file>
         <file alias="icons/duplicate-node.svg">icons/duplicate-node.svg</file>
         <file alias="icons/fit-view.svg">icons/fit-view.svg</file>
         <file alias="icons/view-cube.svg">icons/view-cube.svg</file>

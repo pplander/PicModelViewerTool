@@ -1148,12 +1148,17 @@
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="392"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="340"/>
+        <source>Show Node</source>
+        <translation>Show Node</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindowNav.cpp" line="430"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="392"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="430"/>
         <source>Cannot delete the root node.</source>
         <translation>Cannot delete the root node.</translation>
     </message>
@@ -1394,7 +1399,7 @@
         <translation>Theme: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="563"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="601"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
@@ -3918,27 +3923,57 @@ Triangles: %2</translation>
 <context>
     <name>SceneTreeDock</name>
     <message>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="21"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="148"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="66"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="216"/>
         <source>Scene Tree</source>
         <translation>Scene Tree</translation>
     </message>
     <message>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="30"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="79"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="75"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="141"/>
         <source>Node</source>
         <translation>Node</translation>
     </message>
     <message>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="30"/>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="80"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="75"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="142"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../src/ui/SceneTreeDock.cpp" line="215"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="284"/>
         <source>(unnamed)</source>
         <translation>(unnamed)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="324"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="510"/>
+        <source>Hide Node</source>
+        <translation>Hide Node</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="328"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="510"/>
+        <source>Show Node</source>
+        <translation>Show Node</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="333"/>
+        <source>Hidden by a parent node (click to show it)</source>
+        <translation>Hidden by a parent node (click to show it)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="350"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="435"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="518"/>
+        <source>Expand</source>
+        <translation>Expand</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="435"/>
+        <location filename="../src/ui/SceneTreeDock.cpp" line="517"/>
+        <source>Collapse</source>
+        <translation>Collapse</translation>
     </message>
 </context>
 <context>

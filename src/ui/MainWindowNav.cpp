@@ -305,6 +305,44 @@ void MainWindow::setupConnections()
         }
     });
 
+    // Scene tree eye button -> 可见性切换同样进撤销栈；提交后 indexChanged
+    // 会重建场景树并刷新小眼睛图标，并 requestRender 让画面立即变化。
+    // 点被父级遮住的子节点时 ancestorsToShow 非空：先把隐藏的祖先打开，
+    // 再显示节点本身，整组打包成一个撤销宏（一次 Ctrl+Z 全部回退）。
+    connect(m_sceneTreeDock, &SceneTreeDock::nodeVisibilityToggled, this,
+            [this](osg::Node* node, bool visible, const QList<osg::Node*>& ancestorsToShow) {
+        if (!node) return;
+
+        if (!visible)
+        {
+            m_undoStack->push(new VisibilityCommand(node, false));
+            return;
+        }
+
+        // 收集真正需要打开的节点（先祖先后自身）；已经可见的跳过，
+        // 否则会压入无效果的空命令 / 空宏，砸撤销历史
+        QList<osg::Node*> toShow;
+        for (osg::Node* ancestor : ancestorsToShow)
+        {
+            if (ancestor && ancestor->getNodeMask() == 0)
+                toShow.append(ancestor);
+        }
+        if (node->getNodeMask() == 0)
+            toShow.append(node);
+        if (toShow.isEmpty()) return;
+
+        if (toShow.size() == 1)
+        {
+            m_undoStack->push(new VisibilityCommand(toShow.first(), true));
+            return;
+        }
+
+        m_undoStack->beginMacro(tr("Show Node"));
+        for (osg::Node* target : toShow)
+            m_undoStack->push(new VisibilityCommand(target, true));
+        m_undoStack->endMacro();
+    });
+
     // OSG 3D pick -> sync with tree & info & editor
     connect(m_osgWidget, &OSGWidget::nodeClicked, this, [this](osg::Node* node) {
         if (node)
