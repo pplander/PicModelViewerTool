@@ -162,10 +162,14 @@ void NodeEditorFeatureTest::nodeEditorMeshOps()
         applyBtn->click();
         QVERIFY2(stack.index() > indexBefore, "简化操作未写入撤销历史");
 
+        // 12 面立方体没有能安全折叠的边（旧实现会把它塌成 5 个顶点 / 6 个面，
+        // 表现为“面都是乱的”），简化必须保形而不是硬减面。
         const unsigned trianglesAfter = countTriangles(dock.getCurrentNode());
-        QVERIFY2(trianglesAfter < trianglesBefore, qPrintable(
-            QStringLiteral("简化后三角形数 %1 未减少（简化前 %2）")
+        QVERIFY2(trianglesAfter <= trianglesBefore, qPrintable(
+            QStringLiteral("简化后三角形数 %1 超过简化前 %2")
                 .arg(trianglesAfter).arg(trianglesBefore)));
+        QVERIFY2(trianglesAfter >= 10u, qPrintable(
+            QStringLiteral("立方体被塌陷：三角形数 %1").arg(trianglesAfter)));
 
         stack.undo();
         QVERIFY(countTriangles(dock.getCurrentNode()) >= trianglesBefore);

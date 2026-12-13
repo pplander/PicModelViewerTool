@@ -1,6 +1,7 @@
 #include "ui/editor/MeshPage.h"
 #include "ui/editor/NodeEditorContext.h"
 #include "render/OSGWidget.h"
+#include "render/MeshSimplify.h"
 #include "commands/EditCommand.h"
 
 #include <QCoreApplication>
@@ -39,14 +40,11 @@
 #include <osg/ShadeModel>
 #include <osg/LineWidth>
 #include <osg/PolygonOffset>
-#include <osgUtil/Simplifier>
 #include <osgUtil/SmoothingVisitor>
 #include <osg/NodeVisitor>
 #include <osg/PrimitiveSet>
 #include <osg/ComputeBoundsVisitor>
 #include <cmath>
-#include <map>
-#include <tuple>
 #include <memory>
 
 // ============================================================================
@@ -101,108 +99,6 @@ QProgressDialog* showMeshProgress(QWidget* parent, const QString& label, int max
     progress->setAutoReset(true);
     progress->setValue(0);
     return progress;
-}
-} // namespace
-
-namespace {
-struct WeldResult { bool welded = false; std::size_t before = 0; std::size_t after = 0; };
-// Weld coincident vertices into a shared-index mesh so that SmoothingVisitor
-// can actually average normals across faces meeting at the same position.
-// Without this step, geometry with unshared vertices (each triangle owning 3
-// independent vertices) yields face normals regardless of the crease angle.
-// Lossy across UV/Color seams: only the first occurrence's attributes are kept.
-WeldResult weldGeometryVertices(osg::Geometry& geom, double epsilon = 1e-5)
-{
-    WeldResult r;
-    auto* posArr = dynamic_cast<osg::Vec3Array*>(geom.getVertexArray());
-    if (!posArr || posArr->empty()) return r;
-    r.before = posArr->size();
-
-    auto* tcArr  = dynamic_cast<osg::Vec2Array*>(geom.getTexCoordArray(0));
-    auto* colArr = dynamic_cast<osg::Vec4Array*>(geom.getColorArray());
-    const bool keepTC  = tcArr  && tcArr->size()  == posArr->size();
-    const bool keepCol = colArr && colArr->size() == posArr->size()
-        && geom.getColorBinding() == osg::Geometry::BIND_PER_VERTEX;
-
-    const double inv = 1.0 / epsilon;
-    auto quant = [inv](float x) -> long long {
-        return static_cast<long long>(std::llround(double(x) * inv));
-    };
-
-    std::map<std::tuple<long long, long long, long long>, unsigned> indexMap;
-    osg::ref_ptr<osg::Vec3Array> newPos = new osg::Vec3Array;
-    osg::ref_ptr<osg::Vec2Array> newTC;
-    osg::ref_ptr<osg::Vec4Array> newCol;
-    if (keepTC)  newTC  = new osg::Vec2Array;
-    if (keepCol) newCol = new osg::Vec4Array;
-    std::vector<unsigned> remap(posArr->size(), 0u);
-
-    for (unsigned i = 0; i < posArr->size(); ++i) {
-        const osg::Vec3& v = (*posArr)[i];
-        auto key = std::make_tuple(quant(v.x()), quant(v.y()), quant(v.z()));
-        auto it = indexMap.find(key);
-        if (it != indexMap.end()) {
-            remap[i] = it->second;
-        } else {
-            unsigned newIdx = static_cast<unsigned>(newPos->size());
-            newPos->push_back(v);
-            if (newTC)  newTC ->push_back((*tcArr)[i]);
-            if (newCol) newCol->push_back((*colArr)[i]);
-            indexMap[key] = newIdx;
-            remap[i] = newIdx;
-        }
-    }
-
-    // No reduction -> already shared; still rebuild a unified GL_TRIANGLES
-    // index buffer so SmoothingVisitor sees a consistent indexed mesh.
-    r.after = newPos->size();
-    if (newPos->size() == posArr->size()) {
-        r.welded = false;
-    } else {
-        r.welded = true;
-    }
-
-    // Rebuild a single GL_TRIANGLES index buffer from all primitive sets.
-    osg::ref_ptr<osg::DrawElementsUInt> idx = new osg::DrawElementsUInt(GL_TRIANGLES);
-    for (unsigned p = 0; p < geom.getNumPrimitiveSets(); ++p) {
-        osg::PrimitiveSet* ps = geom.getPrimitiveSet(p);
-        if (!ps) continue;
-        const GLenum mode = ps->getMode();
-        const unsigned n  = ps->getNumIndices();
-        if (mode == GL_TRIANGLES) {
-            for (unsigned i = 0; i + 2 < n; i += 3) {
-                idx->push_back(remap[ps->index(i)]);
-                idx->push_back(remap[ps->index(i + 1)]);
-                idx->push_back(remap[ps->index(i + 2)]);
-            }
-        } else if (mode == GL_TRIANGLE_STRIP) {
-            for (unsigned i = 0; i + 2 < n; ++i) {
-                unsigned a = ps->index(i), b = ps->index(i + 1), c = ps->index(i + 2);
-                if (i & 1u) std::swap(b, c);
-                idx->push_back(remap[a]);
-                idx->push_back(remap[b]);
-                idx->push_back(remap[c]);
-            }
-        } else if (mode == GL_TRIANGLE_FAN) {
-            if (n >= 3) {
-                unsigned a = ps->index(0);
-                for (unsigned i = 1; i + 1 < n; ++i) {
-                    idx->push_back(remap[a]);
-                    idx->push_back(remap[ps->index(i)]);
-                    idx->push_back(remap[ps->index(i + 1)]);
-                }
-            }
-        }
-        // Other modes (lines/points) are dropped here.
-    }
-
-    geom.removePrimitiveSet(0, geom.getNumPrimitiveSets());
-    geom.addPrimitiveSet(idx.get());
-    geom.setVertexArray(newPos.get());
-    if (newTC)  geom.setTexCoordArray(0, newTC.get());
-    if (newCol) geom.setColorArray(newCol.get(), osg::Array::BIND_PER_VERTEX);
-    geom.setNormalArray(nullptr); // force SmoothingVisitor to rebuild
-    return r;
 }
 } // namespace
 
@@ -455,7 +351,6 @@ void MeshPage::applySimplify()
     std::vector<SimplifyCommand::GeodeSnapshot> snapshots;
     snapshots.reserve(collector.geodes.size());
 
-    osgUtil::Simplifier simplifier(ratio);
     const bool recomputeNormals = m_recomputeNormalsCheck && m_recomputeNormalsCheck->isChecked();
     const double creaseAngle = m_creaseAngleSpin
         ? osg::DegreesToRadians(m_creaseAngleSpin->value())
@@ -483,44 +378,28 @@ void MeshPage::applySimplify()
             // Deep-copy geometry then simplify the copy in place
             osg::ref_ptr<osg::Geometry> clone = dynamic_cast<osg::Geometry*>(
                 geom->clone(osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES));
-            if (clone.valid()) {
-                // 焊接重合顶点再简化：非索引网格（每个三角形独占顶点）没有
-                // 内部边，边折叠无法收敛，任意比例都简化不掉三角形。
-                if (weldGeometryVertices(*clone).welded) {
-                    // 焊接会丢弃原法线，重新生成平滑法线保证着色正常
-                    clone->setNormalArray(nullptr);
-                    osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
-                    tmp->addDrawable(clone.get());
-                    osgUtil::SmoothingVisitor sv;
-                    sv.setCreaseAngle(creaseAngle);
-                    tmp->accept(sv);
-                    tmp->removeDrawables(0, tmp->getNumDrawables());
-                    clone->dirtyDisplayList();
-                    clone->dirtyBound();
-                }
-                clone->accept(simplifier);
-                if (recomputeNormals) {
-                    // Weld coincident vertices first so SmoothingVisitor can
-                    // actually average normals across shared faces (otherwise
-                    // unshared vertices yield face normals regardless of
-                    // crease angle). Then rebuild per-vertex normals with the
-                    // configured crease angle and invalidate GL caches.
-                    weldGeometryVertices(*clone);
-                    clone->setNormalArray(nullptr);
-                    osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
-                    tmp->addDrawable(clone.get());
-                    osgUtil::SmoothingVisitor sv;
-                    sv.setCreaseAngle(creaseAngle);
-                    tmp->accept(sv);
-                    tmp->removeDrawables(0, tmp->getNumDrawables());
-                    clone->dirtyDisplayList();
-                    clone->dirtyBound();
-                }
-                snap.simplified.push_back(clone.get());
-                ++simplifiedCount;
-            } else {
+            if (!clone.valid()) {
                 snap.simplified.push_back(d);
+                continue;
             }
+
+            // 焊接 + 简化 + 法线重建统一交给 MeshSimplify：
+            // 1) 焊接会同步压缩所有每顶点属性数组（法线/各 UV 通道/颜色），
+            //    旧实现只改 unit-0，属性数组长度错位会直接毁掉贴图与颜色；
+            // 2) Simplifier 带上 maximumError，避免小网格被一路塌成几个点；
+            // 3) 简化后触发塌陷保护则回滚，这里保留原始 drawable。
+            MeshSimplify::SimplifyOptions options;
+            options.ratio = ratio;
+            options.creaseAngleRadians = creaseAngle;
+            options.rebuildNormals = recomputeNormals;
+            const MeshSimplify::SimplifyOutcome outcome =
+                MeshSimplify::simplifyGeometry(*clone, options);
+            if (!outcome.applied) {
+                snap.simplified.push_back(d);
+                continue;
+            }
+            snap.simplified.push_back(clone.get());
+            ++simplifiedCount;
         }
         if (!snap.originals.empty()) snapshots.push_back(std::move(snap));
     }
@@ -577,21 +456,16 @@ void MeshPage::recomputeNormals()
             osg::ref_ptr<osg::Geometry> clone = dynamic_cast<osg::Geometry*>(
                 geom->clone(osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES));
             if (clone.valid()) {
-                // Weld coincident vertices first to allow real per-vertex
-                // smoothing across shared faces, then rebuild normals.
-                WeldResult wr = weldGeometryVertices(*clone);
+                // 先焊接重合顶点，SmoothingVisitor 才能跨面平均法线
+                const MeshSimplify::WeldResult wr = MeshSimplify::weldGeometryVertices(*clone);
+                if (!wr.supported) {
+                    snap.simplified.push_back(d);
+                    continue;
+                }
                 if (wr.welded) ++weldedCount;
                 totalBefore += wr.before;
-                totalAfter  += (wr.welded ? wr.after : wr.before);
-                clone->setNormalArray(nullptr);
-                osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
-                tmp->addDrawable(clone.get());
-                osgUtil::SmoothingVisitor sv;
-                sv.setCreaseAngle(creaseAngle);
-                tmp->accept(sv);
-                tmp->removeDrawables(0, tmp->getNumDrawables());
-                clone->dirtyDisplayList();
-                clone->dirtyBound();
+                totalAfter  += wr.after;
+                MeshSimplify::rebuildNormals(*clone, creaseAngle);
                 snap.simplified.push_back(clone.get());
                 ++processed;
             } else {
@@ -847,21 +721,18 @@ void MeshPage::mergeVertices()
                 continue;
             }
 
-            const WeldResult wr = weldGeometryVertices(*clone);
+            const MeshSimplify::WeldResult wr = MeshSimplify::weldGeometryVertices(*clone);
+            if (!wr.supported)
+            {
+                snap.simplified.push_back(d);
+                continue;
+            }
             totalBefore += wr.before;
             totalAfter  += wr.after;
             if (wr.welded)
             {
-                // 焊接会丢弃原法线，重新生成平滑法线保证着色正常
-                clone->setNormalArray(nullptr);
-                osg::ref_ptr<osg::Geode> tmp = new osg::Geode;
-                tmp->addDrawable(clone.get());
-                osgUtil::SmoothingVisitor sv;
-                sv.setCreaseAngle(creaseAngle);
-                tmp->accept(sv);
-                tmp->removeDrawables(0, tmp->getNumDrawables());
-                clone->dirtyDisplayList();
-                clone->dirtyBound();
+                // 焊接后一个重合点上的法线不再唯一，按折痕角重建
+                MeshSimplify::rebuildNormals(*clone, creaseAngle);
                 ++weldedGeom;
             }
             snap.simplified.push_back(clone.get());

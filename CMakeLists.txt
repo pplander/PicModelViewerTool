@@ -182,6 +182,7 @@ set(CORE_HEADERS
 # 渲染层：OSG 视口与前后处理，仅依赖 Qt + OSG，不依赖 core/loader
 set(RENDER_SOURCES
     src/render/HighlightBuilder.cpp
+    src/render/MeshSimplify.cpp
     src/render/OSGWidget.cpp
     src/render/PickService.cpp
     src/render/PostProcessManager.cpp
@@ -191,6 +192,7 @@ set(RENDER_SOURCES
 set(RENDER_HEADERS
     src/render/HighlightBuilder.h
     src/render/MeasureMath.h
+    src/render/MeshSimplify.h
     src/render/OSGWidget.h
     src/render/PickService.h
     src/render/PostProcessManager.h

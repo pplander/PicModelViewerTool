@@ -99,3 +99,12 @@ set_tests_properties(${_mv_feature_test_names} PROPERTIES
     ENVIRONMENT "${_mv_test_env_gui}"
     ENVIRONMENT_MODIFICATION "${_mv_path_mods}"
 )
+
+# 网格焊接/简化：纯几何操作，直接覆盖 modelviewer_render 中的 MeshSimplify
+qt_add_executable(tst_meshops tst_meshops.cpp)
+target_link_libraries(tst_meshops PRIVATE modelviewer_render Qt6::Test)
+add_test(NAME MeshOps COMMAND tst_meshops)
+set_tests_properties(MeshOps PROPERTIES
+    ENVIRONMENT "${_mv_test_env}"
+    ENVIRONMENT_MODIFICATION "${_mv_path_mods}"
+)

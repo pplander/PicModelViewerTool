@@ -860,7 +860,7 @@
         <source>Section</source>
         <translation>剖切</translation>
     </message>
-                                        <message>
+    <message>
         <location filename="../src/ui/MainWindowMenu.cpp" line="311"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="50"/>
         <source>Panels</source>
@@ -2526,206 +2526,206 @@
         <translation type="vanished">颜色：</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="262"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="158"/>
         <source>Mesh Statistics</source>
         <translation>网格统计</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="264"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="392"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="160"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="288"/>
         <source>No node selected</source>
         <translation>未选中节点</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="270"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="442"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="450"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="529"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="166"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="338"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="346"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="408"/>
         <source>Simplify</source>
         <translation>简化</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="288"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="184"/>
         <source>Target Ratio</source>
         <translation>目标比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="291"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="423"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="187"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="319"/>
         <source>Target: -</source>
         <translation>目标：-</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="325"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="221"/>
         <source>Crease Angle</source>
         <translation>折痕角</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="336"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="232"/>
         <source>Alignment &amp; Cleanup</source>
         <translation>对齐与清理</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="338"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="234"/>
         <source>Alignment moves the selected subtree; cleanup rebuilds its geometry.</source>
         <translation>对齐会移动所选子树，清理会重建其几何体。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="343"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="239"/>
         <source>Center at Origin</source>
         <translation>居中到原点</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="347"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="243"/>
         <source>Drop to Ground (Z = 0)</source>
         <translation>落地到地面 (Z = 0)</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="351"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="725"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="792"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="796"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="247"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="599"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="666"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="670"/>
         <source>Flip Normals</source>
         <translation>翻转法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="355"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="879"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="251"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="750"/>
         <source>Merge Coincident Vertices</source>
         <translation>合并重合顶点</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="431"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="327"/>
         <source>Target: ~%1 vertices, ~%2 triangles (%3%)</source>
         <translation>目标：约 %1 顶点，约 %2 三角面（%3%）</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="442"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="338"/>
         <source>Ratio is 100%, nothing to simplify.</source>
         <translation>比例为 100%，无需简化。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="467"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="362"/>
         <source>Simplifying geometry...</source>
         <translation>正在简化几何体…</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="562"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="441"/>
         <source>Recomputing normals...</source>
         <translation>正在重建法线…</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="614"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="488"/>
         <source>Processed %1 geometry, welded %2 (vertices: %3 → %4).</source>
         <translation>已处理 %1 个几何体，焊接顶点 %2 个（顶点数：%3 → %4）。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="641"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="649"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="661"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="515"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="523"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="535"/>
         <source>Alignment</source>
         <translation>对齐</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="642"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="516"/>
         <source>The scene root node cannot be moved. Select a child node instead.</source>
         <translation>场景根节点不能移动，请改选其子节点。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="662"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="536"/>
         <source>The selected subtree is already aligned.</source>
         <translation>所选子树已经处于对齐状态。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="676"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="550"/>
         <source>Center Model</source>
         <translation>居中模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="676"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="550"/>
         <source>Drop to Ground</source>
         <translation>落地到地面</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="737"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="611"/>
         <source>Flipping normals...</source>
         <translation>正在翻转法线…</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="810"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="874"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="883"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="684"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="745"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="754"/>
         <source>Merge Vertices</source>
         <translation>合并顶点</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="824"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="698"/>
         <source>Merging vertices...</source>
         <translation>正在合并顶点…</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="875"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="746"/>
         <source>No coincident vertices were found.</source>
         <translation>未发现重合顶点。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="884"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="755"/>
         <source>Merged %1 geometry (vertices: %2 → %3).</source>
         <translation>已合并 %1 个几何体（顶点：%2 → %3）。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="296"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="192"/>
         <source>Recompute smooth normals after simplify</source>
         <translation>简化后重新计算平滑法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="300"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="196"/>
         <source>Apply Simplify</source>
         <translation>应用简化</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="307"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="203"/>
         <source>Normals</source>
         <translation>法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="309"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="205"/>
         <source>Recompute smooth per-vertex normals to fix shading artifacts.</source>
         <translation>重新计算逐顶点的平滑法线，用于修复渲染异常。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="330"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="547"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="605"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="609"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="613"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="226"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="426"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="479"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="483"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="487"/>
         <source>Recompute Normals</source>
         <translation>重算法线</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="407"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="303"/>
         <source>Vertices: %1
 Triangles: %2</source>
         <translation>顶点数：%1
 三角面数：%2</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="450"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="547"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="650"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="725"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="810"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="346"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="426"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="524"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="599"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="684"/>
         <source>Selected node contains no geometry.</source>
         <translation>所选节点不包含几何体。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="529"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="408"/>
         <source>No geometry available to simplify.</source>
         <translation>没有可简化的几何体。</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="605"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="792"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="479"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="666"/>
         <source>No geometry available to process.</source>
         <translation>没有可处理的几何体。</translation>
     </message>
