@@ -424,7 +424,10 @@ SimplifyOutcome simplifyGeometry(osg::Geometry& geom, const SimplifyOptions& opt
     outcome.verticesAfter = geom.getVertexArray()->getNumElements();
     outcome.trianglesAfter = countTriangles(geom);
 
-    if (options.rebuildNormals) rebuildNormals(geom, options.creaseAngleRadians);
+    // 焊接按位置合并顶点，重合点上原本不同的法线只能保留一条，
+    // 即使用户关掉“重建法线”，这里也必须重建，否则阴影会成片发脏。
+    if (options.rebuildNormals || weld.welded)
+        rebuildNormals(geom, options.creaseAngleRadians);
 
     // 塌陷保护：面全没 / 顶点不足以围成体 / 整体尺寸明显缩小都判定失败，
     // 由调用方保留原 drawable，避免把模型显示成"一坨乱面"。

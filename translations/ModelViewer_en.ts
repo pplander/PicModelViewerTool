@@ -2524,15 +2524,15 @@
     </message>
     <message>
         <location filename="../src/ui/editor/MeshPage.cpp" line="160"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="288"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="290"/>
         <source>No node selected</source>
         <translation>No node selected</translation>
     </message>
     <message>
         <location filename="../src/ui/editor/MeshPage.cpp" line="166"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="338"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="346"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="408"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="340"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="348"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="410"/>
         <source>Simplify</source>
         <translation>Simplify</translation>
     </message>
@@ -2543,125 +2543,125 @@
     </message>
     <message>
         <location filename="../src/ui/editor/MeshPage.cpp" line="187"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="319"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="321"/>
         <source>Target: -</source>
         <translation>Target: -</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="221"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="223"/>
         <source>Crease Angle</source>
         <translation>Crease Angle</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="232"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="234"/>
         <source>Alignment &amp; Cleanup</source>
         <translation>Alignment &amp; Cleanup</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="234"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="236"/>
         <source>Alignment moves the selected subtree; cleanup rebuilds its geometry.</source>
         <translation>Alignment moves the selected subtree; cleanup rebuilds its geometry.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="239"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="241"/>
         <source>Center at Origin</source>
         <translation>Center at Origin</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="243"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="245"/>
         <source>Drop to Ground (Z = 0)</source>
         <translation>Drop to Ground (Z = 0)</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="247"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="602"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="669"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="673"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="249"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="604"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="671"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="675"/>
         <source>Flip Normals</source>
         <translation>Flip Normals</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="251"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="754"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="253"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="756"/>
         <source>Merge Coincident Vertices</source>
         <translation>Merge Coincident Vertices</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="327"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="329"/>
         <source>Target: ~%1 vertices, ~%2 triangles (%3%)</source>
         <translation>Target: ~%1 vertices, ~%2 triangles (%3%)</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="338"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="340"/>
         <source>Ratio is 100%, nothing to simplify.</source>
         <translation>Ratio is 100%, nothing to simplify.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="362"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="364"/>
         <source>Simplifying geometry...</source>
         <translation>Simplifying geometry...</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="443"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="445"/>
         <source>Recomputing normals...</source>
         <translation>Recomputing normals...</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="491"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="493"/>
         <source>Processed %1 geometry, welded %2 (vertices: %3 → %4).</source>
         <translation>Processed %1 geometry, welded %2 (vertices: %3 → %4).</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="518"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="526"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="538"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="520"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="528"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="540"/>
         <source>Alignment</source>
         <translation>Alignment</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="519"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="521"/>
         <source>The scene root node cannot be moved. Select a child node instead.</source>
         <translation>The scene root node cannot be moved. Select a child node instead.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="539"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="541"/>
         <source>The selected subtree is already aligned.</source>
         <translation>The selected subtree is already aligned.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="553"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="555"/>
         <source>Center Model</source>
         <translation>Center Model</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="553"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="555"/>
         <source>Drop to Ground</source>
         <translation>Drop to Ground</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="614"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="616"/>
         <source>Flipping normals...</source>
         <translation>Flipping normals...</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="688"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="749"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="759"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="690"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="751"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="761"/>
         <source>Merge Vertices</source>
         <translation>Merge Vertices</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="702"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="704"/>
         <source>Merging vertices...</source>
         <translation>Merging vertices...</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="750"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="752"/>
         <source>No coincident vertices were found.</source>
         <translation>No coincident vertices were found.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="760"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="762"/>
         <source>Merged %1 geometry (vertices: %2 → %3).</source>
         <translation>Merged %1 geometry (vertices: %2 → %3).</translation>
     </message>
@@ -2686,38 +2686,38 @@
         <translation>Recompute smooth per-vertex normals to fix shading artifacts.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="226"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="428"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="481"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="485"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="490"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="228"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="430"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="483"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="487"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="492"/>
         <source>Recompute Normals</source>
         <translation>Recompute Normals</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="303"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="305"/>
         <source>Vertices: %1
 Triangles: %2</source>
         <translation>Vertices: %1
 Triangles: %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="346"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="428"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="527"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="602"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="688"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="348"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="430"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="529"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="604"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="690"/>
         <source>Selected node contains no geometry.</source>
         <translation>Selected node contains no geometry.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="408"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="410"/>
         <source>No geometry available to simplify.</source>
         <translation>No geometry available to simplify.</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="481"/>
-        <location filename="../src/ui/editor/MeshPage.cpp" line="669"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="483"/>
+        <location filename="../src/ui/editor/MeshPage.cpp" line="671"/>
         <source>No geometry available to process.</source>
         <translation>No geometry available to process.</translation>
     </message>

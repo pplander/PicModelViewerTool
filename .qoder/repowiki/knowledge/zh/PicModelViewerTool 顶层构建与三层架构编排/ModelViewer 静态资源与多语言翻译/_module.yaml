@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: assets
+title: ModelViewer 静态资源与多语言翻译
+scope:
+    - resources/
+    - translations/
+source_files: []
+depends_on: []
+related_to:
+    - path: tests

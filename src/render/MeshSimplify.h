@@ -29,7 +29,9 @@ WeldResult weldGeometryVertices(osg::Geometry& geom, double epsilon = 0.0);
 struct SimplifyOptions
 {
     float ratio = 1.0f;                                  // 目标三角形比例 (0, 1)
-    double creaseAngleRadians = 3.14159265358979323846;  // 重建法线时的折痕角
+    // 重建法线时的折痕角。取 PI 等于全平滑：同位置但分属不同面的顶点会被
+    // 合成一条平均法线，90° 硬边被抹平、阴影成片发脏，因此默认 60°。
+    double creaseAngleRadians = 1.0471975511965976;      // 60°
     bool rebuildNormals = true;                          // 是否按折痕角重建法线
     // 边折叠允许的最大点误差（相对包围盒对角线）。osgUtil::Simplifier 默认
     // 为 FLT_MAX，没有形状保护，小网格（立方体）会被直接塌成几个点。

@@ -637,7 +637,8 @@ void NodeEditorFeatureTest::nodeEditorSceneTreeStateRestore()
     QCOMPARE(tree->model()->rowCount(), 0);
 }
 
-// B3：法线重建折痕角阈值 —— 180° 全平滑，0° 保留硬边（顶点数更多）。
+// B3：法线重建折痕角阈值 —— 180° 全平滑，0° 保留硬边（顶点数更多），
+// 默认 60°（90° 硬边保留，不会把机械件阴影抹成一片）。
 void NodeEditorFeatureTest::nodeEditorCreaseAngle()
 {
     QUndoStack stack;
@@ -655,11 +656,12 @@ void NodeEditorFeatureTest::nodeEditorCreaseAngle()
     QVERIFY(creaseSpin && normalsBtn);
     QCOMPARE(creaseSpin->minimum(), 0.0);
     QCOMPARE(creaseSpin->maximum(), 180.0);
-    QCOMPARE(creaseSpin->value(), 180.0);
+    QCOMPARE(creaseSpin->value(), 60.0);
 
-    // 180°（默认）：焊接重合顶点后全平滑
+    // 180°：焊接重合顶点后全平滑
     unsigned smoothVerts = 0;
     {
+        creaseSpin->setValue(180.0);
         const int indexBefore = stack.index();
         normalsBtn->click();
         QVERIFY(stack.index() > indexBefore);

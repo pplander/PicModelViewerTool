@@ -10,8 +10,10 @@
 
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -285,6 +287,51 @@ double triangleAreaSum(const osg::Geometry& geom)
     return sum;
 }
 
+// 每个顶点法线与它任一个邻接面法线的夹角，取这些“最小偏差”中的最大值。
+// 折痕角 C 重建后该值应 <= C/2；若把 90° 硬边合成一条平均法线，
+// 得到的是 45° 偏差的大于 C/2 的值——这就是“阴影成片发脏”。
+double worstNormalToFaceAngle(const osg::Geometry& geom)
+{
+    const auto* vertices = dynamic_cast<const osg::Vec3Array*>(geom.getVertexArray());
+    const auto* normals = dynamic_cast<const osg::Vec3Array*>(geom.getNormalArray());
+    if (!vertices || !normals || vertices->empty() || normals->empty()) return -1.0;
+
+    const unsigned n = vertices->size();
+    std::vector<std::vector<osg::Vec3>> faces(n);
+    for (unsigned p = 0; p < geom.getNumPrimitiveSets(); ++p)
+    {
+        const osg::PrimitiveSet* ps = geom.getPrimitiveSet(p);
+        if (!ps || ps->getMode() != osg::PrimitiveSet::TRIANGLES) continue;
+        for (unsigned i = 0; i + 2 < ps->getNumIndices(); i += 3)
+        {
+            const unsigned ia = ps->index(i), ib = ps->index(i + 1), ic = ps->index(i + 2);
+            if (ia >= n || ib >= n || ic >= n) continue;
+            osg::Vec3 fn = ((*vertices)[ib] - (*vertices)[ia]) ^ ((*vertices)[ic] - (*vertices)[ia]);
+            if (fn.length2() < 1e-20f) continue;
+            fn.normalize();
+            faces[ia].push_back(fn);
+            faces[ib].push_back(fn);
+            faces[ic].push_back(fn);
+        }
+    }
+
+    double worst = 0.0;
+    for (unsigned i = 0; i < n && i < normals->size(); ++i)
+    {
+        const osg::Vec3& vn = (*normals)[i];
+        if (vn.length2() < 1e-12f || faces[i].empty()) continue;
+        double best = 180.0;
+        for (const osg::Vec3& fn : faces[i])
+        {
+            double c = double(vn * fn) / (double(vn.length()) * double(fn.length()));
+            c = std::max(-1.0, std::min(1.0, c));
+            best = std::min(best, std::acos(c) * 180.0 / kPi);
+        }
+        worst = std::max(worst, best);
+    }
+    return worst;
+}
+
 } // namespace
 
 class MeshOpsTest : public QObject
@@ -297,6 +344,7 @@ private slots:
     void cubeSimplifyKeepsShape();
     void sphereSimplifyReachesTarget();
     void rebuildNormalsRespectsCreaseAngle();
+    void weldThenRebuildKeepsHardEdgeNormals();
     // DrawArrayLengths 的每段是独立 strip，不能跨段连成一条
     void drawArrayLengthsStripsStaySeparate();
 };
@@ -431,6 +479,43 @@ void MeshOpsTest::rebuildNormalsRespectsCreaseAngle()
     MeshSimplify::rebuildNormals(*creased, 30.0 * kPi / 180.0);
     QVERIFY2(vertexCount(*creased) > 8u,
              qPrintable(QStringLiteral("V=%1").arg(vertexCount(*creased))));
+}
+
+// 用户反馈：2CylinderEngine.glb 简化后阴影不光滑。根因是按位置焊接把
+// 硬边处重合的顶点合成一个，再按 180° 全平滑平均，得到一条 45° 的错位法线。
+// 这里固定住两条不变式：焊接后重建必须按折痕角把硬边重新拆开；
+// 简化后无论是否勾选“重建法线”，都不能留下合并点上错位的旧法线。
+void MeshOpsTest::weldThenRebuildKeepsHardEdgeNormals()
+{
+    const double crease = 60.0;
+
+    // 立方体每个面独占 4 个顶点（全硬边），焊接 24 -> 8 后必须拆回逐面法线
+    osg::ref_ptr<osg::Geometry> rebuilt = makeCube();
+    QVERIFY(MeshSimplify::weldGeometryVertices(*rebuilt).welded);
+    QCOMPARE(vertexCount(*rebuilt), 8u);
+    MeshSimplify::rebuildNormals(*rebuilt, crease * kPi / 180.0);
+    QVERIFY2(worstNormalToFaceAngle(*rebuilt) <= crease / 2.0 + 0.5,
+             qPrintable(QStringLiteral("rebuilt worst=%1deg V=%2")
+                            .arg(worstNormalToFaceAngle(*rebuilt), 0, 'f', 2)
+                            .arg(vertexCount(*rebuilt))));
+
+    // 简化：默认选项按折痕角重建
+    osg::ref_ptr<osg::Geometry> simplified = makeCube();
+    MeshSimplify::SimplifyOptions options;
+    options.ratio = 0.5f;
+    QVERIFY(MeshSimplify::simplifyGeometry(*simplified, options).supported);
+    QVERIFY2(worstNormalToFaceAngle(*simplified) <= crease / 2.0 + 5.0,
+             qPrintable(QStringLiteral("simplified worst=%1deg V=%2")
+                            .arg(worstNormalToFaceAngle(*simplified), 0, 'f', 2)
+                            .arg(vertexCount(*simplified))));
+
+    // 即使关掉“重建法线”，焊接过的网格也必须重建
+    osg::ref_ptr<osg::Geometry> kept = makeCube();
+    options.rebuildNormals = false;
+    QVERIFY(MeshSimplify::simplifyGeometry(*kept, options).supported);
+    QVERIFY2(worstNormalToFaceAngle(*kept) <= crease / 2.0 + 5.0,
+             qPrintable(QStringLiteral("kept worst=%1deg")
+                            .arg(worstNormalToFaceAngle(*kept), 0, 'f', 2)));
 }
 
 // 复现真实模型缺陷：cube_mapped_torus.osgt 的三角形存放在一个

@@ -209,13 +209,15 @@ MeshPage::MeshPage(NodeEditorContext* ctx, QWidget* parent)
 
     // 法线重建的折痕角阈值：相邻面夹角超过该角度时保留硬边，
     // 小于时平滑共享（替代固定 PI 的全平滑行为，0° 不产生共享边）
+    // 宽 180° 会把硬边顶点合成一条平均法线，机械件阴影会成片发脏，
+    // 默认 60°：90° 硬边保留，圆柱等光滑面仍平滑。
     auto* creaseRow = new QHBoxLayout;
     m_creaseAngleSpin = new QDoubleSpinBox;
     m_creaseAngleSpin->setObjectName(QStringLiteral("spinCreaseAngle"));
     m_creaseAngleSpin->setRange(0.0, 180.0);
     m_creaseAngleSpin->setDecimals(1);
     m_creaseAngleSpin->setSingleStep(5.0);
-    m_creaseAngleSpin->setValue(180.0);
+    m_creaseAngleSpin->setValue(60.0);
     m_creaseAngleSpin->setSuffix(QStringLiteral("\u00B0"));
     m_creaseAngleSpin->setMinimumWidth(70);
     creaseRow->addWidget(new QLabel(QCoreApplication::translate("NodeEditorDock", "Crease Angle")));
@@ -354,7 +356,7 @@ void MeshPage::applySimplify()
     const bool recomputeNormals = m_recomputeNormalsCheck && m_recomputeNormalsCheck->isChecked();
     const double creaseAngle = m_creaseAngleSpin
         ? osg::DegreesToRadians(m_creaseAngleSpin->value())
-        : osg::PI;
+        : osg::DegreesToRadians(60.0);
     int simplifiedCount = 0;
 
     // 简化耗时随网格规模增长，给用户可见的进度反馈
@@ -437,7 +439,7 @@ void MeshPage::recomputeNormals()
     std::size_t totalAfter  = 0;
     const double creaseAngle = m_creaseAngleSpin
         ? osg::DegreesToRadians(m_creaseAngleSpin->value())
-        : osg::PI;
+        : osg::DegreesToRadians(60.0);
 
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
         this, QCoreApplication::translate("NodeEditorDock", "Recomputing normals..."), static_cast<int>(collector.geodes.size())));
@@ -608,7 +610,7 @@ void MeshPage::flipNormals()
     int flipped = 0;
     const double creaseAngle = m_creaseAngleSpin
         ? osg::DegreesToRadians(m_creaseAngleSpin->value())
-        : osg::PI;
+        : osg::DegreesToRadians(60.0);
 
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
         this, QCoreApplication::translate("NodeEditorDock", "Flipping normals..."), static_cast<int>(collector.geodes.size())));
@@ -696,7 +698,7 @@ void MeshPage::mergeVertices()
     std::size_t totalAfter  = 0;
     const double creaseAngle = m_creaseAngleSpin
         ? osg::DegreesToRadians(m_creaseAngleSpin->value())
-        : osg::PI;
+        : osg::DegreesToRadians(60.0);
 
     std::unique_ptr<QProgressDialog> progress(showMeshProgress(
         this, QCoreApplication::translate("NodeEditorDock", "Merging vertices..."), static_cast<int>(collector.geodes.size())));

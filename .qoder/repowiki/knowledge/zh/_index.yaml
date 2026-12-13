@@ -1,0 +1,43 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+branch: main
+nodes_managed: true
+exported_at: "2026-12-13T03:24:11Z"
+modules:
+    "":
+        dir_name: PicModelViewerTool 顶层构建与三层架构编排
+        title: PicModelViewerTool 顶层构建与三层架构编排
+        scope:
+            - README.md
+            - .gitignore
+            - .clang-format
+            - CMakeLists.txt
+            - CMakePresets.json
+        source_files: []
+        children:
+            - assets
+            - tests
+        depends_on: []
+        related_to: []
+    assets:
+        dir_name: ModelViewer 静态资源与多语言翻译
+        title: ModelViewer 静态资源与多语言翻译
+        scope:
+            - resources/
+            - translations/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: tests
+    tests:
+        dir_name: ModelViewer 测试套件（QtTest + OSG 网格_渲染用例）
+        title: ModelViewer 测试套件（QtTest + OSG 网格/渲染用例）
+        scope:
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: assets
