@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: assets
-title: ModelViewer 静态资源与多语言翻译
+title: ModelViewer 资源与翻译包
 scope:
     - resources/
     - translations/

@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: ""
-title: PicModelViewerTool 顶层构建与三层架构编排
+title: PicModelViewerTool 根构建与三层架构编排
 scope:
     - README.md
     - .gitignore

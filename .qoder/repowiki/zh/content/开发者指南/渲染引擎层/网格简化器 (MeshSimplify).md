@@ -31,7 +31,9 @@
 - **边折叠简化**：基于 OpenSceneGraph 的简化器进行三角形数量缩减，同时加入最大误差比例与包围盒尺寸保护，防止小网格被塌成几个点或面片错乱。
 - **法线重建**：按折痕角重建每顶点法线，硬边处通过复制顶点保持锐利边缘。
 
-这些能力由 `MeshPage` 在“简化”“重新计算法线”“合并顶点”等操作中调用，并通过测试用例持续回归。
+这些能力由 `MeshPage` 在"简化""重新计算法线""合并顶点"等操作中调用，并通过测试用例持续回归。
+
+**更新** 最近修复了法线重建逻辑的关键问题：当顶点被焊接到相同位置时，即使禁用重建法线选项也必须重新构建法线，避免着色伪影。同时更新了默认折痕角从π(180°)改为约60°(1.0471975511965976弧度)，以更好地保留硬边同时保持平滑表面。
 
 ## 项目结构
 
@@ -62,7 +64,7 @@ Tests["单元测试<br/>tst_meshops / tst_meshdiag"] --> API
 - [tests/tst_meshdiag.cpp:431-449](file://tests/tst_meshdiag.cpp#L431-L449)
 
 **章节来源**
-- [src/render/MeshSimplify.h:1-63](file://src/render/MeshSimplify.h#L1-L63)
+- [src/render/MeshSimplify.h:1-65](file://src/render/MeshSimplify.h#L1-L65)
 - [src/render/MeshSimplify.cpp:1-452](file://src/render/MeshSimplify.cpp#L1-L452)
 - [src/ui/editor/MeshPage.cpp:350-418](file://src/ui/editor/MeshPage.cpp#L350-L418)
 - [src/ui/editor/MeshPage.cpp:420-495](file://src/ui/editor/MeshPage.cpp#L420-L495)
@@ -82,6 +84,8 @@ Tests["单元测试<br/>tst_meshops / tst_meshdiag"] --> API
 | `countTriangles` | 统计三角形数量 | `osg::Geometry` | 三角形数量 |
 
 其中 `SimplifyOptions` 控制目标三角形比例、折痕角、是否重建法线、最大相对误差比例以及最小包围盒比例；`WeldResult` 与 `SimplifyOutcome` 用于向调用方报告操作是否安全、是否真正生效。
+
+**更新** `SimplifyOptions` 中的默认折痕角已从 π(180°) 更新为约 60°(1.0471975511965976弧度)，以更好地保留硬边同时保持平滑表面。
 
 **章节来源**
 - [src/render/MeshSimplify.h:12-62](file://src/render/MeshSimplify.h#L12-L62)
@@ -200,6 +204,8 @@ ReturnEarly --> End
 - 简化后检查三角数、顶点数和包围盒对角线比例，任一条件触发即回滚。
 - 调用方必须丢弃 `applied == false` 的结果，否则几何内容不可信。
 
+**更新** 法线重建逻辑已修复：当顶点被焊接到相同位置时（`weld.welded` 为真），即使用户禁用了重建法线选项（`options.rebuildNormals == false`），也必须重新构建法线，以避免着色伪影。这是因为焊接按位置合并顶点，重合点上原本不同的法线只能保留一条，如果不重建会导致阴影成片发脏。
+
 **章节来源**
 - [src/render/MeshSimplify.cpp:383-449](file://src/render/MeshSimplify.cpp#L383-L449)
 - [tests/tst_meshops.cpp:360-416](file://tests/tst_meshops.cpp#L360-L416)
@@ -223,11 +229,13 @@ Invalidate --> End["完成法线重建"]
 
 **图表来源**
 - [src/render/MeshSimplify.cpp:368-381](file://src/render/MeshSimplify.cpp#L368-L381)
-- [tests/tst_meshops.cpp:418-433](file://tests/tst_meshops.cpp#L418-L433)
+- [tests/tst_meshops.cpp:418-433](file://tests/tst_meshops.cpp#L418-433)
+
+**更新** 默认折痕角已从 π(180°) 更新为约 60°(1.0471975511965976弧度)。取 PI 等于全平滑：同位置但分属不同面的顶点会被合成一条平均法线，90° 硬边被抹平、阴影成片发脏，因此默认 60° 能更好地保留硬边同时保持平滑表面。
 
 **章节来源**
 - [src/render/MeshSimplify.cpp:368-381](file://src/render/MeshSimplify.cpp#L368-L381)
-- [tests/tst_meshops.cpp:418-433](file://tests/tst_meshops.cpp#L418-L433)
+- [tests/tst_meshops.cpp:418-433](file://tests/tst_meshops.cpp#L418-433)
 
 ### 三角形统计组件
 
@@ -285,7 +293,7 @@ NextSet --> Done["结束"]
 
 ### UI 集成分析
 
-`MeshPage` 是 `MeshSimplify` 的主要使用者。它在“简化”操作中先深拷贝几何，再调用 `simplifyGeometry`；在“重新计算法线”和“合并顶点”操作中分别调用 `weldGeometryVertices` 与 `rebuildNormals`。所有操作都通过快照保存原始 drawable，以便撤销；若结果不支持或未应用，则保留原始 drawable。
+`MeshPage` 是 `MeshSimplify` 的主要使用者。它在"简化"操作中先深拷贝几何，再调用 `simplifyGeometry`；在"重新计算法线"和"合并顶点"操作中分别调用 `weldGeometryVertices` 与 `rebuildNormals`。所有操作都通过快照保存原始 drawable，以便撤销；若结果不支持或未应用，则保留原始 drawable。
 
 ```mermaid
 sequenceDiagram
@@ -325,6 +333,8 @@ Page->>User : 提示处理结果
 - 验证折痕角影响法线重建结果。
 - 验证 `DrawArrayLengths` 各段 strip 保持独立，不能跨段连成一条。
 
+**更新** 新增了针对法线重建逻辑修复的测试用例 `weldThenRebuildKeepsHardEdgeNormals`，验证即使关掉"重建法线"选项，焊接过的网格也必须重建法线，确保硬边处的法线正确。
+
 ```mermaid
 flowchart TD
 TestStart["测试入口"] --> WeldTest["焊接测试"]
@@ -333,14 +343,17 @@ NonTriangleTest --> CubeTest["立方体简化测试"]
 CubeTest --> SphereTest["球体简化测试"]
 SphereTest --> CreaseTest["折痕角测试"]
 CreaseTest --> StripTest["Strip 分段测试"]
-StripTest --> TestEnd["测试结束"]
+StripTest --> HardEdgeTest["硬边法线测试"]
+HardEdgeTest --> TestEnd["测试结束"]
 ```
 
 **图表来源**
 - [tests/tst_meshops.cpp:294-433](file://tests/tst_meshops.cpp#L294-L433)
+- [tests/tst_meshops.cpp:488-519](file://tests/tst_meshops.cpp#L488-L519)
 
 **章节来源**
 - [tests/tst_meshops.cpp:290-438](file://tests/tst_meshops.cpp#L290-L438)
+- [tests/tst_meshops.cpp:488-519](file://tests/tst_meshops.cpp#L488-L519)
 - [tests/tst_meshdiag.cpp:411-449](file://tests/tst_meshdiag.cpp#L411-L449)
 
 ## 依赖关系分析
@@ -360,7 +373,7 @@ Tests["tst_meshops.cpp / tst_meshdiag.cpp"] --> Header
 ```
 
 **图表来源**
-- [src/render/MeshSimplify.h:1-63](file://src/render/MeshSimplify.h#L1-L63)
+- [src/render/MeshSimplify.h:1-65](file://src/render/MeshSimplify.h#L1-L65)
 - [src/render/MeshSimplify.cpp:1-14](file://src/render/MeshSimplify.cpp#L1-L14)
 - [src/ui/editor/MeshPage.cpp:386-396](file://src/ui/editor/MeshPage.cpp#L386-L396)
 - [tests/tst_meshops.cpp:303-327](file://tests/tst_meshops.cpp#L303-L327)
@@ -375,7 +388,7 @@ Tests["tst_meshops.cpp / tst_meshdiag.cpp"] --> Header
 - 测试直接依赖命名空间接口，便于无 GUI 环境运行。
 
 **章节来源**
-- [src/render/MeshSimplify.h:1-63](file://src/render/MeshSimplify.h#L1-L63)
+- [src/render/MeshSimplify.h:1-65](file://src/render/MeshSimplify.h#L1-L65)
 - [src/render/MeshSimplify.cpp:16-258](file://src/render/MeshSimplify.cpp#L16-L258)
 - [src/ui/editor/MeshPage.cpp:378-401](file://src/ui/editor/MeshPage.cpp#L378-L401)
 - [tests/tst_meshops.cpp:303-327](file://tests/tst_meshops.cpp#L303-L327)
@@ -390,6 +403,8 @@ Tests["tst_meshops.cpp / tst_meshdiag.cpp"] --> Header
 - 简化器关闭内置平滑和三角带输出，减少额外数据结构变化。
 - 包围盒对角线用于归一化误差和塌陷判定，避免绝对尺度对小网格造成过度简化。
 - UI 层对每个 Geode 显示进度条，避免长时间阻塞主线程。
+
+**更新** 由于修复了法线重建逻辑，当顶点被焊接时必须重新构建法线，这可能会增加一些额外的计算开销，但这是必要的，以确保着色质量。新的默认 60° 折痕角相比原来的 180° 会产生更多的顶点分割，但也提供了更好的硬边保留效果。
 
 优化建议：
 
@@ -414,6 +429,9 @@ Tests["tst_meshops.cpp / tst_meshdiag.cpp"] --> Header
 | 跨段生成无效三角形 | 误把多段 strip/fan 当作连续索引 | 确认所有三角形遍历都走 `forEachTriangle` |
 | 法线重建后硬边消失 | 折痕角过大 | 调整 `creaseAngleRadians` |
 | 操作后画面未刷新 | 未请求渲染 | 检查 UI 层 `requestRender` 调用 |
+| 阴影成片发脏 | 焊接后未重建法线 | 检查 `simplifyGeometry` 中的法线重建逻辑 |
+
+**更新** 新增故障排查项：如果简化后出现阴影成片发脏的问题，可能是由于焊接后未重建法线导致的。现在系统会自动检测 `weld.welded` 标志，即使禁用了重建法线选项也会强制重建。
 
 推荐调试步骤：
 
@@ -423,6 +441,7 @@ Tests["tst_meshops.cpp / tst_meshdiag.cpp"] --> Header
 4. 逐步关闭 `rebuildNormals`，判断问题来自简化还是法线重建。
 5. 调整 `maximumErrorRatio` 与 `minimumExtentRatio`，观察小网格是否仍被回滚。
 6. 对带 strip/fan 的模型单独验证 `DrawArrayLengths` 分段边界，确认没有跨段拼接。
+7. 检查 `weld.welded` 标志，确认焊接后是否正确触发了法线重建。
 
 **章节来源**
 - [src/render/MeshSimplify.cpp:34-92](file://src/render/MeshSimplify.cpp#L34-L92)
@@ -435,6 +454,8 @@ Tests["tst_meshops.cpp / tst_meshdiag.cpp"] --> Header
 
 `MeshSimplify` 将网格焊接、边折叠简化和法线重建整合为一个稳定、可测试的几何处理模块。它通过量化顶点合并、统一属性压缩、最大误差保护和包围盒塌陷检测，显著降低了简化过程中出现贴图错位、面片错乱和小网格塌毁的风险。新增的 `forEachTriangle` 模板函数统一处理 OpenSceneGraph 的 `DrawArrayLengths` 原始集，确保 strip 与 fan 的分段边界不被跨段破坏，从而避免生成原模型不存在的三角形。UI 层通过深拷贝与快照机制保证操作可撤销，测试层则持续覆盖历史缺陷和边界情况。
 
-在实际使用中，建议始终检查 `WeldResult` 与 `SimplifyOutcome` 的状态字段，不要直接使用 `applied == false` 的几何；对复杂模型优先使用合理的 `maximumErrorRatio` 与 `minimumExtentRatio`；对硬边模型选择合适的折痕角，以获得既平滑又保留锐利的法线效果；对包含 strip/fan 的模型，确认三角形遍历与索引重建都经过 `forEachTriangle`，避免跨段拼接带来新的拓扑错误。
+**更新** 最近的修复解决了法线重建逻辑的关键问题：当顶点被焊接到相同位置时，即使禁用重建法线选项也必须重新构建法线，避免着色伪影。同时默认折痕角从π(180°)改为约60°(1.0471975511965976弧度)，以更好地保留硬边同时保持平滑表面。
+
+在实际使用中，建议始终检查 `WeldResult` 与 `SimplifyOutcome` 的状态字段，不要直接使用 `applied == false` 的几何；对复杂模型优先使用合理的 `maximumErrorRatio` 与 `minimumExtentRatio`；对硬边模型选择合适的折痕角，以获得既平滑又保留锐利的法线效果；对包含 strip/fan 的模型，确认三角形遍历与索引重建都经过 `forEachTriangle`，避免跨段拼接带来新的拓扑错误。特别注意，当顶点被焊接后，系统会自动重建法线以确保着色质量，无需手动启用重建法线选项。
 
 [本节为总结性内容，不直接分析具体源码行]
