@@ -1037,60 +1037,60 @@
         <translation type="vanished">Post-Process Filters</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="243"/>
+        <location filename="../src/ui/MainWindow.cpp" line="253"/>
         <location filename="../src/ui/MainWindowNav.cpp" line="90"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="194"/>
         <source>X: --  Y: --  Z: --</source>
         <translation>X: --  Y: --  Z: --</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="244"/>
+        <location filename="../src/ui/MainWindow.cpp" line="254"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="195"/>
         <source>World position under the cursor</source>
         <translation>World position under the cursor</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="302"/>
+        <location filename="../src/ui/MainWindow.cpp" line="312"/>
         <source> (truncated)</source>
         <translation> (truncated)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="404"/>
+        <location filename="../src/ui/MainWindow.cpp" line="414"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="188"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="189"/>
         <source>History</source>
         <translation>History</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="426"/>
+        <location filename="../src/ui/MainWindow.cpp" line="436"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="191"/>
         <source>No operations yet</source>
         <translation>No operations yet</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="516"/>
-        <location filename="../src/ui/MainWindow.cpp" line="520"/>
+        <location filename="../src/ui/MainWindow.cpp" line="526"/>
+        <location filename="../src/ui/MainWindow.cpp" line="530"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="472"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="173"/>
         <source>Dark</source>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="517"/>
+        <location filename="../src/ui/MainWindow.cpp" line="527"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="479"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="174"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="518"/>
+        <location filename="../src/ui/MainWindow.cpp" line="528"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="485"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="175"/>
         <source>Nord</source>
         <translation>Nord</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="519"/>
+        <location filename="../src/ui/MainWindow.cpp" line="529"/>
         <location filename="../src/ui/MainWindowMenu.cpp" line="491"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="176"/>
         <source>Solarized</source>
@@ -1115,27 +1115,27 @@
         <translation>Main Toolbar</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="238"/>
+        <location filename="../src/ui/MainWindow.cpp" line="248"/>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="103"/>
         <location filename="../src/ui/MainWindowRetranslate.cpp" line="179"/>
         <source>Ready</source>
         <translation>Ready</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="240"/>
-        <location filename="../src/ui/MainWindow.cpp" line="307"/>
+        <location filename="../src/ui/MainWindow.cpp" line="250"/>
+        <location filename="../src/ui/MainWindow.cpp" line="317"/>
         <source>Vertices: 0</source>
         <translation>Vertices: 0</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="241"/>
-        <location filename="../src/ui/MainWindow.cpp" line="308"/>
+        <location filename="../src/ui/MainWindow.cpp" line="251"/>
+        <location filename="../src/ui/MainWindow.cpp" line="318"/>
         <source>Faces: 0</source>
         <translation>Faces: 0</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindowFileOps.cpp" line="420"/>
-        <location filename="../src/ui/MainWindowNav.cpp" line="274"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="279"/>
         <source>Loading: %1</source>
         <translation>Loading: %1</translation>
     </message>
@@ -1148,17 +1148,17 @@
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="340"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="345"/>
         <source>Show Node</source>
         <translation>Show Node</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="430"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="435"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="430"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="435"/>
         <source>Cannot delete the root node.</source>
         <translation>Cannot delete the root node.</translation>
     </message>
@@ -1168,16 +1168,17 @@
         <translation>Loading...</translation>
     </message>
     <message>
+        <location filename="../src/ui/LoadCoordinator.cpp" line="71"/>
         <source>Failed to load: %1</source>
-        <translation type="vanished">Failed to load: %1</translation>
+        <translation>Failed to load: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="287"/>
+        <location filename="../src/ui/MainWindow.cpp" line="297"/>
         <source>Vertices: %1</source>
         <translation>Vertices: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="288"/>
+        <location filename="../src/ui/MainWindow.cpp" line="298"/>
         <source>Faces: %1</source>
         <translation>Faces: %1</translation>
     </message>
@@ -1194,7 +1195,7 @@
         <translation>Failed to load image: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="291"/>
+        <location filename="../src/ui/MainWindow.cpp" line="301"/>
         <source>Image: %1 x %2</source>
         <translation>Image: %1 x %2</translation>
     </message>
@@ -1204,7 +1205,7 @@
         <translation>Failed to load raster: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="295"/>
+        <location filename="../src/ui/MainWindow.cpp" line="305"/>
         <source>Raster: %1x%2  bands=%3</source>
         <translation>Raster: %1x%2  bands=%3</translation>
     </message>
@@ -1219,7 +1220,7 @@
         <translation>Failed to load vector: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="300"/>
+        <location filename="../src/ui/MainWindow.cpp" line="310"/>
         <source>Features: %1%2</source>
         <translation>Features: %1%2</translation>
     </message>
@@ -1394,12 +1395,12 @@
         <translation type="vanished">Pre-Process Effects</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="546"/>
+        <location filename="../src/ui/MainWindow.cpp" line="556"/>
         <source>Theme: %1</source>
         <translation>Theme: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindowNav.cpp" line="601"/>
+        <location filename="../src/ui/MainWindowNav.cpp" line="606"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
@@ -1416,8 +1417,9 @@
         <translation>Clear Recent</translation>
     </message>
     <message>
+        <location filename="../src/ui/RecentFiles.cpp" line="40"/>
         <source>No recent files</source>
-        <translation type="vanished">No recent files</translation>
+        <translation>No recent files</translation>
     </message>
 </context>
 <context>
@@ -1927,42 +1929,42 @@
     <name>NodeEditorDock</name>
     <message>
         <location filename="../src/ui/NodeEditorDock.cpp" line="31"/>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="135"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="138"/>
         <source>Node Editor</source>
         <translation>Node Editor</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="119"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="122"/>
         <source>Transform</source>
         <translation>Transform</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="120"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="123"/>
         <source>Material</source>
         <translation>Material</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="121"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="124"/>
         <source>Texture</source>
         <translation>Texture</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="123"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="126"/>
         <source>Scene</source>
         <translation>Scene</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="237"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="240"/>
         <source>(unnamed)</source>
         <translation>(unnamed)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="238"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="241"/>
         <source>Edit target: %1 (%2)</source>
         <translation>Edit target: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="243"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="246"/>
         <source>No node selected — select a node in the tree or 3D view to enable editing.</source>
         <translation>No node selected — select a node in the tree or 3D view to enable editing.</translation>
     </message>
@@ -2002,316 +2004,316 @@
         <translation>Edit Transform</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="149"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="152"/>
         <source>Enable Material</source>
         <translation>Enable Material</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="163"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="168"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="173"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="178"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="166"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="171"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="176"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="181"/>
         <source>Click to Pick</source>
         <translation>Click to Pick</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="158"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="166"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="161"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="169"/>
         <source>Ambient</source>
         <translation>Ambient</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="159"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="171"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="162"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="174"/>
         <source>Diffuse</source>
         <translation>Diffuse</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="160"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="176"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="163"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="179"/>
         <source>Specular</source>
         <translation>Specular</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="157"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="181"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="160"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="184"/>
         <source>Emission</source>
         <translation>Emission</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="188"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="191"/>
         <source>Shininess</source>
         <translation>Shininess</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="202"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="205"/>
         <source>Alpha</source>
         <translation>Alpha</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="156"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="215"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="159"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="218"/>
         <source>Off</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../src/ui/NodeEditorDock.cpp" line="122"/>
+        <location filename="../src/ui/NodeEditorDock.cpp" line="125"/>
         <source>Mesh</source>
         <translation>Mesh</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="102"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="105"/>
         <source>Material Presets</source>
         <translation>Material Presets</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="108"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="111"/>
         <source>None</source>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="109"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="112"/>
         <source>Gold</source>
         <translation>Gold</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="110"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="113"/>
         <source>Silver</source>
         <translation>Silver</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="111"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="114"/>
         <source>Copper</source>
         <translation>Copper</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="112"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="115"/>
         <source>Bronze</source>
         <translation>Bronze</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="113"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="116"/>
         <source>Chrome</source>
         <translation>Chrome</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="114"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="117"/>
         <source>Ruby</source>
         <translation>Ruby</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="115"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="118"/>
         <source>Emerald</source>
         <translation>Emerald</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="116"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="119"/>
         <source>Jade</source>
         <translation>Jade</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="117"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="120"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="118"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="121"/>
         <source>Plastic Red</source>
         <translation>Plastic Red</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="119"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="122"/>
         <source>Plastic Green</source>
         <translation>Plastic Green</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="120"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="123"/>
         <source>Plastic Blue</source>
         <translation>Plastic Blue</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="121"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="124"/>
         <source>Plastic White</source>
         <translation>Plastic White</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="122"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="125"/>
         <source>Rubber Black</source>
         <translation>Rubber Black</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="123"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="126"/>
         <source>Rubber Red</source>
         <translation>Rubber Red</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="124"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="127"/>
         <source>Ceramic</source>
         <translation>Ceramic</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="125"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="128"/>
         <source>Preset</source>
         <translation>Preset</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="132"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="135"/>
         <source>Scope</source>
         <translation>Scope</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="137"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="140"/>
         <source>This Node Only</source>
         <translation>This Node Only</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="138"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="141"/>
         <source>Entire Subtree</source>
         <translation>Entire Subtree</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="139"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="142"/>
         <source>Apply To</source>
         <translation>Apply To</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="145"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="148"/>
         <source>Material Properties</source>
         <translation>Material Properties</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="155"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="158"/>
         <source>Ambient and Diffuse</source>
         <translation>Ambient and Diffuse</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="161"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="164"/>
         <source>Color Mode</source>
         <translation>Color Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="209"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="212"/>
         <source>Transparency</source>
         <translation>Transparency</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="216"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="219"/>
         <source>Standard Alpha</source>
         <translation>Standard Alpha</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="217"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="220"/>
         <source>Additive</source>
         <translation>Additive</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="218"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="221"/>
         <source>Blend Mode</source>
         <translation>Blend Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="220"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="223"/>
         <source>Depth Write</source>
         <translation>Depth Write</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="230"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="233"/>
         <source>Rendering Options</source>
         <translation>Rendering Options</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="236"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="239"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="237"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="240"/>
         <source>Off (Two-Sided)</source>
         <translation>Off (Two-Sided)</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="238"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="241"/>
         <source>Front</source>
         <translation>Front</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="239"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="242"/>
         <source>Front and Back</source>
         <translation>Front and Back</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="240"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="243"/>
         <source>Cull Face</source>
         <translation>Cull Face</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="244"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="247"/>
         <source>Smooth</source>
         <translation>Smooth</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="245"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="248"/>
         <source>Flat</source>
         <translation>Flat</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="246"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="249"/>
         <source>Shade Model</source>
         <translation>Shade Model</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="250"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="253"/>
         <source>Fill</source>
         <translation>Fill</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="251"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="254"/>
         <source>Wireframe</source>
         <translation>Wireframe</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="252"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="255"/>
         <source>Point</source>
         <translation>Point</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="253"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="256"/>
         <source>Polygon Mode</source>
         <translation>Polygon Mode</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="261"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="264"/>
         <source>Line Width</source>
         <translation>Line Width</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="269"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="272"/>
         <source>Point Size</source>
         <translation>Point Size</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="284"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="287"/>
         <source>F:</source>
         <translation>F:</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="286"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="289"/>
         <source>U:</source>
         <translation>U:</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="288"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="291"/>
         <source>Polygon Offset</source>
         <translation>Polygon Offset</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="636"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="632"/>
         <source>Select Color</source>
         <translation>Select Color</translation>
     </message>
     <message>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="1131"/>
-        <location filename="../src/ui/editor/MaterialPage.cpp" line="1137"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="1173"/>
+        <location filename="../src/ui/editor/MaterialPage.cpp" line="1179"/>
         <source>Change Material</source>
         <translation>Change Material</translation>
     </message>
@@ -2471,56 +2473,69 @@
         <translation>Change Texture</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="30"/>
         <source>Light Settings</source>
-        <translation type="vanished">Light Settings</translation>
+        <translation>Light Settings</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="33"/>
         <source>Enable Lighting</source>
-        <translation type="vanished">Enable Lighting</translation>
+        <translation>Enable Lighting</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="42"/>
         <source>Two-sided Lighting</source>
-        <translation type="vanished">Two-sided Lighting</translation>
+        <translation>Two-sided Lighting</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="60"/>
         <source>Select Ambient Color</source>
-        <translation type="vanished">Select Ambient Color</translation>
+        <translation>Select Ambient Color</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="67"/>
         <source>Ambient:</source>
-        <translation type="vanished">Ambient:</translation>
+        <translation>Ambient:</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="75"/>
         <source>Select Diffuse Color</source>
-        <translation type="vanished">Select Diffuse Color</translation>
+        <translation>Select Diffuse Color</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="82"/>
         <source>Diffuse:</source>
-        <translation type="vanished">Diffuse:</translation>
+        <translation>Diffuse:</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="90"/>
         <source>Select Specular Color</source>
-        <translation type="vanished">Select Specular Color</translation>
+        <translation>Select Specular Color</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="97"/>
         <source>Specular:</source>
-        <translation type="vanished">Specular:</translation>
+        <translation>Specular:</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="102"/>
         <source>Light Position</source>
-        <translation type="vanished">Light Position</translation>
+        <translation>Light Position</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="132"/>
         <source>Background</source>
-        <translation type="vanished">Background</translation>
+        <translation>Background</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="140"/>
         <source>Select Background Color</source>
-        <translation type="vanished">Select Background Color</translation>
+        <translation>Select Background Color</translation>
     </message>
     <message>
+        <location filename="../src/ui/editor/SceneOptionsPage.cpp" line="147"/>
         <source>Color:</source>
-        <translation type="vanished">Color:</translation>
+        <translation>Color:</translation>
     </message>
     <message>
         <location filename="../src/ui/editor/MeshPage.cpp" line="158"/>
@@ -2730,7 +2745,7 @@ Triangles: %2</translation>
 <context>
     <name>OSGWidget</name>
     <message>
-        <location filename="../src/render/OSGWidget.cpp" line="1398"/>
+        <location filename="../src/render/OSGWidget.cpp" line="1426"/>
         <source>total %1</source>
         <translation>total %1</translation>
     </message>

@@ -10,12 +10,9 @@
 
 namespace
 {
-// 复用 MainWindow 上下文里已有的翻译条目：
-// 这些文案原本写在 MainWindow 中，换到独立类后不能变成未翻译的新上下文
-QString trMain(const char* text)
-{
-    return QCoreApplication::translate("MainWindow", text);
-}
+// 复用 MainWindow 上下文里已有的翻译条目：这些文案原本写在 MainWindow 中，
+// 换到独立类后不能变成未翻译的新上下文。必须直接写 QCoreApplication::translate(...)：
+// lupdate 不识别自定义包装函数，包装转发会让条目在 .ts 里变成 vanished。
 } // namespace
 
 RecentFiles::RecentFiles(QMenu* menu, QAction* clearAction, QObject* parent)
@@ -39,7 +36,8 @@ void RecentFiles::rebuildMenu()
 
     if (m_files.isEmpty())
     {
-        QAction* emptyAction = m_menu->addAction(trMain("No recent files"));
+        QAction* emptyAction = m_menu->addAction(
+            QCoreApplication::translate("MainWindow", "No recent files"));
         emptyAction->setEnabled(false);
     }
     else

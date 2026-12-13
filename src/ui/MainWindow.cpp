@@ -207,6 +207,16 @@ void MainWindow::setupUI()
     // 恢复上次的窗口几何与 Dock 布局
     SettingsService::restoreWindow(this);
 
+    // 默认显示场景树标签页：restoreState 会恢复上次激活的页签，“操作记录”
+    // 又是在同一停靠区里最后加入的，默认就排在页签最前。raise() 在这段代码里
+    // 不会生效——QDockWidget::raise() 靠 ZOrderChange 切页签，而页签栏要等窗口
+    // 首次布局后才创建（setCurrentTabId 在 tabBar 为空时直接返回），因此推迟到
+    // 事件循环里再提一次
+    QTimer::singleShot(0, this, [this]() {
+        if (m_sceneTreeDock)
+            m_sceneTreeDock->raise();
+    });
+
     // 显示器分辨率或缩放变化后，旧几何可能落在可视区域外（状态栏被挤出屏幕）
     screenClampToAvailable();
 }

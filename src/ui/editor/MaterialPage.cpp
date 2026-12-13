@@ -55,6 +55,9 @@
 namespace {
 std::map<osg::StateSet*, int> countSceneStateSetShares(osg::Node* sceneRoot);
 bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b);
+// 绘制模式镜像：Material 页的 Polygon Mode 与视图的 DisplayMode 双向映射
+OSGWidget::DisplayMode displayModeForPolygonMode(int polygonMode);
+int polygonModeForDisplayMode(OSGWidget::DisplayMode mode);
 
 // 材质预设：Apply Preset 下拉框与「当前材质等于哪个预设」的判定共用一张表
 struct MaterialPreset
@@ -356,8 +359,18 @@ MaterialPage::MaterialPage(NodeEditorContext* ctx, QWidget* parent)
         if (!m_updatingMaterial) onMaterialControlChanged();
     });
     connect(m_polygonModeCombo, QOverload<int>::of(&QComboBox::activated), this, [this]() {
-        if (!m_updatingMaterial) onMaterialControlChanged();
+        // 绘制模式是视图级全局状态（工具栏菜单 / W 键共用），节点级 PolygonMode
+        // 写进 StateSet 会反过来锁死工具栏的实体/线框切换，所以这里只驱动视图。
+        if (m_updatingMaterial || !m_ctx->view) return;
+        m_ctx->view->setDisplayMode(
+            displayModeForPolygonMode(m_polygonModeCombo->currentData().toInt()));
     });
+    if (m_ctx->view)
+    {
+        // 反向同步：工具栏菜单或 W 键切换绘制模式时，下拉框跟着刷新
+        connect(m_ctx->view, &OSGWidget::displayModeChanged, this,
+                [this](OSGWidget::DisplayMode) { syncPolygonModeCombo(); });
+    }
     connect(m_lineWidthSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (!m_updatingMaterial) onMaterialControlChanged(); });
     connect(m_lineWidthSpin, &QDoubleSpinBox::editingFinished, this,
@@ -414,7 +427,7 @@ void MaterialPage::updateMaterialUI()
         m_depthWriteCheck->setChecked(true);
         m_cullFaceCombo->setCurrentIndex(0);
         m_shadeModelCombo->setCurrentIndex(0);
-        m_polygonModeCombo->setCurrentIndex(0);
+        syncPolygonModeCombo();
         m_lineWidthSpin->setValue(1.0);
         m_pointSizeSpin->setValue(1.0);
         m_polyOffsetFactor->setValue(0.0);
@@ -532,25 +545,8 @@ void MaterialPage::updateMaterialUI()
         }
     }
 
-    // Polygon mode
-    m_polygonModeCombo->setCurrentIndex(0); // Fill (default)
-    osg::StateAttribute* polyMode = ss->getAttribute(osg::StateAttribute::POLYGONMODE);
-    if (polyMode)
-    {
-        osg::PolygonMode* pm = dynamic_cast<osg::PolygonMode*>(polyMode);
-        if (pm)
-        {
-            osg::PolygonMode::Mode mode = pm->getMode(osg::PolygonMode::FRONT_AND_BACK);
-            for (int i = 0; i < m_polygonModeCombo->count(); ++i)
-            {
-                if (m_polygonModeCombo->itemData(i).toInt() == static_cast<int>(mode))
-                {
-                    m_polygonModeCombo->setCurrentIndex(i);
-                    break;
-                }
-            }
-        }
-    }
+    // Polygon mode：不读节点 StateSet，绘制模式的实际归属在视图上
+    syncPolygonModeCombo();
 
     // Line width
     m_lineWidthSpin->setValue(1.0);
@@ -796,9 +792,10 @@ bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b)
     if (!!cfa != !!cfb) return false;
     if (cfa && cfb && cfa->getMode() != cfb->getMode()) return false;
 
-    // ShadeModel / PolygonMode：applyMaterialChanges 无条件写入这两个属性
-    // （默认值也写），快照中可能没有；无属性视同默认 SMOOTH / FILL，
-    // 按语义等价比较，否则"改回原值"永远判为有变化。
+    // ShadeModel：applyMaterialChanges 无条件写入（默认值也写），快照中可能
+    // 没有；无属性视同默认 SMOOTH，按语义等价比较，否则"改回原值"永远判为
+    // 有变化。PolygonMode 已不再由本页写入，但仍参与比较：模型自带或旧快照
+    // 里可能残留节点级绘制模式，撤销恢复后不能误判为"没变化"。
     auto* sma = dynamic_cast<osg::ShadeModel*>(a->getAttribute(osg::StateAttribute::SHADEMODEL));
     auto* smb = dynamic_cast<osg::ShadeModel*>(b->getAttribute(osg::StateAttribute::SHADEMODEL));
     const osg::ShadeModel::Mode shadeA = sma ? sma->getMode() : osg::ShadeModel::SMOOTH;
@@ -845,7 +842,53 @@ bool stateSetsMaterialEqual(osg::StateSet* a, osg::StateSet* b)
 
     return true;
 }
+
+// 绘制模式镜像：下拉框的 itemData 就是 osg::PolygonMode::Mode
+OSGWidget::DisplayMode displayModeForPolygonMode(int polygonMode)
+{
+    switch (static_cast<osg::PolygonMode::Mode>(polygonMode))
+    {
+    case osg::PolygonMode::LINE:  return OSGWidget::Wireframe;
+    case osg::PolygonMode::POINT: return OSGWidget::Points;
+    default:                      return OSGWidget::Solid;
+    }
+}
+
+int polygonModeForDisplayMode(OSGWidget::DisplayMode mode)
+{
+    switch (mode)
+    {
+    // 组合框没有“实体+线框”项：该模式的实体 pass 仍为填充，按线框展示最接近
+    case OSGWidget::Wireframe:
+    case OSGWidget::SolidAndWireframe: return static_cast<int>(osg::PolygonMode::LINE);
+    case OSGWidget::Points:            return static_cast<int>(osg::PolygonMode::POINT);
+    default:                           return static_cast<int>(osg::PolygonMode::FILL);
+    }
+}
 } // namespace
+
+void MaterialPage::syncPolygonModeCombo()
+{
+    if (!m_polygonModeCombo) return;
+
+    // 程序化刷新不能触发提交；同时保留调用方原有的批量刷新状态
+    // （updateMaterialUI 会带着 m_updatingMaterial = true 调用本函数）。
+    const bool wasUpdating = m_updatingMaterial;
+    m_updatingMaterial = true;
+
+    const int target = polygonModeForDisplayMode(
+        m_ctx->view ? m_ctx->view->displayMode() : OSGWidget::Solid);
+    for (int i = 0; i < m_polygonModeCombo->count(); ++i)
+    {
+        if (m_polygonModeCombo->itemData(i).toInt() == target)
+        {
+            m_polygonModeCombo->setCurrentIndex(i);
+            break;
+        }
+    }
+
+    m_updatingMaterial = wasUpdating;
+}
 
 void MaterialPage::applyMaterialChanges(osg::Node* /*node*/, osg::StateSet* ss)
 {
@@ -944,10 +987,9 @@ void MaterialPage::applyMaterialChanges(osg::Node* /*node*/, osg::StateSet* ss)
     osg::ShadeModel* sm = new osg::ShadeModel(shadeMode);
     ss->setAttribute(sm);
 
-    // Polygon mode
-    osg::PolygonMode::Mode polyMode = static_cast<osg::PolygonMode::Mode>(m_polygonModeCombo->currentData().toInt());
-    osg::PolygonMode* pm = new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, polyMode);
-    ss->setAttributeAndModes(pm, osg::StateAttribute::ON);
+    // Polygon mode：绘制模式由 OSGWidget 以 OVERRIDE 设在场景内容根上，
+    // 这里绝不写节点级 PolygonMode——否则它会盖住继承的绘制模式，工具栏的
+    // 实体/线框切换就对这棵子树失效。下拉框只驱动/镜像视图（见构造函数）。
 
     // Line width
     if (m_lineWidthSpin->value() > 1.0)

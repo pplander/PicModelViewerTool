@@ -13,13 +13,11 @@
 // Scene 页：场景级渲染状态（光照开关、双面光照、光源颜色与位置、背景色）。
 // 这些开关不属于任何节点，因此该页始终可用，改动也直接写回 OSGWidget、
 // 不进撤销栈。
-
-namespace {
-inline QString trNode(const char* text)
-{
-    return QCoreApplication::translate("NodeEditorDock", text);
-}
-} // namespace
+//
+// 文案统一用 QCoreApplication::translate("NodeEditorDock", ...) 直接包裹：
+// lupdate 只识别 tr()/QCoreApplication::translate() 这类标准调用，曾经用
+// 自定义包装函数转发后，这批字符串从未被采集，.ts 里只剩 vanished 僵尸
+// 条目，lrelease 不会编译，界面就一直是英文。
 
 SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     : QWidget(parent)
@@ -29,10 +27,10 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     layout->setContentsMargins(4, 4, 4, 4);
 
     // Light settings group
-    QGroupBox* lightGroup = new QGroupBox(trNode("Light Settings"));
+    QGroupBox* lightGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Light Settings"));
     QVBoxLayout* lightLayout = new QVBoxLayout(lightGroup);
 
-    m_lightEnabledCheck = new QCheckBox(trNode("Enable Lighting"));
+    m_lightEnabledCheck = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Enable Lighting"));
     m_lightEnabledCheck->setObjectName(QStringLiteral("chkLightEnabled"));
     m_lightEnabledCheck->setChecked(true);
     connect(m_lightEnabledCheck, &QCheckBox::stateChanged, this, [this](int state) {
@@ -41,7 +39,7 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     });
     lightLayout->addWidget(m_lightEnabledCheck);
 
-    m_sceneTwoSidedCheck = new QCheckBox(trNode("Two-sided Lighting"));
+    m_sceneTwoSidedCheck = new QCheckBox(QCoreApplication::translate("NodeEditorDock", "Two-sided Lighting"));
     m_sceneTwoSidedCheck->setObjectName(QStringLiteral("chkTwoSided"));
     m_sceneTwoSidedCheck->setChecked(true);
     connect(m_sceneTwoSidedCheck, &QCheckBox::stateChanged, this, [this](int state) {
@@ -59,14 +57,14 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     connect(m_lightAmbientBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_ctx->view) return;
         osg::Vec4 c = m_ctx->view->ambientColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, trNode("Select Ambient Color"));
+        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, QCoreApplication::translate("NodeEditorDock", "Select Ambient Color"));
         if (color.isValid())
         {
             m_ctx->view->setAmbientColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
             setLightColorButton(m_lightAmbientBtn, color);
         }
     });
-    colorLayout->addRow(trNode("Ambient:"), m_lightAmbientBtn);
+    colorLayout->addRow(QCoreApplication::translate("NodeEditorDock", "Ambient:"), m_lightAmbientBtn);
 
     m_lightDiffuseBtn = new QPushButton;
     m_lightDiffuseBtn->setObjectName(QStringLiteral("btnLightDiffuse"));
@@ -74,14 +72,14 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     connect(m_lightDiffuseBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_ctx->view) return;
         osg::Vec4 c = m_ctx->view->diffuseColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, trNode("Select Diffuse Color"));
+        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, QCoreApplication::translate("NodeEditorDock", "Select Diffuse Color"));
         if (color.isValid())
         {
             m_ctx->view->setDiffuseColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
             setLightColorButton(m_lightDiffuseBtn, color);
         }
     });
-    colorLayout->addRow(trNode("Diffuse:"), m_lightDiffuseBtn);
+    colorLayout->addRow(QCoreApplication::translate("NodeEditorDock", "Diffuse:"), m_lightDiffuseBtn);
 
     m_lightSpecularBtn = new QPushButton;
     m_lightSpecularBtn->setObjectName(QStringLiteral("btnLightSpecular"));
@@ -89,19 +87,19 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     connect(m_lightSpecularBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_ctx->view) return;
         osg::Vec4 c = m_ctx->view->specularColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, trNode("Select Specular Color"));
+        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, QCoreApplication::translate("NodeEditorDock", "Select Specular Color"));
         if (color.isValid())
         {
             m_ctx->view->setSpecularColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
             setLightColorButton(m_lightSpecularBtn, color);
         }
     });
-    colorLayout->addRow(trNode("Specular:"), m_lightSpecularBtn);
+    colorLayout->addRow(QCoreApplication::translate("NodeEditorDock", "Specular:"), m_lightSpecularBtn);
 
     lightLayout->addLayout(colorLayout);
 
     // Light position
-    QGroupBox* posGroup = new QGroupBox(trNode("Light Position"));
+    QGroupBox* posGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Light Position"));
     QFormLayout* posLayout = new QFormLayout(posGroup);
 
     m_lightPosX = new QDoubleSpinBox;
@@ -131,7 +129,7 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     layout->addWidget(lightGroup);
 
     // Background color
-    QGroupBox* bgGroup = new QGroupBox(trNode("Background"));
+    QGroupBox* bgGroup = new QGroupBox(QCoreApplication::translate("NodeEditorDock", "Background"));
     QHBoxLayout* bgLayout = new QHBoxLayout(bgGroup);
     m_bgColorBtn = new QPushButton;
     m_bgColorBtn->setObjectName(QStringLiteral("btnBackgroundColor"));
@@ -139,14 +137,14 @@ SceneOptionsPage::SceneOptionsPage(NodeEditorContext* ctx, QWidget* parent)
     connect(m_bgColorBtn, &QPushButton::clicked, this, [this]() {
         if (m_updatingScene || !m_ctx->view) return;
         osg::Vec4 c = m_ctx->view->backgroundColor();
-        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, trNode("Select Background Color"));
+        QColor color = QColorDialog::getColor(QColor(int(c.r()*255), int(c.g()*255), int(c.b()*255)), this, QCoreApplication::translate("NodeEditorDock", "Select Background Color"));
         if (color.isValid())
         {
             m_ctx->view->setBackgroundColor(osg::Vec4(color.redF(), color.greenF(), color.blueF(), 1.0f));
             setLightColorButton(m_bgColorBtn, color);
         }
     });
-    bgLayout->addWidget(new QLabel(trNode("Color:")));
+    bgLayout->addWidget(new QLabel(QCoreApplication::translate("NodeEditorDock", "Color:")));
     bgLayout->addWidget(m_bgColorBtn);
     bgLayout->addStretch();
     layout->addWidget(bgGroup);

@@ -5,11 +5,9 @@
 
 namespace
 {
-// 复用 MainWindow 上下文里已有的翻译条目（这些兜底文案原本写在 MainWindow 中）
-QString trMain(const char* text)
-{
-    return QCoreApplication::translate("MainWindow", text);
-}
+// 复用 MainWindow 上下文里已有的翻译条目（这些兜底文案原本写在 MainWindow 中）。
+// 必须直接写 QCoreApplication::translate(...)：lupdate 不识别自定义包装函数，
+// 包装转发会让条目在 .ts 里变成 vanished，lrelease 不编译，界面回落英文。
 } // namespace
 
 void LoadCoordinator::begin(const Options& options)
@@ -70,7 +68,8 @@ bool LoadCoordinator::recordModelResult(const ModelLoadResult& result)
     if (!result.isValid())
     {
         recordFailure(result.error.isEmpty()
-                          ? trMain("Failed to load: %1").arg(QFileInfo(result.filePath).fileName())
+                          ? QCoreApplication::translate("MainWindow", "Failed to load: %1")
+                                .arg(QFileInfo(result.filePath).fileName())
                           : result.error);
         return false;
     }

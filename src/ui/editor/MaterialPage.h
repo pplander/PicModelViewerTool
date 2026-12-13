@@ -36,6 +36,8 @@ public:
 
 private:
     void updateMaterialUI();
+    // 绘制模式下拉框只是 3D 视图 DisplayMode 的镜像，这里负责把它拉回同步
+    void syncPolygonModeCombo();
     void onMaterialControlChanged();
     void applyMaterialChanges(osg::Node* node, osg::StateSet* ss);
     void commitMaterialEdit();

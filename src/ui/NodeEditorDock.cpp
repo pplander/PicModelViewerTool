@@ -49,8 +49,8 @@ NodeEditorDock::NodeEditorDock(OSGWidget* osgWidget, QUndoStack* undoStack, QWid
         connect(m_ctx->undo, &QUndoStack::indexChanged, this,
                 &NodeEditorDock::resyncNodeAfterUndo);
 
-    // 构造即执行一次门控：未选中节点时节点级页签禁用并停在场景页，
-    // 避免启动初期（尚未加载模型）页签可点但内容无效
+    // 构造即执行一次门控：未选中节点时节点级页内容置灰。
+    // 页签选择是用户的，初始只默认落在场景页，之后任何同步都不再改它。
     syncFromNode();
 }
 
@@ -70,6 +70,9 @@ void NodeEditorDock::setupUI()
 {
     m_tabWidget = new QTabWidget(this);
     rebuildTabs();
+
+    // 启动默认看场景级设置；此后页签切不切完全由用户手动决定
+    m_tabWidget->setCurrentIndex(4);
 
     // 编辑目标标签置于页签上方：始终显示当前编辑对象，避免"未选中时
     // 误操作整个场景"的隐患
@@ -253,26 +256,23 @@ void NodeEditorDock::syncFromNode()
     // Scene 页签是场景级的，始终可用
     if (m_scenePage) m_scenePage->sync();
 
-    // 节点级页签仅在显式选中节点时启用：未选中时编辑器不再静默作用于
-    // 整个场景（防止简化/翻转/换材质等破坏性操作误伤全模型）。
+    // 节点级页签仅在显式选中节点时可用：未选中时置灰页内容，避免简化/
+    // 翻转/换材质等破坏性操作误伤全模型。
+    // 注意这里只切 enabled 状态，不动 currentIndex：禁用当前页会让 QTabBar
+    // 自动跳到别的页，用户正在编辑的材质面板就会被顶掉。页签停在哪完全
+    // 由用户手动点击决定，清空选中/切换节点都不重选页。
     const bool hasExplicitTarget = m_currentNode.valid();
     if (m_tabWidget)
     {
-        m_tabWidget->setTabEnabled(0, hasExplicitTarget);  // Transform
-        m_tabWidget->setTabEnabled(1, hasExplicitTarget);  // Material
-        m_tabWidget->setTabEnabled(2, hasExplicitTarget);  // Texture
-        m_tabWidget->setTabEnabled(3, hasExplicitTarget);  // Mesh
+        for (int i = 0; i < 4; ++i)   // 0~3：Transform/Material/Texture/Mesh
+            if (QWidget* page = m_tabWidget->widget(i))
+                page->setEnabled(hasExplicitTarget);
     }
 
     updateTargetLabel();
 
     if (!hasExplicitTarget)
-    {
-        // Switch to Scene tab if a node-level tab was active
-        if (m_tabWidget && m_tabWidget->currentIndex() < 4)
-            m_tabWidget->setCurrentIndex(4);
         return;
-    }
 
     if (m_transformPage) m_transformPage->sync();
     if (m_materialPage) m_materialPage->sync();

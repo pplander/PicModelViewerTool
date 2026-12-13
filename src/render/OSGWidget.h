@@ -214,7 +214,9 @@ signals:
     // 光标射线命中场景表面时的世界坐标（valid=false 表示未命中）
     void cursorWorldPosition(const osg::Vec3& pos, bool valid);
 
-    // 键盘触发的窗口级操作：嵌入式 GL 窗口无法自己处理，交回主窗口执行
+    // 键盘触发的窗口级操作：嵌入式 GL 窗口无法自己处理，交回主窗口执行。
+    // Esc 只发这个信号（测量状态下由控件自己消化），主窗口据此退出全屏，
+    // 不再关闭程序。
     void exitRequested();
     void fullScreenToggleRequested();
     void windowSizeScaleRequested(bool enlarge);

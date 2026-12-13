@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QSpinBox>
+#include <QTabBar>
 #include <QToolBar>
 
 #include "core/SettingsService.h"
@@ -40,6 +41,8 @@ private slots:
     void openMultipleVectorsMerges();
     void openImagesKeepsFirst();
     void preferencesDialogRoundTrip();
+    void sceneTreeTabIsDefaultAndEscDoesNotQuit();
+    void appIconRendersCurrentTheme();
 };
 
 // 回归：真实主窗口内切换“启用材质”不得引发栈溢出。
@@ -1018,6 +1021,140 @@ void MainWindowFeatureTest::preferencesDialogRoundTrip()
     SettingsService::setMaxRecentFiles(originalMaxRecent);
     SettingsService::setOnDemandRendering(originalOnDemand);
     SettingsService::setLogDirectory(originalLogDir);
+}
+
+// 回归：启动默认激活场景树标签页，且 Esc 不再关闭程序、也不打断 3D 渲染。
+// 场景树与“操作记录”是左侧停靠区里的两个标签页：Dock 创建顺序 + restoreState
+// 会把上次激活的页签（历史面板）恢复到最前，启动后必须仍看到场景树。
+// Esc 曾经直连 QMainWindow::close：模型加载后焦点在 3D 视图，误按一下就退出
+// 整个程序；现在只退出全屏，退出入口是 File → Exit / Ctrl+Q。
+// 改成“不关窗口”后暴露出第二个问题：Esc 的 keyRelease 仍被转给 osgViewer，
+// 而 viewer 默认把 Esc 当作“结束渲染循环”（setKeyEventSetsDone），done 置位后
+// frame() 不再推进也不清屏，3D 视口整片花屏。
+void MainWindowFeatureTest::sceneTreeTabIsDefaultAndEscDoesNotQuit()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    auto* treeDock    = w.findChild<SceneTreeDock*>();
+    auto* historyDock = w.findChild<QDockWidget*>(QStringLiteral("historyDock"));
+    auto* widget      = w.findChild<OSGWidget*>();
+    QVERIFY(treeDock && historyDock && widget);
+
+    // 两个 Dock 是同一页签组里的标签页：它们都算 “可见”（Qt 不隐藏非当前
+    // 标签），真正决定显示的是停靠区页签栏的当前页；按 Dock 标题定位页签栏
+    QTabBar* dockTabs = nullptr;
+    for (QTabBar* candidate : w.findChildren<QTabBar*>()) {
+        for (int i = 0; i < candidate->count(); ++i) {
+            if (candidate->tabText(i) == historyDock->windowTitle()) {
+                dockTabs = candidate;
+                break;
+            }
+        }
+        if (dockTabs)
+            break;
+    }
+    QVERIFY2(dockTabs, "找不到场景树/操作记录所在的页签栏");
+    QVERIFY2(dockTabs->currentIndex() >= 0, "页签栏没有当前页");
+    QVERIFY2(dockTabs->tabText(dockTabs->currentIndex()) == treeDock->windowTitle(),
+             qPrintable(QStringLiteral("当前页签是 %1，应为 %2")
+                            .arg(dockTabs->tabText(dockTabs->currentIndex()), treeDock->windowTitle())));
+
+    // 真实场景：打开模型后焦点在 3D 视图。这里必须走 loadModel —— 主窗口
+    // 平时停在欢迎页（QStackedWidget 第 0 页），OSGWidget 只有切到前台才会
+    // 真正出帧，否则算不出“帧是否推进”
+    w.loadModel(m_cubeFile);
+    QTRY_VERIFY_WITH_TIMEOUT(widget->isVisible() && widget->getSceneData() != nullptr, 20000);
+    QTest::qWait(300);
+    widget->setFocus(Qt::OtherFocusReason);
+
+    // 控件层 Esc 语义不变（仍发 exitRequested），主窗口不再据此关窗口
+    QSignalSpy exitSpy(widget, &OSGWidget::exitRequested);
+    QVERIFY(exitSpy.isValid());
+    QTest::keyClick(widget, Qt::Key_Escape);
+    QCOMPARE(exitSpy.count(), 1);
+    QVERIFY2(w.isVisible(), "Esc 不应关闭主窗口（退出走 File → Exit / Ctrl+Q）");
+
+    // keyClick 的 press/release 是进 OSG 事件队列、由帧循环里的事件遍历消费的，
+    // 必须让出几帧才能断言“渲染循环没被 Esc 打断”
+    QTest::qWait(200);
+
+    // 回归：osgViewer 默认把 Esc 当成“结束渲染循环”的按键（ViewerBase::
+    // setKeyEventSetsDone 默认 KEY_Escape）。一旦 done 置位，frame() 直接返回，
+    // 既不清屏也不出帧，Qt 合成出的就是上一帧残留 + 未初始化噪点（花屏）。
+    // 因此 Esc 不仅要“不退出程序”，还不能打断渲染循环。
+    osgViewer::Viewer* viewer = widget->getViewer();
+    QVERIFY(viewer);
+    QVERIFY2(!viewer->done(), "Esc 后 osgViewer 进入了 done 状态，frame() 停摆会花屏");
+    const unsigned frameBefore =
+        viewer->getFrameStamp() ? viewer->getFrameStamp()->getFrameNumber() : 0;
+    widget->update();
+    QTRY_VERIFY_WITH_TIMEOUT(
+        (viewer->getFrameStamp() ? viewer->getFrameStamp()->getFrameNumber() : 0) > frameBefore,
+        3000);
+    QVERIFY2(nonBackgroundPixels(widget->grabFramebuffer(), qRgb(51, 51, 64)) > 200,
+             "Esc 后 3D 视口看不到模型像素（画面被花屏覆盖）");
+
+    // 全屏时 Esc 退回普通窗口，同样不退出
+    w.showFullScreen();
+    QTRY_VERIFY_WITH_TIMEOUT(w.isFullScreen(), 3000);
+    QTest::keyClick(widget, Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(!w.isFullScreen(), 3000);
+    QVERIFY(w.isVisible());
+    // 全屏往返（含 resizeGL）后渲染循环同样必须仍然活着
+    QVERIFY2(!viewer->done(), "全屏 Esc 后 osgViewer 进入了 done 状态，frame() 停摆会花屏");
+
+    QSettings::setDefaultFormat(savedFormat);
+}
+
+// 回归：窗口图标由 app-icon.svg 模板按主题强调色着色渲染。模板里用了多层
+// 渐变/叠加来造立体感，一旦写出 QSvgRenderer 不支持的写法，图标会静默变空，
+// 本用例验证它确实能渲染出底板 + 立方体。
+void MainWindowFeatureTest::appIconRendersCurrentTheme()
+{
+    const QSettings::Format savedFormat = QSettings::defaultFormat();
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    // 图标颜色跟随当前主题强调色，这里只验证“能渲染出底板 + 立方体”，不锁具体色相：
+    // 设置服务的读写会落到真实用户配置（见 preferencesDialogRoundTrip 的说明），
+    // 用例不写入主题，避免改到开发机上的实际配色。
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w, 5000));
+
+    const QIcon icon = w.windowIcon();
+    QVERIFY2(!icon.isNull(), "窗口图标缺失（app-icon.svg 可能无法解析）");
+    const QImage img = icon.pixmap(QSize(256, 256)).toImage().convertToFormat(QImage::Format_ARGB32);
+    QVERIFY2(!img.isNull(), "窗口图标取不到 pixmap");
+
+    int tilePixels = 0;     // 底板（有颜色的不透明像素）
+    int brightPixels = 0;   // 立方体亮面
+    for (int y = 0; y < img.height(); ++y)
+        for (int x = 0; x < img.width(); ++x)
+        {
+            const QColor c = img.pixelColor(x, y);
+            if (c.alpha() < 200)
+                continue;
+            if (c.lightness() > 200)
+                ++brightPixels;
+            else if (c.saturation() > 40)
+                ++tilePixels;
+        }
+
+    QVERIFY2(tilePixels > 20000, qPrintable(QStringLiteral("窗口图标看不到底板（%1）").arg(tilePixels)));
+    QVERIFY2(brightPixels > 2000, qPrintable(QStringLiteral("窗口图标看不到立方体亮面（%1）").arg(brightPixels)));
+
+    QSettings::setDefaultFormat(savedFormat);
 }
 
 int main(int argc, char** argv)

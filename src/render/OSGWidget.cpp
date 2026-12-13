@@ -392,6 +392,12 @@ void OSGWidget::initViewer()
 {
     m_viewer = new osgViewer::Viewer;
 
+    // osgViewer 默认把 Esc 登记为“结束渲染循环”的按键（ViewerBase::setKeyEventSetsDone
+    // 默认就是 KEY_Escape）：一旦 done 标志置位，frame() 直接返回，既不清屏也不再
+    // 出帧，而 Qt 仍会把这块 FBO 合成到窗口上，看起来就是残留/未初始化的花屏。
+    // 本控件的 Esc 是“退出测量 / 退出全屏”，与渲染循环无关，必须关掉这个默认行为。
+    m_viewer->setKeyEventSetsDone(0);
+
     // Graphics window embedded - use 1x1 initially, will be updated in resizeGL
     osg::ref_ptr<osg::GraphicsContext::Traits> traits = new osg::GraphicsContext::Traits;
     traits->x = 0;
@@ -483,6 +489,11 @@ void OSGWidget::setSceneData(osg::Node* node)
     // 否则旧内容会被固定在离屏相机下无法替换。
     if (m_postProcess && m_postProcess->isInitialized() && m_sceneWrapper.valid())
         m_postProcess->detach(m_sceneWrapper.get());
+
+    // 前处理绑定里存着旧场景的 StateSet 快照，换场景前先还原并释放引用，
+    // 否则旧模型会带着特效着色器，撤销/重新加载回去时材质纹理仍然是错的
+    if (m_preProcessManager)
+        m_preProcessManager->detach();
 
     // Clear any existing selection highlight
     clearSelection();
@@ -720,25 +731,42 @@ void OSGWidget::updateDisplayMode()
         m_wireframeOverlay = nullptr;
     };
 
+    // 必须带 OVERRIDE：模型节点自带的 PolygonMode（例如材质页曾把绘制模式
+    // 写进节点 StateSet）会盖住继承下来的值，用户看到的就是工具栏的实体/
+    // 线框/点切换“锁死”在材质里选的那一种。写在这一层的 OVERRIDE 仍然输给
+    // 带 OVERRIDE 的后代（下方线框覆盖层正是这样自证 LINE 的）。
+    const osg::StateAttribute::GLModeValue forceMode =
+        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE;
+
     switch (m_displayMode)
     {
     case Solid:
-        rootSS->setAttributeAndModes(new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL));
+        rootSS->setAttributeAndModes(
+            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL),
+            forceMode);
         break;
     case Wireframe:
-        rootSS->setAttributeAndModes(new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+        rootSS->setAttributeAndModes(
+            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE),
+            forceMode);
         break;
     case Points:
-        rootSS->setAttributeAndModes(new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::POINT));
+        rootSS->setAttributeAndModes(
+            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::POINT),
+            forceMode);
         break;
     case SolidAndWireframe:
     {
         // First pass: solid fill, pushed back via polygon offset so that the
         // wireframe pass sits cleanly on top without z-fighting.
         rootSS->setAttributeAndModes(
-            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL));
-        rootSS->setAttributeAndModes(new osg::PolygonOffset(2.0f, 2.0f));
-        rootSS->setMode(GL_POLYGON_OFFSET_FILL, osg::StateAttribute::ON);
+            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL),
+            forceMode);
+        // offset 值与开关同样要压住节点级设置：材质页把多边形偏移复位成 0
+        // 时会留下 GL_POLYGON_OFFSET_FILL=OFF 和空属性，那样两遍渲染会重叠
+        // 打架。
+        rootSS->setAttributeAndModes(new osg::PolygonOffset(2.0f, 2.0f), forceMode);
+        rootSS->setMode(GL_POLYGON_OFFSET_FILL, forceMode);
 
         // Second pass: lazily build (the first time we enter this mode) a
         // sibling node that re-renders the same model with PolygonMode=LINE
@@ -1912,7 +1940,7 @@ void OSGWidget::keyPressEvent(QKeyEvent* event)
     switch (key)
     {
     case osgGA::GUIEventAdapter::KEY_Escape:
-        // 测量中先退出测量模式，再按一次才退出全屏/程序
+        // 测量中先退出测量模式；其余情况交回主窗口（只退出全屏，不关程序）
         if (m_measureMode != NoMeasure)
         {
             setMeasureMode(NoMeasure);
@@ -1971,6 +1999,11 @@ void OSGWidget::keyReleaseEvent(QKeyEvent* event)
     int key = osgKeyFromEvent(event);
     if (key == '+' || key == '-') key = (key == '+') ? '*' : '/';
 
+    // Esc 在 keyPressEvent 里由本控件自己消费，释放事件同样不能转给 OSG：
+    // osgViewer 会把它当作“结束渲染循环”的按键（见 initViewer 里的 setKeyEventSetsDone）
+    if (key == osgGA::GUIEventAdapter::KEY_Escape)
+        return;
+
     if (key != 0 && m_graphicsWindow)
     {
         m_graphicsWindow->getEventQueue()->keyRelease(
@@ -1984,11 +2017,26 @@ void OSGWidget::keyReleaseEvent(QKeyEvent* event)
 void OSGWidget::ensurePreProcessInitialized()
 {
     if (!m_preProcessManager || !m_viewer) return;
+
+    // 特效全部关闭时拆掉着色器：只把 effectMask 清零不够——程序还挂在
+    // StateSet 上，画面会一直走特效的简化光照/纹理路径，看起来就是
+    // “材质和纹理丢了”。detach 会把 PROGRAM 还原回模型原值。
+    if (!m_preProcessManager->hasEnabledEffects())
+    {
+        if (m_preProcessManager->isAttached())
+        {
+            m_preProcessManager->detach();
+            requestRender();
+        }
+        return;
+    }
+
     if (m_preProcessManager->isAttached()) return;
 
     osg::Group* root = m_sceneContent.valid() ? m_sceneContent->asGroup() : nullptr;
     if (!root) return;
     m_preProcessManager->attach(root);
+    requestRender();
 }
 
 void OSGWidget::ensurePostProcessInitialized()

@@ -302,8 +302,8 @@ void NodeEditorFeatureTest::nodeEditorTextureUv()
                             .arg(original.x()).arg(original.y())));
 }
 
-// A1：编辑目标门控 —— 未显式选中节点时禁用节点级页签并自动停到场景页，
-// 选中后恢复启用；目标标签始终反映当前编辑对象。
+// A1：编辑目标门控 —— 未显式选中节点时节点级页内容置灰，选中后恢复启用；
+// 页签停在哪由用户手动决定，清空选中/切换节点都不能自动把面板弹回场景页。
 void NodeEditorFeatureTest::nodeEditorTabGating()
 {
     QUndoStack stack;
@@ -315,38 +315,41 @@ void NodeEditorFeatureTest::nodeEditorTabGating()
     QVERIFY(tabs && targetLabel);
     QCOMPARE(tabs->count(), 5);
 
-    // 构造即门控：无场景、无选中 → 节点级页签禁用并停在场景页
-    QVERIFY(!tabs->isTabEnabled(0));
-    QVERIFY(!tabs->isTabEnabled(1));
-    QVERIFY(!tabs->isTabEnabled(2));
-    QVERIFY(!tabs->isTabEnabled(3));
-    QVERIFY(tabs->isTabEnabled(4));
+    // 构造：节点级页内容置灰，初始默认停在场景页
+    for (int i = 0; i < 4; ++i)
+        QVERIFY2(!tabs->widget(i)->isEnabled(), qPrintable(QStringLiteral("页 %1 应置灰").arg(i)));
+    QVERIFY(tabs->widget(4)->isEnabled());
     QCOMPARE(tabs->currentIndex(), 4);
     QVERIFY(targetLabel->text().isEmpty());
 
-    // 有场景但未选中：提示选择节点，页签仍禁用
+    // 有场景但未选中：提示选择节点，页内容仍置灰
     osg::ref_ptr<osg::Group> root = new osg::Group;
     osg::ref_ptr<osg::Geode> cube = makeCubeGeode(true);
     root->addChild(cube.get());
     widget.setSceneData(root.get());
     dock.syncFromNode();
-    QVERIFY(!tabs->isTabEnabled(0));
+    QVERIFY(!tabs->widget(0)->isEnabled());
     QCOMPARE(tabs->currentIndex(), 4);
     QVERIFY2(!targetLabel->text().isEmpty(), "未选中时应显示选择提示");
 
-    // 选中节点：页签启用，目标标签显示编辑对象（类名与语言无关）
+    // 选中节点：页内容启用，目标标签显示编辑对象（类名与语言无关）
     dock.setNode(cube.get());
-    QVERIFY(tabs->isTabEnabled(0));
-    QVERIFY(tabs->isTabEnabled(1));
-    QVERIFY(tabs->isTabEnabled(2));
-    QVERIFY(tabs->isTabEnabled(3));
+    for (int i = 0; i < 4; ++i)
+        QVERIFY2(tabs->widget(i)->isEnabled(), qPrintable(QStringLiteral("页 %1 应启用").arg(i)));
     QVERIFY2(targetLabel->text().contains(QString::fromLatin1(cube->className())),
              qPrintable(QStringLiteral("目标标签文本: %1").arg(targetLabel->text())));
 
-    // 清空选择：回到门控状态
+    // 回归：手动停在 Material 页编辑材质，点到空白处取消选中后仍应停在 Material
+    tabs->setCurrentIndex(1);
     dock.setNode(nullptr);
-    QVERIFY(!tabs->isTabEnabled(0));
-    QCOMPARE(tabs->currentIndex(), 4);
+    QCOMPARE(tabs->currentIndex(), 1);
+    QVERIFY2(!tabs->widget(1)->isEnabled(), "未选中时材质页内容应置灰");
+    QVERIFY(tabs->isTabEnabled(1));   // 页签本身仍可点，不靠禁用页签防误操作
+
+    // 再次选中节点也不应换页
+    dock.setNode(cube.get());
+    QCOMPARE(tabs->currentIndex(), 1);
+    QVERIFY(tabs->widget(1)->isEnabled());
 }
 
 // B1/A4：变换实时预览 + 防抖合并提交 + no-op 抑制 + 自动包裹宏命令撤销。
@@ -944,15 +947,23 @@ void NodeEditorFeatureTest::nodeEditorMaterialRenderOptions()
         QCOMPARE(sm->getMode(), (osg::ShadeModel::Mode)GL_FLAT);
     }
 
-    // --- 多边形模式：线框 ---
+    // --- 多边形模式：驱动视图绘制模式，而不是写节点 StateSet ---
+    // 回归：曾经把 PolygonMode（无 OVERRIDE）写到节点上，它会盖住视图根上的
+    // 绘制模式，表现就是编辑过材质后工具栏的实体/线框切换全部失效。
     pick(polyMode, 1); // 1 = Wireframe (LINE)
     flush();
-    {
-        auto* pm = dynamic_cast<osg::PolygonMode*>(
-            cube->getStateSet()->getAttribute(osg::StateAttribute::POLYGONMODE));
-        QVERIFY2(pm != nullptr, "多边形模式未写入 PolygonMode");
-        QCOMPARE(pm->getMode(osg::PolygonMode::FRONT_AND_BACK), osg::PolygonMode::LINE);
-    }
+    QVERIFY2(widget.displayMode() == OSGWidget::Wireframe,
+             "材质页选择线框后没有切换视图绘制模式");
+    QVERIFY2(!cube->getStateSet() ||
+                 cube->getStateSet()->getAttribute(osg::StateAttribute::POLYGONMODE) == nullptr,
+             "材质页不应把 PolygonMode 写到节点上（会锁死工具栏绘制模式）");
+
+    // 反向同步：工具栏菜单 / W 键切换后，材质页下拉框跟随刷新
+    widget.setDisplayMode(OSGWidget::Solid);
+    QCOMPARE(polyMode->currentData().toInt(), static_cast<int>(osg::PolygonMode::FILL));
+    widget.setDisplayMode(OSGWidget::Points);
+    QCOMPARE(polyMode->currentData().toInt(), static_cast<int>(osg::PolygonMode::POINT));
+    widget.setDisplayMode(OSGWidget::Solid);
 
     // --- 线宽 ---
     lineWidth->setValue(3.0);

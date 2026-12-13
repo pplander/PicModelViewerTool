@@ -563,6 +563,13 @@ void PreProcessManager::attach(osg::Group* root) {
 
         Binding binding;
         binding.stateSet = ss;
+        // 先存下原有的 PROGRAM：通常为空，但 glTF 等模型可能自带 glsl 程序，
+        // detach 时必须把它装回去，否则模型会永久失去自己的着色器
+        if (const auto* programPair =
+                ss->getAttributePair(osg::StateAttribute::PROGRAM)) {
+            binding.savedProgram      = programPair->first;
+            binding.savedProgramValue = programPair->second;
+        }
         binding.effectMask0 = new osg::Uniform("uEffectMask0", 0);
         binding.effectMask1 = new osg::Uniform("uEffectMask1", 0);
         binding.param0      = new osg::Uniform(osg::Uniform::FLOAT, "uParam0", 64);
@@ -588,11 +595,11 @@ void PreProcessManager::attach(osg::Group* root) {
         ss->addUniform(binding.partCenter.get());
         ss->addUniform(binding.sceneCenter.get());
 
-        if (auto* tex = dynamic_cast<osg::Texture*>(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE))) {
-            ss->setTextureAttributeAndModes(0, tex, osg::StateAttribute::ON);
-        } else {
+        // 只读探测 0 号纹理单元：着色器采样并不要求 GL_TEXTURE_2D 处于启用
+        // 状态（OSG 会先激活单元再绑定纹理），改写它会留下关闭特效后无法
+        // 还原的纹理开关，因此这里绝不调用 setTextureAttributeAndModes
+        if (!ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE))
             binding.useBaseTex->set(false);
-        }
 
         m_bindings.push_back(binding);
     }
@@ -604,7 +611,15 @@ void PreProcessManager::attach(osg::Group* root) {
 void PreProcessManager::detach() {
     for (auto& binding : m_bindings) {
         if (!binding.stateSet) continue;
-        binding.stateSet->removeAttribute(m_program.get());
+
+        // 还原 PROGRAM：模型原来带别的着色器就装回去，确实没有则彻底移除，
+        // 让 OSG 回到固定管线（材质 + 纹理 + 光照）。只把 effectMask 清零
+        // 不够——程序还挂着的话画面仍走特效的简化着色，材质纹理看起来就丢了。
+        if (binding.savedProgram.valid())
+            binding.stateSet->setAttribute(binding.savedProgram.get(), binding.savedProgramValue);
+        else
+            binding.stateSet->removeAttribute(osg::StateAttribute::PROGRAM);
+
         binding.stateSet->removeUniform(binding.effectMask0.get());
         binding.stateSet->removeUniform(binding.effectMask1.get());
         binding.stateSet->removeUniform(binding.param0.get());
@@ -613,6 +628,9 @@ void PreProcessManager::detach() {
         binding.stateSet->removeUniform(binding.time.get());
         binding.stateSet->removeUniform(binding.useBaseTex.get());
         binding.stateSet->removeUniform(binding.baseTex.get());
+        binding.stateSet->removeUniform(binding.sceneScale.get());
+        binding.stateSet->removeUniform(binding.partCenter.get());
+        binding.stateSet->removeUniform(binding.sceneCenter.get());
     }
     m_bindings.clear();
     m_attached = false;

@@ -7,6 +7,7 @@
 #include "render/MeasureMath.h"
 
 #include <cmath>
+#include <cstring>
 
 class RenderFeatureTest : public FeatureTestBase
 {
@@ -23,6 +24,7 @@ private slots:
     void widgetCursorPrePostConsistency();
     void postProcessAllEffects();
     void preProcessAllEffects();
+    void preProcessRestoresSceneState();
     void viewerPickAndHover();
     void viewerKeyboardShortcuts();
     void onDemandRenderingStopsWhenIdle();
@@ -65,6 +67,25 @@ void RenderFeatureTest::widgetDisplayModes()
     h.widget.resetCamera();
     QTest::qWait(120);
     QVERIFY(!h.widget.grabFramebuffer().isNull());
+
+    // 回归：模型节点自带（或材质页旧版遗留）的 PolygonMode 不能锁死工具栏
+    // 绘制模式。内容根上的 POLYGONMODE 必须带 OVERRIDE，否则子节点那份
+    // 会盖住继承值，实体/线框/点切换就对这棵子树失效。
+    cube->getOrCreateStateSet()->setAttributeAndModes(
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE),
+        osg::StateAttribute::ON);
+    h.widget.setDisplayMode(OSGWidget::Solid);
+    {
+        osg::StateSet* rootSS = h.widget.getSceneData()->getStateSet();
+        QVERIFY2(rootSS != nullptr, "内容根没有 StateSet");
+        const auto* pair = rootSS->getAttributePair(osg::StateAttribute::POLYGONMODE);
+        QVERIFY2(pair != nullptr, "实体模式下内容根没有 PolygonMode");
+        QVERIFY2(pair->second & osg::StateAttribute::OVERRIDE,
+                 "绘制模式缺少 OVERRIDE，节点级 PolygonMode 会锁死工具栏切换");
+        auto* pm = dynamic_cast<osg::PolygonMode*>(pair->first.get());
+        QVERIFY2(pm != nullptr, "内容根的 PolygonMode 类型不正确");
+        QCOMPARE(pm->getMode(osg::PolygonMode::FRONT_AND_BACK), osg::PolygonMode::FILL);
+    }
 }
 
 void RenderFeatureTest::widgetLightingAndHandlers()
@@ -393,6 +414,86 @@ void RenderFeatureTest::preProcessAllEffects()
     QVERIFY(!ppm.hasEnabledEffects());
     ppm.detach();
     QVERIFY(!ppm.isAttached());
+}
+
+// 回归：关掉特效后 StateSet 必须回到模型原始状态。历史上 detach 只
+// removeAttribute(m_program)，且零特效时从不被调用，结果画面一直跑在
+// 特效着色器的简化光照/纹理路径上，用户看到的就是“材质和纹理丢了”。
+void RenderFeatureTest::preProcessRestoresSceneState()
+{
+    osg::ref_ptr<osg::Geode> geode = makeCubeGeode(false, true, true);
+    osg::StateSet* ss = geode->getOrCreateStateSet();
+
+    osg::ref_ptr<osg::Material> material = new osg::Material;
+    material->setDiffuse(osg::Material::FRONT_AND_BACK, osg::Vec4(0.2f, 0.6f, 0.9f, 1.0f));
+    ss->setAttributeAndModes(material.get(), osg::StateAttribute::ON);
+
+    osg::ref_ptr<osg::Image> image = new osg::Image;
+    image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+    memset(image->data(), 255, static_cast<size_t>(image->getTotalSizeInBytes()));
+    osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(image.get());
+    ss->setTextureAttributeAndModes(0, texture.get(), osg::StateAttribute::ON);
+
+    const size_t uniformCount = ss->getUniformList().size();
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    root->addChild(geode.get());
+
+    PreProcessManager ppm;
+    ppm.attach(root.get());
+    QVERIFY(ppm.isAttached());
+    QVERIFY2(ss->getAttribute(osg::StateAttribute::PROGRAM) != nullptr,
+             "特效开启后 StateSet 没有接管渲染的着色器");
+    QVERIFY(ss->getUniformList().size() > uniformCount);
+
+    // 开一个再关掉，然后走 OSGWidget 零特效时同样的收尾路径
+    ppm.setEffectEnabled(PreProcessManager::CelShading, true);
+    ppm.setEffectEnabled(PreProcessManager::CelShading, false);
+    QVERIFY(!ppm.hasEnabledEffects());
+    ppm.detach();
+    QVERIFY(!ppm.isAttached());
+
+    QVERIFY2(ss->getAttribute(osg::StateAttribute::PROGRAM) == nullptr,
+             "特效关闭后着色器仍挂在 StateSet 上（材质/纹理无法恢复）");
+    QCOMPARE(ss->getUniformList().size(), uniformCount);
+    QVERIFY2(ss->getAttribute(osg::StateAttribute::MATERIAL) == material.get(),
+             "材质属性被特效改动了");
+    QVERIFY2(ss->getTextureAttribute(0, osg::StateAttribute::TEXTURE) == texture.get(),
+             "纹理属性被特效改动了");
+    QCOMPARE(ss->getTextureMode(0, GL_TEXTURE_2D),
+             osg::StateAttribute::GLModeValue(osg::StateAttribute::ON));
+
+    // 模型自带着色器时必须装回原对象，而不是一删了之
+    osg::ref_ptr<osg::Program> ownProgram = new osg::Program;
+    ss->setAttributeAndModes(ownProgram.get(), osg::StateAttribute::ON);
+    ppm.attach(root.get());
+    QVERIFY2(ss->getAttribute(osg::StateAttribute::PROGRAM) != ownProgram.get(),
+             "特效开启后应接管模型自带程序");
+    ppm.detach();
+    QCOMPARE(ss->getAttribute(osg::StateAttribute::PROGRAM),
+             static_cast<osg::StateAttribute*>(ownProgram.get()));
+
+    // 视图层：零特效时 ensurePreProcessInitialized 必须真的调 detach。
+    // 历史上这里只 attach 不 detach，用户关掉特效后模型永远停在着色器状态。
+    RenderHarness h;
+    QVERIFY(h.ready());
+    osg::ref_ptr<osg::Geode> cube = makeCubeGeode(false);
+    osg::StateSet* cubeSs = cube->getOrCreateStateSet();
+    h.widget.setSceneData(cube.get());
+    QTest::qWait(150);
+
+    PreProcessManager* mgr = h.widget.preProcessManager();
+    QVERIFY(mgr != nullptr);
+    mgr->setEffectEnabled(PreProcessManager::PhongEnhanced, true);
+    h.widget.ensurePreProcessInitialized();
+    QVERIFY(mgr->isAttached());
+    QVERIFY(cubeSs->getAttribute(osg::StateAttribute::PROGRAM) != nullptr);
+
+    mgr->setEffectEnabled(PreProcessManager::PhongEnhanced, false);
+    h.widget.ensurePreProcessInitialized();
+    QVERIFY(!mgr->isAttached());
+    QVERIFY2(cubeSs->getAttribute(osg::StateAttribute::PROGRAM) == nullptr,
+             "关闭特效后视图层没有还原模型着色状态");
 }
 
 // 3D 视图拾取：光标世界坐标与点击选中必须与渲染内容一致。

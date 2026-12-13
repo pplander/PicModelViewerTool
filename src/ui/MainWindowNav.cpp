@@ -121,8 +121,13 @@ void MainWindow::setupConnections()
         m_osgWidget->sendOSGKeyEvent('Z');  // RecordCameraPathHandler 回放
     });
 
-    // 3D 视图内的键盘操作：窗口级动作交回主窗口执行
-    connect(m_osgWidget, &OSGWidget::exitRequested, this, &QMainWindow::close);
+    // 3D 视图内的键盘操作：窗口级动作交回主窗口执行。
+    // Esc 曾经直连 QMainWindow::close：模型加载后焦点在 3D 视图，误按一下就会
+    // 退出整个程序。现在 Esc 只用于退出全屏，不再关窗口（退出走 File → Exit / Ctrl+Q）。
+    connect(m_osgWidget, &OSGWidget::exitRequested, this, [this]() {
+        if (isFullScreen())
+            toggleFullScreen();
+    });
     connect(m_osgWidget, &OSGWidget::fullScreenToggleRequested, this, &MainWindow::toggleFullScreen);
     connect(m_osgWidget, &OSGWidget::windowSizeScaleRequested, this, &MainWindow::scaleWindowSize);
 

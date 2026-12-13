@@ -3,6 +3,7 @@
 #include <osg/Group>
 #include <osg/Program>
 #include <osg/Uniform>
+#include <osg/StateAttribute>
 #include <osg/StateSet>
 #include <vector>
 #include <array>
@@ -90,6 +91,10 @@ private:
 
     struct Binding {
         osg::ref_ptr<osg::StateSet> stateSet;
+        // attach 会覆盖 StateSet 上原有的 PROGRAM；关闭特效时必须按原样装回，
+        // 否则模型会一直跑在特效着色器上（固定管线的材质/纹理看起来丢了）
+        osg::ref_ptr<osg::StateAttribute>  savedProgram;
+        osg::StateAttribute::OverrideValue  savedProgramValue = osg::StateAttribute::OFF;
         osg::ref_ptr<osg::Uniform> effectMask0;
         osg::ref_ptr<osg::Uniform> effectMask1;
         osg::ref_ptr<osg::Uniform> param0;
